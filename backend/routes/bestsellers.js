@@ -1,61 +1,102 @@
 import express from "express";
 
-export default function register({ app, getDb, authMiddleware, adminOnly, getBestsellers, setBestsellers, saveBestsellers, getProducts }) {
+export default function register({ app, getDb, authMiddleware, adminOnly }) {
   const router = express.Router();
 
   router.get("/", async (req, res) => {
     try {
       const db = getDb();
-      if (db) {
-        const docs = await db.collection("bestsellers").find({}).toArray();
-        let ids = [];
-        if (docs.length === 1 && Array.isArray(docs[0]?.ids)) ids = docs[0].ids; else ids = docs.map((d) => d.id).filter(Boolean);
-        if (!ids.length) return res.json([]);
-        const list = await db.collection("products").find({ id: { $in: ids } }).toArray();
-        const ordered = ids.map(id => list.find(p => p.id === id)).filter(Boolean);
-        return res.json(ordered);
+      if (!db) {
+        return res.status(503).json({ error: "Database unavailable" });
       }
-      const ids = getBestsellers();
-      const list = (getProducts() || []).filter((p) => ids.includes(p.id));
-      const ordered = ids.map(id => list.find(p => p.id === id)).filter(Boolean);
-      res.json(ordered);
+
+      const list = await db.collection("bestsellers").find({}).toArray();
+      const ids = list.map((b) => b.id);
+      const products = await db.collection("products").find({ id: { $in: ids } }).toArray();
+      res.json(products);
     } catch (e) {
-      res.status(500).json({ error: "Failed" });
+      console.error("[bestsellers] Get error:", e);
+      res.status(500).json({ error: "Failed to fetch bestsellers" });
     }
   });
 
   router.post("/", authMiddleware, adminOnly, async (req, res) => {
     try {
-      const { ids } = req.body || {};
-      const arr = Array.isArray(ids) ? ids : [];
+      const { id, ids } = req.body || {};
       const db = getDb();
-      if (db) {
+      if (!db) {
+        return res.status(503).json({ error: "Database unavailable" });
+      }
+
+      // Handle bulk update with ids array (for curated bestsellers)
+      if (Array.isArray(ids)) {
         await db.collection("bestsellers").deleteMany({});
-        if (arr.length) await db.collection("bestsellers").insertOne({ ids: arr });
+        if (ids.length > 0) {
+          await db.collection("bestsellers").insertMany(
+            ids.map((productId) => ({ id: productId }))
+          );
+        }
         return res.json({ success: true });
       }
-      setBestsellers(arr);
-      saveBestsellers();
+
+      // Handle single id
+      if (!id) {
+        return res.status(400).json({ error: "Product ID required" });
+      }
+
+      const exists = await db.collection("bestsellers").findOne({ id });
+      if (exists) {
+        return res.json({ success: true });
+      }
+
+      await db.collection("bestsellers").insertOne({ id });
       res.json({ success: true });
     } catch (e) {
-      res.status(500).json({ error: "Failed" });
+      console.error("[bestsellers] Create error:", e);
+      res.status(500).json({ error: "Failed to add bestseller" });
+    }
+  });
+
+  router.delete("/", authMiddleware, adminOnly, async (req, res) => {
+    try {
+      const body = req.body || {};
+      const queryId = (req.query?.id || "").toString();
+      const id = body.id || queryId;
+      
+      if (!id) {
+        return res.status(400).json({ error: "Product ID required" });
+      }
+
+      const db = getDb();
+      if (!db) {
+        return res.status(503).json({ error: "Database unavailable" });
+      }
+
+      await db.collection("bestsellers").deleteOne({ id });
+      res.json({ success: true });
+    } catch (e) {
+      console.error("[bestsellers] Delete error:", e);
+      res.status(500).json({ error: "Failed to delete bestseller" });
     }
   });
 
   router.delete("/:id", authMiddleware, adminOnly, async (req, res) => {
     try {
       const id = req.params.id;
-      const db = getDb();
-      if (db) {
-        await db.collection("bestsellers").updateOne({}, { $pull: { ids: id } });
-        return res.json({ success: true });
+      if (!id) {
+        return res.status(400).json({ error: "Product ID required" });
       }
-      const list = getBestsellers().filter((x) => x !== id);
-      setBestsellers(list);
-      saveBestsellers();
+
+      const db = getDb();
+      if (!db) {
+        return res.status(503).json({ error: "Database unavailable" });
+      }
+
+      await db.collection("bestsellers").deleteOne({ id });
       res.json({ success: true });
     } catch (e) {
-      res.status(500).json({ error: "Failed" });
+      console.error("[bestsellers] Delete by id error:", e);
+      res.status(500).json({ error: "Failed to delete bestseller" });
     }
   });
 

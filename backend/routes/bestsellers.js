@@ -23,20 +23,21 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getBes
 
   router.post("/", authMiddleware, adminOnly, async (req, res) => {
     try {
-      const { id } = req.body || {};
-      if (!id) return res.status(400).json({ error: "Product ID required" });
+      const { id, ids } = req.body || {};
+      // Support both single id and array of ids
+      const productIds = ids || (id ? [id] : []);
+      if (!productIds.length) return res.status(400).json({ error: "Product ID(s) required" });
       const db = getDb();
       if (db) {
-        const exists = await db.collection("bestsellers").findOne({ id });
-        if (exists) return res.json({ success: true });
-        await db.collection("bestsellers").insertOne({ id });
+        // Clear existing and insert new ones
+        await db.collection("bestsellers").deleteMany({});
+        if (productIds.length > 0) {
+          await db.collection("bestsellers").insertMany(productIds.map(id => ({ id })));
+        }
         return res.json({ success: true });
       }
-      const ids = getBestsellers();
-      if (!ids.includes(id)) {
-        setBestsellers([...ids, id]);
-        saveBestsellers();
-      }
+      setBestsellers(productIds);
+      saveBestsellers();
       res.json({ success: true });
     } catch (e) {
       res.status(500).json({ error: "Failed" });

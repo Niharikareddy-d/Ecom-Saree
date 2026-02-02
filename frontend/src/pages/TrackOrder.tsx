@@ -83,7 +83,7 @@ const TrackOrder = () => {
                 <Input
                   id="trackingId"
                   type="text"
-                  placeholder="Enter 12-digit tracking ID"
+                  placeholder="Enter 12-Digit Tracking ID"
                   value={trackingId}
                   onChange={(e) => {
                     const value = e.target.value.replace(/\D/g, "").slice(0, 12);

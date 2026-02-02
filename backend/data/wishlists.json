@@ -1,9 +1,5 @@
 {
-  "user2@gmail.com": [
-    {
-      "productId": "2"
-    }
-  ],
+  "user2@gmail.com": [],
   "admin@example.com": [
     "2"
   ]

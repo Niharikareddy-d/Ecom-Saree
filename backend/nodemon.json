@@ -1,0 +1,6 @@
+{
+  "watch": ["*.js", "routes"],
+  "ext": "js,json",
+  "ignore": ["node_modules", "uploads", "data/*.json"],
+  "delay": "500"
+}

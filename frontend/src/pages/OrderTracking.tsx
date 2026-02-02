@@ -283,7 +283,7 @@ function ReviewBox({ productId }: { productId: string }) {
           </button>
         ))}
       </div>
-      <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write your experience" className="mb-3" />
+      <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write Your Experience" className="mb-3" />
       <div className="flex items-center gap-3 mb-3">
         {files.map((f, idx) => (
           <label key={idx} className="h-14 w-14 border rounded flex items-center justify-center cursor-pointer">

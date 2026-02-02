@@ -1,5 +1,19 @@
 import express from "express";
 
+function isAllowedDownloadUrl(urlString) {
+  try {
+    const u = new URL(urlString);
+    const host = u.hostname || "";
+    const pathname = u.pathname || "";
+    if (process.env.S3_BUCKET && host.includes(process.env.S3_BUCKET) && host.includes("amazonaws.com")) return true;
+    if (pathname.startsWith("/uploads/")) return true;
+    if (host === "localhost" || host.endsWith(".localhost")) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export default function register({ 
   app, 
   getDb, 
@@ -173,6 +187,44 @@ export default function register({
     } catch (e) {
       console.error("Gallery error:", e);
       res.status(500).json({ error: "Failed to fetch gallery", detail: String(e?.message || e) });
+    }
+  });
+
+  router.get("/download", authMiddleware, adminOnly, async (req, res) => {
+    try {
+      const rawUrl = req.query.url;
+      if (!rawUrl || typeof rawUrl !== "string") {
+        return res.status(400).json({ error: "Missing url parameter" });
+      }
+      const imageUrl = decodeURIComponent(rawUrl.trim());
+      if (!isAllowedDownloadUrl(imageUrl)) {
+        return res.status(400).json({ error: "URL not allowed for download" });
+      }
+      const response = await fetch(imageUrl, { method: "GET" });
+      if (!response.ok) {
+        return res.status(response.status).json({ error: "Failed to fetch image from source" });
+      }
+      const contentType = response.headers.get("content-type") || "application/octet-stream";
+      const contentDisposition = response.headers.get("content-disposition");
+      let filename = "image.jpg";
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename[*]?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+        if (match) filename = match[1].trim();
+      }
+      if (!filename || filename === "image.jpg") {
+        try {
+          const pathPart = new URL(imageUrl).pathname.split("/").pop();
+          if (pathPart && /^[a-zA-Z0-9_.-]+$/.test(pathPart)) filename = pathPart;
+        } catch {}
+      }
+      const safeName = (filename || "image.jpg").replace(/[^a-zA-Z0-9._-]/g, "_");
+      res.setHeader("Content-Type", contentType);
+      res.setHeader("Content-Disposition", `attachment; filename="${safeName}"`);
+      const buffer = Buffer.from(await response.arrayBuffer());
+      res.send(buffer);
+    } catch (e) {
+      console.error("Gallery download error:", e);
+      res.status(500).json({ error: "Failed to download image", detail: String(e?.message || e) });
     }
   });
 

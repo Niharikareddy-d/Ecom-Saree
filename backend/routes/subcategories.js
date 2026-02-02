@@ -28,10 +28,13 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getSub
     }
   });
 
+  const validSubcategoryName = (n) => typeof n === "string" && n.length > 0 && n.length <= 40 && /^[a-zA-Z0-9]+$/.test(n);
+
   router.post("/", authMiddleware, adminOnly, async (req, res) => {
     try {
       const { category, name } = req.body || {};
       if (!category || !name) return res.status(400).json({ error: "Category and name required" });
+      if (!validSubcategoryName(name)) return res.status(400).json({ error: "Subcategory name must be letters and numbers only, max 40 characters" });
       const db = getDb();
       if (db) {
         const exists = await db.collection("subcategories").findOne({ category, name });
@@ -55,6 +58,7 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getSub
     try {
       const { category, oldName, newName } = req.body || {};
       if (!category || !oldName || !newName) return res.status(400).json({ error: "Category, oldName and newName required" });
+      if (!validSubcategoryName(newName)) return res.status(400).json({ error: "Subcategory name must be letters and numbers only, max 40 characters" });
       const db = getDb();
       if (db) {
         const exists = await db.collection("subcategories").findOne({ category, name: oldName });

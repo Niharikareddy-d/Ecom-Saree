@@ -215,7 +215,7 @@ const Layout = ({ children }: LayoutProps) => {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") navigate(`/products?query=${encodeURIComponent(searchTerm)}`);
                     }}
-                    placeholder="Type to search"
+                    placeholder="Type To Search"
                     className="w-[220px]"
                   />
                 )}
@@ -225,6 +225,9 @@ const Layout = ({ children }: LayoutProps) => {
               <>
                 <Link to="/admin">
                   <Button variant="ghost">Products</Button>
+                </Link>
+                <Link to="/admin/products">
+                  <Button variant="ghost">Manage Products</Button>
                 </Link>
                 <Link to="/admin/orders">
                   <Button variant="ghost" className="relative">
@@ -297,6 +300,7 @@ const Layout = ({ children }: LayoutProps) => {
 
       <main className="flex-1">{children}</main>
 
+      {!location.pathname.startsWith("/admin") && (
       <footer className="border-t bg-card">
         <div className="container px-4 py-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -350,6 +354,7 @@ const Layout = ({ children }: LayoutProps) => {
           </div>
         </div>
       </footer>
+      )}
     </div>
   );
 };

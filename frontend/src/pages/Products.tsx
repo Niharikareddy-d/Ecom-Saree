@@ -179,45 +179,39 @@ const Products = () => {
   const subParam = useMemo(() => new URLSearchParams(location.search).get("sub"), [location.search]);
   
   const products = useMemo(() => {
-    const list = (data || []).filter((p) => {
-      const matchesQuery = query ? (p.name.toLowerCase().includes(query) || p.brand.toLowerCase().includes(query) || p.category.toLowerCase().includes(query)) : true;
+    const list = Array.isArray(data) ? data : [];
+    const name = (p: Product) => (p?.name ?? "").toString();
+    const brand = (p: Product) => (p?.brand ?? "").toString();
+    const category = (p: Product) => (p?.category ?? "").toString();
+    const price = (p: Product) => Number(p?.price) ?? 0;
+    return list.filter((p) => {
+      if (!p || (p.id == null && !p.name)) return false;
+      const matchesQuery = query
+        ? (name(p).toLowerCase().includes(query) || brand(p).toLowerCase().includes(query) || category(p).toLowerCase().includes(query))
+        : true;
       const matchesCategoryParam = (() => {
-        if (subParam) return p.category.toLowerCase().includes(subParam.toLowerCase());
+        if (subParam) return category(p).toLowerCase().includes(subParam.toLowerCase());
         if (categoryParam) {
-          // Special handling for "sale" category - filter by isSale flag
-          if (categoryParam.toLowerCase() === "sale") {
-            return p.isSale === true;
-          }
-          // Special handling for "bestsellers" category - filter by isBestseller flag
-          if (categoryParam.toLowerCase() === "bestsellers") {
-            return p.isBestseller === true;
-          }
-          return p.category.toLowerCase().includes(categoryParam.toLowerCase());
+          if (categoryParam.toLowerCase() === "sale") return p.isSale === true;
+          if (categoryParam.toLowerCase() === "bestsellers") return p.isBestseller === true;
+          return category(p).toLowerCase().includes(categoryParam.toLowerCase());
         }
         return true;
       })();
-      
-      // Match selected categories or subcategories
       const matchesCategorySelection = (() => {
         if (selectedCategories.length === 0 && selectedSubcategories.length === 0) return true;
-        
-        // Check if product matches any selected category
-        const matchesCategory = selectedCategories.some((c) => 
-          p.category.toLowerCase().includes(c.toLowerCase())
+        const matchesCategory = selectedCategories.some((c) =>
+          category(p).toLowerCase().includes(c.toLowerCase())
         );
-        
-        // Check if product matches any selected subcategory
-        const matchesSubcategory = selectedSubcategories.some((s) => 
-          p.category.toLowerCase() === s.toLowerCase()
+        const matchesSubcategory = selectedSubcategories.some((s) =>
+          category(p).toLowerCase() === s.toLowerCase()
         );
-        
         return matchesCategory || matchesSubcategory;
       })();
-      
-      const matchesPrice = p.price >= priceRange[0] && p.price <= priceRange[1];
+      const prodPrice = price(p);
+      const matchesPrice = prodPrice >= priceRange[0] && prodPrice <= priceRange[1];
       return matchesQuery && matchesCategoryParam && matchesCategorySelection && matchesPrice;
     });
-    return list;
   }, [data, query, categoryParam, subParam, selectedCategories, selectedSubcategories, priceRange]);
 
   return (
@@ -227,7 +221,7 @@ const Products = () => {
         <div className="flex items-center gap-4">
           <Select defaultValue="popularity">
             <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Sort by" />
+              <SelectValue placeholder="Sort By" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="popularity">Popularity</SelectItem>

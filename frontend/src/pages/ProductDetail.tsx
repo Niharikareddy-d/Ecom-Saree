@@ -143,37 +143,42 @@ const ProductDetail = () => {
     );
   }
 
-  const relatedProducts = (all || []).filter((p) => p.id !== id).slice(0, 4);
-  const images = (product?.images || []).filter((u) => typeof u === "string" && u && !u.startsWith("blob:"));
+  const relatedProducts = Array.isArray(all) ? all.filter((p) => p && String(p.id) !== String(id)).slice(0, 4) : [];
+  const images = (product?.images && Array.isArray(product.images) ? product.images : []).filter((u) => typeof u === "string" && u && !u.startsWith("blob:"));
+  const reviews = product?.reviews && Array.isArray(product.reviews) ? product.reviews : [];
+  const rating = Number(product?.rating) ?? 0;
+  const price = Number(product?.price) ?? 0;
+  const stock = Number(product?.stock) ?? 0;
+  const measurements = product?.measurements && typeof product.measurements === "object" ? product.measurements : { length: "—", width: "—" };
 
   return (
     <div>
       <div className="container px-4 py-8">
         <div className="grid md:grid-cols-[88px_minmax(0,520px)_1fr] gap-4 mb-16">
           <div className="hidden md:flex md:flex-col gap-1">
-            {images.map((image, index) => (
+            {images.length > 1 && images.slice(1).map((image, index) => (
               <button
                 key={index}
-                onClick={() => setSelectedImage(index)}
+                onClick={() => setSelectedImage(index + 1)}
                 className={`relative w-full aspect-square rounded-md overflow-hidden border-2 ${
-                  selectedImage === index ? "border-primary" : "border-transparent"
+                  selectedImage === index + 1 ? "border-primary" : "border-transparent"
                 }`}
               >
                 <img
                   src={image || "/placeholder.svg"}
-                  alt={`${product.name} ${index + 1}`}
-                  className="w-full h-full object-cover"
+                  alt={`${product.name} ${index + 2}`}
+                  className="w-full h-full object-contain"
                 />
               </button>
             ))}
           </div>
 
           <div>
-            <div className="relative mb-4 aspect-square max-w-[520px] bg-card rounded-lg overflow-hidden">
+            <div className="relative mb-4 max-w-[520px] min-h-[300px] flex items-center justify-center bg-card rounded-lg overflow-hidden">
               <img
                 src={(images && images[selectedImage]) || "/placeholder.svg"}
                 alt={product.name}
-                className="w-full h-full object-cover"
+                className="max-w-full max-h-[70vh] w-auto h-auto object-contain"
               />
               {product.discount && (
                 <Badge className="absolute top-4 left-4 bg-primary text-primary-foreground">
@@ -184,18 +189,18 @@ const ProductDetail = () => {
 
             {images.length > 1 && (
               <div className="md:hidden flex gap-2 overflow-x-auto pb-2">
-                {images.map((image, index) => (
+                {images.slice(1).map((image, index) => (
                   <button
                     key={index}
-                    onClick={() => setSelectedImage(index)}
+                    onClick={() => setSelectedImage(index + 1)}
                     className={`flex-shrink-0 w-16 h-16 rounded-md overflow-hidden border-2 ${
-                      selectedImage === index ? "border-primary" : "border-transparent"
+                      selectedImage === index + 1 ? "border-primary" : "border-transparent"
                     }`}
                   >
                     <img
                       src={image || "/placeholder.svg"}
-                      alt={`${product.name} ${index + 1}`}
-                      className="w-full h-full object-cover"
+                      alt={`${product.name} ${index + 2}`}
+                      className="w-full h-full object-contain"
                     />
                   </button>
                 ))}
@@ -209,7 +214,7 @@ const ProductDetail = () => {
               <h1 className="font-serif text-3xl md:text-4xl font-bold mb-2">
                 {product.name}
               </h1>
-              <p className="text-muted-foreground">{product.brand}</p>
+              <p className="text-muted-foreground">{product?.brand ?? ""}</p>
             </div>
 
             <div className="flex items-center gap-4">
@@ -218,7 +223,7 @@ const ProductDetail = () => {
                   <Star
                     key={i}
                     className={`h-5 w-5 ${
-                      i < Math.floor(product.rating)
+                      i < Math.floor(rating)
                         ? "fill-accent text-accent"
                         : "text-muted"
                     }`}
@@ -226,21 +231,21 @@ const ProductDetail = () => {
                 ))}
               </div>
               <span className="text-sm text-muted-foreground">
-                {product.rating} ({product.reviews.length} reviews)
+                {rating} ({reviews.length} reviews)
               </span>
             </div>
 
             <div className="flex items-baseline gap-3">
               <span className="text-3xl font-bold">
-                ₹{product.price.toLocaleString()}
+                ₹{price.toLocaleString()}
               </span>
-              {product.originalPrice && (
+              {product?.originalPrice != null && (
                 <span className="text-xl text-muted-foreground line-through">
-                  ₹{product.originalPrice.toLocaleString()}
+                  ₹{Number(product.originalPrice).toLocaleString()}
                 </span>
               )}
-              {(product.saveAmount ?? (product.originalPrice ? product.originalPrice - product.price : 0)) > 0 && (
-                <Badge variant="secondary">Save ₹{((product.saveAmount ?? (product.originalPrice ? product.originalPrice - product.price : 0))).toLocaleString()}</Badge>
+              {(product?.saveAmount ?? (product?.originalPrice != null ? Number(product.originalPrice) - price : 0)) > 0 && (
+                <Badge variant="secondary">Save ₹{((product?.saveAmount ?? (product?.originalPrice != null ? Number(product.originalPrice) - price : 0))).toLocaleString()}</Badge>
               )}
             </div>
 
@@ -293,13 +298,13 @@ const ProductDetail = () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
+                  onClick={() => setQuantity(Math.min(stock, quantity + 1))}
                 >
                   +
                 </Button>
               </div>
               <span className="text-sm text-muted-foreground">
-                {product.stock} in stock
+                {stock} in stock
               </span>
             </div>
 
@@ -335,23 +340,23 @@ const ProductDetail = () => {
           <TabsList className="w-full justify-start">
             <TabsTrigger value="details">Details</TabsTrigger>
             <TabsTrigger value="care">Care Instructions</TabsTrigger>
-            <TabsTrigger value="reviews">Reviews ({product.reviews.length})</TabsTrigger>
+            <TabsTrigger value="reviews">Reviews ({reviews.length})</TabsTrigger>
           </TabsList>
           <TabsContent value="details" className="mt-6 space-y-6">
             
             <div>
               <h3 className="font-semibold mb-2">Size & Fit</h3>
-              <p className="text-muted-foreground">Saree: {product.measurements.length}; Width: {product.measurements.width}</p>
+              <p className="text-muted-foreground">Saree: {measurements.length}; Width: {measurements.width}</p>
               <p className="text-muted-foreground">Blouse: Unstitched</p>
             </div>
             
             <div>
               <h3 className="font-semibold mb-2">Measurements</h3>
-              <p className="text-muted-foreground">Length: {product.measurements.length}, Width: {product.measurements.width}</p>
+              <p className="text-muted-foreground">Length: {measurements.length}, Width: {measurements.width}</p>
             </div>
             <div>
               <h3 className="font-semibold mb-2">Occasion</h3>
-              <p className="text-muted-foreground">{product.occasion || "All occasions"}</p>
+              <p className="text-muted-foreground">{product?.occasion || "All occasions"}</p>
             </div>
             <div>
               <h3 className="font-semibold mb-2">Product Code</h3>
@@ -360,11 +365,11 @@ const ProductDetail = () => {
             </div>
           </TabsContent>
           <TabsContent value="care" className="mt-6">
-            <p className="text-muted-foreground">{product.care}</p>
+            <p className="text-muted-foreground">{product?.care ?? "—"}</p>
           </TabsContent>
           <TabsContent value="reviews" className="mt-6 space-y-6">
-            {product.reviews.length > 0 ? (
-              product.reviews.map((review) => (
+            {reviews.length > 0 ? (
+              reviews.map((review) => (
                 <div key={review.id} className="border-b pb-6">
                   <div className="flex items-center justify-between mb-2">
                     <div>
@@ -406,7 +411,7 @@ const ProductDetail = () => {
                     </button>
                   ))}
                 </div>
-                <textarea className="w-full border rounded-md p-2" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write your review" />
+                <textarea className="w-full border rounded-md p-2" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write Your Review" />
                 <div className="flex items-center gap-2">
                   <input id="rev-images" type="file" accept="image/*" multiple className="hidden" onChange={(e) => {
                     const list = Array.from(e.target.files || []).slice(0,3);

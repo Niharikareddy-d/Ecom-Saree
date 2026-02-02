@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { register, getRole } from "@/lib/auth";
+import { register, clearAuth } from "@/lib/auth";
+import { normalizeEmail, isValidEmailFormat, isValidPassword, validateName, filterNameInput, filterEmailInput } from "@/lib/validation";
 import { Eye, EyeOff } from "lucide-react";
 
 const Register = () => {
@@ -14,6 +15,47 @@ const Register = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; password?: string }>({});
+
+  const handleSubmit = async () => {
+    setError(null);
+    setFieldErrors({});
+    const normalizedEmail = normalizeEmail(email);
+    const nameResult = validateName(name);
+
+    if (name && !nameResult.valid) {
+      setFieldErrors((e) => ({ ...e, name: nameResult.error ?? "Invalid name" }));
+      return;
+    }
+    if (!normalizedEmail) {
+      setFieldErrors((e) => ({ ...e, email: "Please enter a valid email address" }));
+      return;
+    }
+    if (!isValidEmailFormat(normalizedEmail)) {
+      setFieldErrors((e) => ({ ...e, email: "Please enter a valid email (letters, numbers, @ and . only)" }));
+      return;
+    }
+    if (!isValidPassword(password)) {
+      setFieldErrors((e) => ({ ...e, password: "Password must be at least 8 characters" }));
+      return;
+    }
+
+    try {
+      await register({ name: nameResult.value ?? undefined, email: normalizedEmail, password });
+      clearAuth();
+      const params = new URLSearchParams(location.search);
+      const redirect = params.get("redirect");
+      navigate(redirect ? `/login?redirect=${encodeURIComponent(redirect)}&registered=1` : "/login?registered=1");
+    } catch (e) {
+      if (e instanceof TypeError) {
+        setError("Backend is not connected");
+        return;
+      }
+      const msg = e instanceof Error ? e.message : "REGISTRATION_FAILED";
+      if (msg === "EMAIL_EXISTS") setError("User already exists");
+      else setError(msg);
+    }
+  };
 
   return (
     <div className="container px-4 py-8">
@@ -22,11 +64,27 @@ const Register = () => {
         {error && <p className="text-destructive">{error}</p>}
         <div>
           <Label htmlFor="name">Name</Label>
-          <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
+          <Input
+            id="name"
+            value={name}
+            onChange={(e) => setName(filterNameInput(e.target.value))}
+            placeholder="Full Name"
+            maxLength={30}
+            className={fieldErrors.name ? "border-red-500" : ""}
+          />
+          {fieldErrors.name && <p className="text-sm text-destructive mt-1">{fieldErrors.name}</p>}
         </div>
         <div>
           <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(filterEmailInput(e.target.value))}
+            placeholder="User@email.com"
+            className={fieldErrors.email ? "border-red-500" : ""}
+          />
+          {fieldErrors.email && <p className="text-sm text-destructive mt-1">{fieldErrors.email}</p>}
         </div>
         <div>
           <Label htmlFor="password">Password</Label>
@@ -36,7 +94,8 @@ const Register = () => {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="pr-10"
+              className={`pr-10 ${fieldErrors.password ? "border-red-500" : ""}`}
+              placeholder="Password"
             />
             <button
               type="button"
@@ -46,30 +105,23 @@ const Register = () => {
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
+          {fieldErrors.password && <p className="text-sm text-destructive mt-1">{fieldErrors.password}</p>}
         </div>
-        <Button
-          className="w-full"
-          onClick={async () => {
-            try {
-              await register({ name, email, password });
-              const role = getRole();
-              const params = new URLSearchParams(location.search);
-              const redirect = params.get("redirect");
-              if (redirect) navigate(redirect);
-              else navigate(role === "admin" ? "/admin" : "/account");
-            } catch (e) {
-              if (e instanceof TypeError) {
-                setError("Backend is not connected");
-                return;
-              }
-              const msg = e instanceof Error ? e.message : "REGISTRATION_FAILED";
-              if (msg === "EMAIL_EXISTS") setError("User already exists");
-              else setError("Registration failed");
-            }
-          }}
-        >
+        <Button className="w-full" onClick={handleSubmit}>
           Create Account
         </Button>
+        <div className="text-center">
+          <Link
+            to={(() => {
+              const params = new URLSearchParams(location.search);
+              const redirect = params.get("redirect");
+              return redirect ? `/login?redirect=${encodeURIComponent(redirect)}` : "/login";
+            })()}
+            className="text-sm text-primary hover:underline"
+          >
+            I already have an account
+          </Link>
+        </div>
       </div>
     </div>
   );

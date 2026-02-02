@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { authFetch, getToken, apiBase } from "@/lib/auth";
+import { isValidEmailFormat, filterEmailInput } from "@/lib/validation";
 import { toast } from "@/components/ui/sonner";
 import { indianStates, stateCities } from "@/data/indianStatesCities";
 
@@ -19,22 +20,17 @@ const Checkout = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [shippingCharges, setShippingCharges] = useState<Array<{ state: string; city: string; charge: number }>>([]);
   
-  // Validation functions
   const validateEmail = (email: string): boolean => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
+    return isValidEmailFormat(email);
   };
   
   const validatePhone = (phone: string): boolean => {
-    // Must be exactly 10 digits and start with 9876
     const phoneRegex = /^9876\d{6}$/;
     return phoneRegex.test(phone);
   };
   
   const validateName = (name: string): boolean => {
-    // Name should be at least 2 characters and contain only letters and spaces
-    const nameRegex = /^[a-zA-Z\s]{2,}$/;
-    return nameRegex.test(name.trim());
+    return typeof name === "string" && name.trim().length >= 2;
   };
   
   const validateAllFields = (): boolean => {
@@ -43,19 +39,19 @@ const Checkout = () => {
     if (!addr.first.trim()) {
       newErrors.first = "First name is required";
     } else if (!validateName(addr.first)) {
-      newErrors.first = "Please enter a valid first name";
+      newErrors.first = "Please enter a valid first name (at least 2 characters)";
     }
     
     if (!addr.last.trim()) {
       newErrors.last = "Last name is required";
     } else if (!validateName(addr.last)) {
-      newErrors.last = "Please enter a valid last name";
+      newErrors.last = "Please enter a valid last name (at least 2 characters)";
     }
     
     if (!addr.email.trim()) {
       newErrors.email = "Email is required";
     } else if (!validateEmail(addr.email)) {
-      newErrors.email = "Please enter a valid email address";
+      newErrors.email = "Please enter a valid email (letters, numbers, @ and . only)";
     }
     
     if (!addr.phone.trim()) {
@@ -204,7 +200,7 @@ const Checkout = () => {
                     type="email" 
                     value={addr.email} 
                     onChange={(e) => {
-                      setAddr({ ...addr, email: e.target.value });
+                      setAddr({ ...addr, email: filterEmailInput(e.target.value) });
                       if (errors.email) {
                         const newErrors = { ...errors };
                         delete newErrors.email;

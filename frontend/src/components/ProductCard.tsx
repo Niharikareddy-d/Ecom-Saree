@@ -80,7 +80,7 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
         </Link>
         
         <div className="flex items-center gap-2">
-          <span className={`${compact ? "text-base" : "text-lg"} font-semibold`}>₹{product.price.toLocaleString()}</span>
+          <span className={`${compact ? "text-base" : "text-lg"} font-semibold`}>₹{(Number(product.price) ?? 0).toLocaleString()}</span>
           {product.originalPrice && (
             <span className="text-sm text-muted-foreground line-through">
               ₹{product.originalPrice.toLocaleString()}
@@ -94,14 +94,14 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
               <span
                 key={i}
                 className={`${compact ? "text-xs" : "text-sm"} ${
-                  i < Math.floor(product.rating) ? "text-accent" : "text-muted"
+                  i < Math.floor(product.rating ?? 0) ? "text-accent" : "text-muted"
                 }`}
               >
                 ★
               </span>
             ))}
           </div>
-          <span className={`${compact ? "text-xs" : "text-sm"} text-muted-foreground`}>({product.reviews.length})</span>
+          <span className={`${compact ? "text-xs" : "text-sm"} text-muted-foreground`}>({product.reviews?.length ?? 0})</span>
         </div>
 
         <Button className="w-full mt-2" variant="outline" size={compact ? "sm" : "default"} onClick={() => addToCart(product, 1)}>

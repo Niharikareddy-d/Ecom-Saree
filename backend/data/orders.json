@@ -148,5 +148,61 @@
       "user": "dev@ecom.test",
       "createdAt": 1764145595136
     }
+  ],
+  "user2@gmail.com": [
+    {
+      "id": "1769679196311",
+      "trackingId": "820476309302",
+      "user": "user2@gmail.com",
+      "items": [
+        {
+          "productId": "2",
+          "quantity": 2,
+          "price": 18999,
+          "name": "Royal Blue Banarasi",
+          "image": "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153825_product-2.jpg",
+          "progress": {
+            "placed": 1769679196311,
+            "dispatched": 1770032456027
+          }
+        },
+        {
+          "productId": "e939f54a-0953-4450-aaef-cdfa4043615b",
+          "quantity": 1,
+          "price": 5999,
+          "name": "kanchipuram",
+          "image": "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154958_1763628129290_3.webp",
+          "progress": {
+            "placed": 1769679196311
+          }
+        },
+        {
+          "productId": "1",
+          "quantity": 3,
+          "price": 12999,
+          "name": "Emerald Silk Saree",
+          "image": "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153328_product-1.jpg",
+          "progress": {
+            "placed": 1769679196311
+          }
+        }
+      ],
+      "status": "dispatched",
+      "createdAt": 1769679196311,
+      "shipping": {
+        "address": {
+          "first": "sfdasd",
+          "last": "asdf",
+          "email": "asdfasd@gmail.com",
+          "phone": "9876543210",
+          "address": "khammam",
+          "city": "Jorhat",
+          "state": "Assam",
+          "pincode": "507001"
+        },
+        "payment": "cod",
+        "date": 1769679196302
+      }
+    }
   ]
 }

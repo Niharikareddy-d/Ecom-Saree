@@ -368,7 +368,7 @@ const AdminBlogs = () => {
             <h2 className="text-xl font-semibold mb-4">Manage Categories</h2>
             <div className="flex gap-2 mb-4">
               <Input
-                placeholder="New category name"
+                placeholder="New Category Name"
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
                 onKeyDown={(e) => {
@@ -426,7 +426,7 @@ const AdminBlogs = () => {
                   id="blog-title"
                   value={editingBlog.title}
                   onChange={(e) => setEditingBlog({ ...editingBlog, title: e.target.value })}
-                  placeholder="Blog title"
+                  placeholder="Blog Title"
                 />
               </div>
               <div>
@@ -435,7 +435,7 @@ const AdminBlogs = () => {
                   id="blog-description"
                   value={editingBlog.description}
                   onChange={(e) => setEditingBlog({ ...editingBlog, description: e.target.value })}
-                  placeholder="Blog description"
+                  placeholder="Blog Description"
                   rows={4}
                 />
               </div>
@@ -446,7 +446,7 @@ const AdminBlogs = () => {
                   onValueChange={(value) => setEditingBlog({ ...editingBlog, category: value })}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select category" />
+                    <SelectValue placeholder="Select Category" />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((cat) => (
@@ -473,7 +473,7 @@ const AdminBlogs = () => {
                     id="blog-image"
                     value={editingBlog.image}
                     onChange={(e) => setEditingBlog({ ...editingBlog, image: e.target.value })}
-                    placeholder="Image URL or upload"
+                    placeholder="Image URL Or Upload"
                   />
                   <label className="cursor-pointer">
                     <Button type="button" variant="outline" asChild>

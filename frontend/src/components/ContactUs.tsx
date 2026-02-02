@@ -89,7 +89,7 @@ const ContactUs = () => {
               <input
                 type="text"
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#991b1b] focus:border-transparent"
-                placeholder="Enter your name"
+                placeholder="Enter Your Name"
               />
             </div>
             <div>
@@ -97,7 +97,7 @@ const ContactUs = () => {
               <input
                 type="email"
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#991b1b] focus:border-transparent"
-                placeholder="Enter your email"
+                placeholder="Enter Your Email"
               />
             </div>
           </div>
@@ -114,7 +114,7 @@ const ContactUs = () => {
             <textarea
               rows={5}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#991b1b] focus:border-transparent"
-              placeholder="Tell us how we can help you..."
+              placeholder="Tell Us How We Can Help You..."
             ></textarea>
           </div>
           <button className="w-full bg-[#991b1b] text-white py-3 px-6 rounded-lg font-semibold hover:bg-[#7a1515] transition-colors">

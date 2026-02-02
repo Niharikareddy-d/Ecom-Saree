@@ -29,14 +29,12 @@ const AdminProducts = () => {
   const [edit, setEdit] = useState<{ price: string; stock: string; discount: string }>({ price: "", stock: "", discount: "" });
   const [editName, setEditName] = useState("");
   const [editCategory, setEditCategory] = useState("");
-  const [selectedLeninSub, setSelectedLeninSub] = useState<string>("");
+  const [editSubcategory, setEditSubcategory] = useState<string>("");
   const [editImages, setEditImages] = useState<string[]>([]);
   const [editOriginalPrice, setEditOriginalPrice] = useState<string>("");
   const [editSaveAmount, setEditSaveAmount] = useState<string>("");
   const [editIsSale, setEditIsSale] = useState<boolean>(false);
   const [editIsBestseller, setEditIsBestseller] = useState<boolean>(false);
-  const [manageCategory] = useState<string>("Lenin");
-
   const { data: products = [] } = useQuery<Product[]>({
     queryKey: ["admin-products"],
     queryFn: async () => {
@@ -54,11 +52,32 @@ const AdminProducts = () => {
   });
 
   const { data: manageSubcats = [] } = useQuery<string[]>({
-    queryKey: ["subcategories", manageCategory],
+    queryKey: ["subcategories", selectedCategory],
     queryFn: async () => {
-      const res = await fetch(`${apiBase}/api/subcategories?category=${encodeURIComponent(manageCategory)}`);
+      if (!selectedCategory) return [];
+      const res = await fetch(`${apiBase}/api/subcategories?category=${encodeURIComponent(selectedCategory)}`);
       return res.json();
     },
+    enabled: !!selectedCategory,
+  });
+
+  const { data: allSubcatsMap = {} } = useQuery<Record<string, string[]>>({
+    queryKey: ["subcategories-all-map"],
+    queryFn: async () => {
+      const res = await fetch(`${apiBase}/api/subcategories`);
+      return res.json();
+    },
+    enabled: !!editingId,
+  });
+
+  const { data: editSubcats = [] } = useQuery<string[]>({
+    queryKey: ["subcategories", "edit", editCategory],
+    queryFn: async () => {
+      if (!editCategory) return [];
+      const res = await fetch(`${apiBase}/api/subcategories?category=${encodeURIComponent(editCategory)}`);
+      return res.json();
+    },
+    enabled: !!editingId && !!editCategory,
   });
 
   const filtered = useMemo(() => {
@@ -70,7 +89,7 @@ const AdminProducts = () => {
     const afterCat = cat
       ? base.filter((p) => (p.category || "").toLowerCase().includes(cat))
       : base;
-    const afterSub = cat === "lenin" && selectedSub
+    const afterSub = selectedCategory && selectedSub
       ? afterCat.filter((p) => (p.category || "").toLowerCase() === selectedSub.toLowerCase())
       : afterCat;
     const loc = localSearch.trim().toLowerCase();
@@ -126,18 +145,30 @@ const AdminProducts = () => {
       const lc = s.toLowerCase();
       counts[s] = (products || []).filter((p) => (p.category || "").toLowerCase() === lc).length;
     });
-    const leninAll = (products || []).filter((p) => {
-      const lc = (p.category || "").toLowerCase();
-      if (lc.includes("lenin")) return true;
-      return (manageSubcats || []).some((s) => lc === s.toLowerCase());
-    }).length;
-    counts["__ALL_LENIN__"] = leninAll;
+    if (selectedCategory) {
+      counts["__ALL__"] = (catCounts[selectedCategory] ?? 0);
+    }
     return counts;
-  }, [products, manageSubcats]);
+  }, [products, manageSubcats, selectedCategory, catCounts]);
 
   useEffect(() => {
-    if ((selectedCategory || "").toLowerCase() !== "lenin") setSelectedSub(null);
+    setSelectedSub(null);
   }, [selectedCategory]);
+
+  useEffect(() => {
+    if (!editingId || !editCategory) return;
+    const cats = categoriesData || [];
+    const map = allSubcatsMap || {};
+    if (cats.includes(editCategory)) return;
+    for (const [parent, subs] of Object.entries(map)) {
+      if (Array.isArray(subs) && subs.includes(editCategory)) {
+        setEditCategory(parent);
+        setEditSubcategory(editCategory);
+        return;
+      }
+    }
+  }, [editingId, editCategory, categoriesData, allSubcatsMap]);
+
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -231,7 +262,7 @@ const AdminProducts = () => {
             onKeyDown={(e) => {
               if (e.key === "Enter") navigate(`/admin/products?query=${encodeURIComponent(searchTerm)}`);
             }}
-            placeholder="Search products"
+            placeholder="Search Products"
             className="w-[260px]"
           />
           <Button onClick={() => navigate(`/admin/products?query=${encodeURIComponent(searchTerm)}`)}>Search</Button>
@@ -239,7 +270,7 @@ const AdminProducts = () => {
       </div>
 
       <section className="mb-8">
-        <h2 className="text-sm font-semibold mb-3">Categories</h2>
+        <h2 className="text-lg md:text-xl font-semibold mb-3">Categories</h2>
         <div className="md:hidden -mx-4 px-4 overflow-x-auto snap-x snap-mandatory">
           <div className="flex gap-2">
             <button onClick={() => setSelectedCategory(null)} className={`group snap-start rounded-lg border px-3 py-2 ${selectedCategory === null ? "bg-accent/10" : "bg-card"}`}>
@@ -267,12 +298,12 @@ const AdminProducts = () => {
         </div>
       </section>
 
-      {(selectedCategory || "").toLowerCase() === "lenin" && (
+      {selectedCategory && (manageSubcats || []).length > 0 && (
         <div className="bg-card rounded-lg p-4 mb-6">
           <h3 className="text-sm font-semibold mb-2">Subcategories</h3>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => setSelectedSub(null)} className={`rounded-lg border px-3 py-2 ${selectedSub === null ? "bg-accent/10" : "bg-card"}`}>
-              <div className="text-sm font-semibold">All [{subCounts["__ALL_LENIN__"] ?? 0}]</div>
+              <div className="text-sm font-semibold">All [{subCounts["__ALL__"] ?? 0}]</div>
             </button>
             {(manageSubcats || []).map((s) => (
               <button key={s} onClick={() => setSelectedSub(s)} className={`rounded-lg border px-3 py-2 ${selectedSub?.toLowerCase() === s.toLowerCase() ? "bg-primary/10 ring-1 ring-primary" : "bg-card"}`}>
@@ -290,7 +321,7 @@ const AdminProducts = () => {
             <span className="mx-2">›</span>
             <span>{selectedCategory ?? "All"}</span>
             <span className="mx-2">›</span>
-            <span>{selectedCategory?.toLowerCase() === "lenin" ? (selectedSub || "All") : "-"}</span>
+            <span>{(manageSubcats || []).length > 0 ? (selectedSub || "All") : "-"}</span>
             <span className="mx-2">›</span>
             <span>{localSearch ? localSearch : "All Products"}</span>
           </div>
@@ -298,7 +329,7 @@ const AdminProducts = () => {
             <Input
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              placeholder={selectedCategory ? `Search in ${selectedSub || selectedCategory}` : "Select a category to search"}
+              placeholder={selectedCategory ? `Search In ${selectedSub || selectedCategory}` : "Select A Category To Search"}
               className="w-[240px]"
               disabled={!selectedCategory}
             />
@@ -334,7 +365,7 @@ const AdminProducts = () => {
                     setEditName(p.name);
                     
                     setEditCategory(p.category);
-                    setSelectedLeninSub("");
+                    setEditSubcategory("");
                     setEditImages((p.images || []).filter((u) => typeof u === "string" && u && !String(u).startsWith("blob:")));
                     setEditOriginalPrice(p.originalPrice ? String(p.originalPrice) : "");
                     setEditSaveAmount(p.saveAmount ? String(p.saveAmount) : "");
@@ -353,23 +384,23 @@ const AdminProducts = () => {
                 <div className="mt-4 grid sm:grid-cols-3 gap-4">
                   <div>
                     <Label>Price</Label>
-                    <Input type="number" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} />
+                    <Input type="number" className="input-no-spinner" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} />
                   </div>
                   <div>
                     <Label>Stock</Label>
-                    <Input type="number" value={edit.stock} onChange={(e) => setEdit({ ...edit, stock: e.target.value })} />
+                    <Input type="number" className="input-no-spinner" value={edit.stock} onChange={(e) => setEdit({ ...edit, stock: e.target.value })} />
                   </div>
                   <div>
                     <Label>Discount (%)</Label>
-                    <Input type="number" value={edit.discount} onChange={(e) => setEdit({ ...edit, discount: e.target.value })} />
+                    <Input type="number" className="input-no-spinner" value={edit.discount} onChange={(e) => setEdit({ ...edit, discount: e.target.value })} />
                   </div>
                   <div>
                     <Label>Cutoff</Label>
-                    <Input type="number" value={editOriginalPrice} onChange={(e) => setEditOriginalPrice(e.target.value)} />
+                    <Input type="number" className="input-no-spinner" value={editOriginalPrice} onChange={(e) => setEditOriginalPrice(e.target.value)} />
                   </div>
                   <div>
                     <Label>Save Amount</Label>
-                    <Input type="number" value={editSaveAmount} onChange={(e) => setEditSaveAmount(e.target.value)} />
+                    <Input type="number" className="input-no-spinner" value={editSaveAmount} onChange={(e) => setEditSaveAmount(e.target.value)} />
                   </div>
                   <div>
                     <Label>Name</Label>
@@ -408,25 +439,25 @@ const AdminProducts = () => {
                   
                   <div>
                     <Label>Category</Label>
-                    <Select value={editCategory} onValueChange={(v) => { setEditCategory(v); }}>
+                    <Select value={editCategory} onValueChange={(v) => { setEditCategory(v); setEditSubcategory(""); }}>
                       <SelectTrigger>
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
                       <SelectContent>
-                        {((categoriesData || []).filter((c) => !(manageSubcats || []).includes(c))).map((c) => (
+                        {(categoriesData || []).map((c) => (
                           <SelectItem key={c} value={c}>{c}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
-                  {editCategory.toLowerCase() === "lenin" && (
+                  {editCategory && (editSubcats || []).length > 0 && (
                     <div className="mt-2">
-                      <Label>Lenin Subcategory</Label>
-                      <Select value={selectedLeninSub} onValueChange={setSelectedLeninSub}>
+                      <Label>Subcategory</Label>
+                      <Select value={editSubcategory} onValueChange={setEditSubcategory}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select subcategory" />
+                          <SelectValue placeholder="Select Subcategory" />
                         </SelectTrigger>
                         <SelectContent>
-                          {manageSubcats.map((s) => (
+                          {(editSubcats || []).map((s) => (
                             <SelectItem key={s} value={s}>{s}</SelectItem>
                           ))}
                         </SelectContent>
@@ -472,7 +503,7 @@ const AdminProducts = () => {
                             stock: Number(edit.stock),
                             discount: edit.discount ? Number(edit.discount) : undefined,
                             name: editName,
-                            category: (editCategory.toLowerCase() === "lenin" && selectedLeninSub) ? selectedLeninSub : editCategory,
+                            category: (editSubcats || []).length > 0 && editSubcategory ? editSubcategory : editCategory,
                             images: editImages,
                             originalPrice: editOriginalPrice ? Number(editOriginalPrice) : undefined,
                             saveAmount: editSaveAmount ? Number(editSaveAmount) : undefined,

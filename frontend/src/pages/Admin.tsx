@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -160,7 +160,7 @@ const Admin = () => {
   });
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [files, setFiles] = useState<(File | null)[]>([null, null, null, null, null]);
-  const [filePickerIndex, setFilePickerIndex] = useState<number | null>(null);
+  const filePickerIndexRef = useRef<number | null>(null);
   
   const [selectedPreviewIndex, setSelectedPreviewIndex] = useState(0);
   const [colorItems, setColorItems] = useState<{ file: File | null; imageUrl?: string; url: string }[]>([]);
@@ -558,6 +558,23 @@ const Admin = () => {
   });
 
   const [adminSearchTerm, setAdminSearchTerm] = useState("");
+  const adminPageRef = useRef<HTMLDivElement>(null);
+
+  const handleAdminPageSearch = useCallback(() => {
+    const q = adminSearchTerm.trim().toLowerCase();
+    if (!q) return;
+    const container = adminPageRef.current;
+    if (!container) return;
+    const candidates = container.querySelectorAll("h1, h2, h3, h4, label");
+    for (const el of candidates) {
+      const text = (el.textContent || "").trim().toLowerCase();
+      if (text && text.includes(q)) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+    }
+    toast.info("No matching section or label on this page.");
+  }, [adminSearchTerm]);
 
   function ProductSelectionDialog({ 
     open, 
@@ -620,7 +637,7 @@ const Admin = () => {
             <Input
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search products..."
+              placeholder="Search Products..."
               className="w-full"
             />
 
@@ -1208,7 +1225,6 @@ const Admin = () => {
             {tileByPos[pos] && (
               <div className="flex items-center gap-2">
                 <img src={tileByPos[pos]!.image || "/placeholder.svg"} alt={tileByPos[pos]!.category} className="w-16 h-16 rounded object-cover" />
-                <span className="text-sm">{tileByPos[pos]!.category}</span>
                 <Button variant="destructive" size="sm" onClick={() => delMutation.mutate(pos)}>Remove</Button>
               </div>
             )}
@@ -1346,51 +1362,95 @@ const Admin = () => {
   }
 
   return (
-    <div className="container px-4 py-8">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="font-serif text-3xl md:text-4xl font-bold">Admin Panel</h1>
+    <div ref={adminPageRef} className="container px-4 py-4">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="font-serif text-2xl md:text-3xl font-bold">Admin Panel</h1>
         <div className="flex items-center gap-2">
           <Input
             value={adminSearchTerm}
             onChange={(e) => setAdminSearchTerm(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") navigate(`/admin/products?query=${encodeURIComponent(adminSearchTerm)}`);
+              if (e.key === "Enter") handleAdminPageSearch();
             }}
-            placeholder="Search products"
+            placeholder="Search this page (labels, sections)"
             className="w-[260px]"
           />
-          <Button onClick={() => navigate(`/admin/products?query=${encodeURIComponent(adminSearchTerm)}`)}>Search</Button>
-          <Button variant="outline" onClick={() => navigate("/admin/products")}>Manage Products</Button>
+          <Button onClick={handleAdminPageSearch}>Search</Button>
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="bg-card rounded-lg p-4 space-y-4">
-          <h2 className="font-serif text-2xl font-bold">Add Product</h2>
+      <div className="grid md:grid-cols-[1fr_340px] gap-3">
+        <div className="bg-card rounded-lg p-3 space-y-2">
+          <h2 className="font-serif text-xl font-bold">Add Product</h2>
           <div>
-            <Label>Name</Label>
-            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <Label>Name <span className="text-destructive">*</span></Label>
+            <Input
+              value={form.name}
+              onChange={(e) => {
+                const raw = e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50);
+                setForm((f) => ({ ...f, name: raw }));
+              }}
+              placeholder="Enter the product name"
+              maxLength={50}
+            />
           </div>
           
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
             <div>
-              <Label>Price</Label>
-              <Input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
+              <Label>Price <span className="text-destructive">*</span></Label>
+              <Input
+                type="text"
+                inputMode="numeric"
+                value={form.price}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/\D/g, "").slice(0, 8);
+                  setForm((f) => ({ ...f, price: raw }));
+                }}
+                placeholder="0.00"
+              />
             </div>
             <div>
               <Label>Discount (%)</Label>
-              <Input type="number" value={form.discount} onChange={(e) => setForm({ ...form, discount: e.target.value })} />
+              <Input
+                type="text"
+                inputMode="numeric"
+                value={form.discount}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/\D/g, "").slice(0, 3);
+                  const num = raw === "" ? "" : Math.min(Number(raw), 100).toString();
+                  setForm((f) => ({ ...f, discount: num }));
+                }}
+                placeholder="Eg: 10"
+              />
             </div>
             <div>
               <Label>Cutoff</Label>
-              <Input type="number" value={form.originalPrice} onChange={(e) => setForm({ ...form, originalPrice: e.target.value })} />
+              <Input
+                type="text"
+                inputMode="numeric"
+                value={form.originalPrice}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/\D/g, "").slice(0, 7);
+                  setForm((f) => ({ ...f, originalPrice: raw }));
+                }}
+                placeholder="Eg: 100"
+              />
             </div>
             <div>
               <Label>Save Amount</Label>
-              <Input type="number" value={form.saveAmount} onChange={(e) => setForm({ ...form, saveAmount: e.target.value })} />
+              <Input
+                type="text"
+                inputMode="numeric"
+                value={form.saveAmount}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/\D/g, "").slice(0, 7);
+                  setForm((f) => ({ ...f, saveAmount: raw }));
+                }}
+                placeholder="0.00"
+              />
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {form.originalPrice && (
               <span className="text-muted-foreground line-through">₹{Number(form.originalPrice).toLocaleString()}</span>
             )}
@@ -1399,11 +1459,13 @@ const Admin = () => {
             )}
           </div>
           <div>
-            <Label>Main Image</Label>
+            <Label>Main Image <span className="text-destructive">*</span></Label>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                className="relative w-16 h-16 rounded-md overflow-hidden border bg-card flex items-center justify-center"
+                title="Click to upload main image"
+                aria-label="Click to upload main image"
+                className="relative w-12 h-12 rounded-md overflow-hidden border bg-card flex items-center justify-center"
                 onClick={() => {
                   const el = document.getElementById("thumb-file") as HTMLInputElement | null;
                   el?.click();
@@ -1422,7 +1484,7 @@ const Admin = () => {
                     </button>
                   </>
                 ) : (
-                  <ImagePlus className="h-6 w-6 text-muted-foreground" />
+                  <ImagePlus className="h-5 w-5 text-muted-foreground" />
                 )}
               </button>
               <input
@@ -1439,14 +1501,16 @@ const Admin = () => {
           </div>
           <div>
             <Label>Upload Images</Label>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-5 gap-1.5">
               {[0,1,2,3,4].map((i) => (
                 <button
                   key={i}
                   type="button"
-                  className="relative w-16 h-16 rounded-md overflow-hidden border bg-card flex items-center justify-center"
+                  title="Click to upload image"
+                  aria-label={`Add image ${i + 1}`}
+                  className="relative w-12 h-12 rounded-md overflow-hidden border bg-card flex items-center justify-center"
                   onClick={() => {
-                    setFilePickerIndex(i);
+                    filePickerIndexRef.current = i;
                     const el = document.getElementById("multi-file-picker") as HTMLInputElement | null;
                     el?.click();
                   }}
@@ -1464,7 +1528,7 @@ const Admin = () => {
                       </button>
                     </>
                   ) : (
-                    <ImagePlus className="h-6 w-6 text-muted-foreground" />
+                    <ImagePlus className="h-5 w-5 text-muted-foreground" />
                   )}
                 </button>
               ))}
@@ -1475,32 +1539,45 @@ const Admin = () => {
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0] || null;
-                  if (filePickerIndex === null) return;
-                  const next = [...files];
-                  next[filePickerIndex] = f;
-                  setFiles(next);
-                  setFilePickerIndex(null);
+                  const idx = filePickerIndexRef.current;
+                  if (idx === null || idx < 0 || idx > 4) return;
+                  setFiles((prev) => {
+                    const next = [...prev];
+                    next[idx] = f;
+                    return next;
+                  });
+                  filePickerIndexRef.current = null;
+                  e.target.value = "";
                 }}
               />
             </div>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2">
             <Label>Color</Label>
             <ColorOptionsEditor />
           </div>
           <div>
-            <Label>Stock</Label>
-            <Input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} />
+            <Label>Stock <span className="text-destructive">*</span></Label>
+            <Input
+              type="text"
+              inputMode="numeric"
+              value={form.stock}
+              onChange={(e) => {
+                const raw = e.target.value.replace(/\D/g, "").slice(0, 5);
+                setForm((f) => ({ ...f, stock: raw }));
+              }}
+              placeholder="Eg: 50"
+            />
           </div>
           <div>
-            <Label>Category</Label>
+            <Label>Category <span className="text-destructive">*</span></Label>
             <div className="space-y-2">
               <Select value={form.category} onValueChange={(v) => {
                 setForm({ ...form, category: v });
                 setSelectedSub("");
               }}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
+                  <SelectValue placeholder="Select Category" />
                 </SelectTrigger>
                 <SelectContent>
                   {topCategories.map((c) => (
@@ -1509,11 +1586,11 @@ const Admin = () => {
                 </SelectContent>
               </Select>
               {form.category && formSubcats.length > 0 && (
-                <div>
-                  <Label>Subcategory</Label>
+                <div className="space-y-1.5">
+                  <Label>Subcategory <span className="text-destructive">*</span></Label>
                   <Select value={selectedSub} onValueChange={setSelectedSub}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select subcategory" />
+                      <SelectValue placeholder="Select Subcategory" />
                     </SelectTrigger>
                     <SelectContent>
                       {formSubcats.map((s) => (
@@ -1527,6 +1604,30 @@ const Admin = () => {
           </div>
           <Button
             onClick={async () => {
+              if (!form.name?.trim()) {
+                toast.error("Name is required");
+                return;
+              }
+              if (!form.price || String(form.price).trim() === "") {
+                toast.error("Price is required");
+                return;
+              }
+              if (!thumbnailFile && !form.images?.trim()) {
+                toast.error("Main image is required");
+                return;
+              }
+              if (form.stock === "" || form.stock == null) {
+                toast.error("Stock is required");
+                return;
+              }
+              if (!form.category?.trim()) {
+                toast.error("Category is required");
+                return;
+              }
+              if (formSubcats.length > 0 && !selectedSub?.trim()) {
+                toast.error("Please select a subcategory");
+                return;
+              }
               let thumbUrl: string | null = null;
               if (thumbnailFile) {
                 const tfd = new FormData();
@@ -1584,7 +1685,7 @@ const Admin = () => {
               setThumbnailFile(null);
               setFiles([null, null, null, null, null]);
               setSelectedPreviewIndex(0);
-              setFilePickerIndex(null);
+              filePickerIndexRef.current = null;
               setColorItems([]);
               const thumbEl = document.getElementById("thumb-file") as HTMLInputElement | null;
               if (thumbEl) thumbEl.value = "";
@@ -1596,19 +1697,19 @@ const Admin = () => {
           </Button>
         </div>
 
-        <div className="bg-card rounded-lg p-4 space-y-4">
-          <h2 className="font-serif text-2xl font-bold">Product Preview</h2>
+        <div className="bg-card rounded-lg p-3 space-y-2 w-full max-w-[340px] md:max-w-none shrink-0">
+          <h2 className="font-serif text-xl font-bold">Product Preview</h2>
           {form.name && (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {(() => {
                 const sources = [
                   thumbnailFile ? URL.createObjectURL(thumbnailFile) : (form.images.trim() || ""),
                   ...files.map((f) => (f ? URL.createObjectURL(f) : "")),
                 ].filter(Boolean);
-                const current = sources[selectedPreviewIndex] || sources[0] || "/placeholder.svg";
+                const current = sources[selectedPreviewIndex] ?? sources[0] ?? "/placeholder.svg";
                 return (
                   <>
-                    <div className="relative overflow-hidden rounded-lg bg-card aspect-[3/4] max-w-[400px] mb-3">
+                    <div className="relative overflow-hidden rounded-lg bg-card aspect-[3/4] w-full max-w-[280px] mb-2">
                       <img src={current} alt={form.name} className="h-full w-full object-cover" />
                       {form.discount && (
                         <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground">
@@ -1622,7 +1723,7 @@ const Admin = () => {
                           <button
                             key={index}
                             onClick={() => setSelectedPreviewIndex(index)}
-                            className={`flex-shrink-0 w-16 h-16 rounded-md overflow-hidden border-2 ${
+                            className={`flex-shrink-0 w-12 h-12 rounded-md overflow-hidden border-2 ${
                               selectedPreviewIndex === index ? "border-primary" : "border-transparent"
                             }`}
                           >
@@ -1794,7 +1895,7 @@ const Admin = () => {
           </div>
           {addingCategoryOpen && (
             <div className="flex gap-2">
-              <Input placeholder="Category name" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} />
+              <Input placeholder="Category Name" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} />
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -1879,10 +1980,17 @@ const Admin = () => {
                       </div>
                     </div>
                   </AccordionTrigger>
-                  <AccordionContent className="px-3">
+                  <AccordionContent className="px-3 pt-4">
                     {addingSubFor === c && (
-                      <div className="flex gap-2 mb-2">
-                        <Input id={`new-sub-input-${c}`} placeholder="New subcategory" value={newSubName} onChange={(e) => setNewSubName(e.target.value)} className="h-8" />
+                      <div className="flex flex-wrap items-center gap-2 mb-2 mt-1 w-full">
+                        <Input
+                          id={`new-sub-input-${c}`}
+                          placeholder="New Subcategory"
+                          value={newSubName}
+                          onChange={(e) => setNewSubName(e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 40))}
+                          maxLength={40}
+                          className="h-9 min-w-0 flex-1"
+                        />
                         <Button
                           size="sm"
                           variant="secondary"
@@ -1900,7 +2008,7 @@ const Admin = () => {
                         <span key={s} className="text-xs rounded-md border px-2 py-1 flex items-center gap-1">
                           {editingSub && editingSub.category === c && editingSub.name === s ? (
                             <>
-                              <Input value={editingSubValue} onChange={(e) => setEditingSubValue(e.target.value)} className="h-7 w-40 text-xs" />
+                              <Input value={editingSubValue} onChange={(e) => setEditingSubValue(e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 40))} maxLength={40} className="h-7 w-40 text-xs" />
                               <Button
                                 size="sm"
                                 className="h-7 px-2"

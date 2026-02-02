@@ -205,7 +205,7 @@ const AdminSupport = () => {
                     id="page-slug"
                     value={editingPage.slug}
                     onChange={(e) => setEditingPage({ ...editingPage, slug: e.target.value })}
-                    placeholder="about-us"
+                    placeholder="About-Us"
                   />
                 </div>
                 <div>

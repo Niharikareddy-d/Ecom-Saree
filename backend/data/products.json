@@ -47,10 +47,12 @@
         ]
       }
     ],
-    "category": "Silk Sarees",
+    "category": "kanchipattu",
     "occasion": "Wedding",
     "isBestSeller": true,
-    "onSale": false
+    "onSale": false,
+    "isSale": false,
+    "isBestseller": false
   },
   {
     "id": "2",
@@ -213,7 +215,9 @@
     "rating": 0,
     "reviews": [],
     "category": "Banarasi Sarees",
-    "occasion": ""
+    "occasion": "",
+    "isSale": false,
+    "isBestseller": false
   },
   {
     "id": "1617ee45-83d6-41cc-804c-c1a756066ecd",
@@ -349,5 +353,102 @@
     "createdAt": 1763972664560,
     "isBestSeller": false,
     "onSale": false
+  },
+  {
+    "name": "pink saree",
+    "price": 10000,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770027478161_shopping__1_.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770027478449_shopping.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770027478521_shopping__2_.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770027478567_shopping__3_.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770027478616_shopping__1_.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770027478674_shopping.webp"
+    ],
+    "stock": 12,
+    "category": "Lenin Shibori Sarees",
+    "originalPrice": 1200,
+    "saveAmount": 1200,
+    "discount": 90,
+    "colorLinks": [],
+    "id": "1770027478756",
+    "createdAt": 1770027478756
+  },
+  {
+    "name": "sdfasfas",
+    "price": 12314,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029970497_K9361049_01_78c708eb-ea94-43b3-9d36-2ad8b211da91.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029971114_K9361049_04.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029972021_K9361049_04.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029973244_K9361049_02_4465e0b8-6e84-4990-a861-20d79f370d2d.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029974672_K9361049_02_4465e0b8-6e84-4990-a861-20d79f370d2d.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029975904_K9361049_03.webp"
+    ],
+    "stock": 22,
+    "category": "Lenin Tissue",
+    "originalPrice": 42342,
+    "saveAmount": 4234,
+    "discount": 100,
+    "colorLinks": [],
+    "id": "1770029976687",
+    "createdAt": 1770029976687
+  },
+  {
+    "name": "sdfasfas",
+    "price": 12314,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029976328_K9361049_01_78c708eb-ea94-43b3-9d36-2ad8b211da91.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029977329_K9361049_04.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029977747_K9361049_04.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029978531_K9361049_02_4465e0b8-6e84-4990-a861-20d79f370d2d.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029979376_K9361049_02_4465e0b8-6e84-4990-a861-20d79f370d2d.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029980308_K9361049_03.webp"
+    ],
+    "stock": 22,
+    "category": "Lenin Tissue",
+    "originalPrice": 42342,
+    "saveAmount": 4234,
+    "discount": 100,
+    "colorLinks": [],
+    "id": "1770029980837",
+    "createdAt": 1770029980837
+  },
+  {
+    "name": "asdfae",
+    "price": 12233,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030311039_K9361049_01_78c708eb-ea94-43b3-9d36-2ad8b211da91.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030311964_K9361049_04.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030312602_K9361049_02_4465e0b8-6e84-4990-a861-20d79f370d2d.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030313063_K9361049_03.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030313550_K9361049_03.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030315667_K9361049_04.webp"
+    ],
+    "stock": 12,
+    "category": "Lenin Tissue",
+    "originalPrice": 2342,
+    "saveAmount": 123,
+    "discount": 100,
+    "colorLinks": [],
+    "id": "1770030316771",
+    "createdAt": 1770030316771
+  },
+  {
+    "name": "sadfsdf",
+    "price": 1234,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030941271_shopping__2_.webp"
+    ],
+    "stock": 22,
+    "category": "kanchipattu",
+    "originalPrice": 3242,
+    "saveAmount": 24,
+    "discount": 100,
+    "colorLinks": [],
+    "id": "1770030941481",
+    "createdAt": 1770030941481,
+    "isSale": false,
+    "isBestseller": false
   }
 ]

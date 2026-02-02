@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { authFetch, clearAuth, getRole, getToken, getEmail } from "@/lib/auth";
+import { isValidEmailFormat } from "@/lib/validation";
 import type { Product } from "@/types/product";
 import { addToCart } from "@/lib/cart";
 import { getWishlist, removeFromWishlist, syncWishlistFromServer } from "@/lib/wishlist";
@@ -109,8 +110,8 @@ const Account = () => {
             <div className="bg-card rounded-lg p-6">
               <h2 className="font-serif text-2xl font-bold mb-4">Profile Details</h2>
               <div className="space-y-3">
-                <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Full Name</span><span>{profile?.name || "- not added -"}</span></div>
-                <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Email ID</span><span>{profile?.email || getEmail() || "- not added -"}</span></div>
+                <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Full Name</span><span>{profile?.name?.trim() || "- not added -"}</span></div>
+                <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Email ID</span><span>{(() => { const e = profile?.email || getEmail(); return e && isValidEmailFormat(e) ? e : "- not added -"; })()}</span></div>
                 <div className="flex justify-between py-2"><span className="text-muted-foreground">Role</span><span>{profile?.role || role || "guest"}</span></div>
               </div>
             </div>

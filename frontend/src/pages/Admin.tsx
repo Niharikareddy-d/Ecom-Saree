@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Slider } from "@/components/ui/slider";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
 
@@ -367,33 +368,43 @@ const Admin = () => {
       throw new Error("No 2d context");
     }
 
-    const scaleX = image.naturalWidth / image.width;
-    const scaleY = image.naturalHeight / image.height;
+    /**
+     * `react-easy-crop` provides `croppedAreaPixels` in the coordinate space of the
+     * source image. Using an offscreen `new Image()` means `image.width/height`
+     * can be 0 (not laid out), which breaks scale math and can produce blank sides.
+     *
+     * So we:
+     * - Use `pixelCrop` directly (already in pixels)
+     * - Clamp to the image bounds so drawImage never samples outside the source
+     */
+    const srcW = image.naturalWidth;
+    const srcH = image.naturalHeight;
 
-    const sourceX = pixelCrop.x * scaleX;
-    const sourceY = pixelCrop.y * scaleY;
-    const sourceWidth = pixelCrop.width * scaleX;
-    const sourceHeight = pixelCrop.height * scaleY;
+    const sx = Math.max(0, Math.min(Math.round(pixelCrop.x), srcW - 1));
+    const sy = Math.max(0, Math.min(Math.round(pixelCrop.y), srcH - 1));
+    const sWidth = Math.max(1, Math.min(Math.round(pixelCrop.width), srcW - sx));
+    const sHeight = Math.max(1, Math.min(Math.round(pixelCrop.height), srcH - sy));
 
-    const outputWidth = Math.round(pixelCrop.width);
-    const outputHeight = Math.round(pixelCrop.height);
-    
-    canvas.width = outputWidth;
-    canvas.height = outputHeight;
+    canvas.width = sWidth;
+    canvas.height = sHeight;
 
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
+    // Fill background for JPEG (prevents any unpainted pixels looking "blank")
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
     ctx.drawImage(
       image,
-      Math.round(sourceX),
-      Math.round(sourceY),
-      Math.round(sourceWidth),
-      Math.round(sourceHeight),
+      sx,
+      sy,
+      sWidth,
+      sHeight,
       0,
       0,
-      outputWidth,
-      outputHeight
+      canvas.width,
+      canvas.height
     );
 
     return new Promise((resolve, reject) => {
@@ -761,14 +772,14 @@ const Admin = () => {
     return (
       <>
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-3">
             {[0,1,2,3,4].map((idx) => {
               const pid = slotIds[idx] || "";
               const p = pid ? current.find((x) => x.id === pid) : undefined;
               return (
                 <div key={`slot-${idx}`} className="relative">
                   {p ? (
-                    <div className="relative overflow-hidden rounded-lg bg-card aspect-[3/4] border">
+                    <div className="relative overflow-hidden rounded-lg bg-card aspect-[2/3] border">
                       <img
                         src={(p.images?.[0] && !String(p.images[0]).startsWith("blob:")) 
                           ? p.images[0] 
@@ -790,7 +801,7 @@ const Admin = () => {
                     </div>
                   ) : (
                     <div 
-                      className="relative overflow-hidden rounded-lg bg-card aspect-[3/4] border-2 border-dashed flex items-center justify-center cursor-pointer hover:bg-accent transition-colors"
+                      className="relative overflow-hidden rounded-lg bg-card aspect-[2/3] border-2 border-dashed flex items-center justify-center cursor-pointer hover:bg-accent transition-colors"
                       onClick={() => {
                         setSelectedSlotIndex(idx);
                         setDialogOpen(true);
@@ -871,14 +882,14 @@ const Admin = () => {
     return (
       <>
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-3">
             {[0,1,2,3,4].map((idx) => {
               const pid = slotIds[idx] || "";
               const p = pid ? current.find((x) => x.id === pid) : undefined;
               return (
                 <div key={`slot-${idx}`} className="relative">
                   {p ? (
-                    <div className="relative overflow-hidden rounded-lg bg-card aspect-[3/4] border">
+                    <div className="relative overflow-hidden rounded-lg bg-card aspect-[2/3] border">
                       <img
                         src={(p.images?.[0] && !String(p.images[0]).startsWith("blob:")) 
                           ? p.images[0] 
@@ -900,7 +911,7 @@ const Admin = () => {
                     </div>
                   ) : (
                     <div 
-                      className="relative overflow-hidden rounded-lg bg-card aspect-[3/4] border-2 border-dashed flex items-center justify-center cursor-pointer hover:bg-accent transition-colors"
+                      className="relative overflow-hidden rounded-lg bg-card aspect-[2/3] border-2 border-dashed flex items-center justify-center cursor-pointer hover:bg-accent transition-colors"
                       onClick={() => {
                         setSelectedSlotIndex(idx);
                         setDialogOpen(true);
@@ -1362,10 +1373,10 @@ const Admin = () => {
   }
 
   return (
-    <div ref={adminPageRef} className="container px-4 py-4">
-      <div className="flex items-center justify-between mb-4">
+    <div ref={adminPageRef} className="container max-w-[1400px] px-4 md:px-8 py-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
         <h1 className="font-serif text-2xl md:text-3xl font-bold">Admin Panel</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full md:w-auto items-center gap-2">
           <Input
             value={adminSearchTerm}
             onChange={(e) => setAdminSearchTerm(e.target.value)}
@@ -1373,14 +1384,14 @@ const Admin = () => {
               if (e.key === "Enter") handleAdminPageSearch();
             }}
             placeholder="Search this page (labels, sections)"
-            className="w-[260px]"
+            className="flex-1 md:w-[260px]"
           />
-          <Button onClick={handleAdminPageSearch}>Search</Button>
+          <Button className="whitespace-nowrap" onClick={handleAdminPageSearch}>Search</Button>
         </div>
       </div>
 
-      <div className="grid md:grid-cols-[1fr_340px] gap-3">
-        <div className="bg-card rounded-lg p-3 space-y-2">
+      <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,440px)] gap-4 md:gap-8 items-start">
+        <div className="bg-card rounded-lg p-4 md:p-5 space-y-2">
           <h2 className="font-serif text-xl font-bold">Add Product</h2>
           <div>
             <Label>Name <span className="text-destructive">*</span></Label>
@@ -1697,9 +1708,9 @@ const Admin = () => {
           </Button>
         </div>
 
-        <div className="bg-card rounded-lg p-3 space-y-2 w-full max-w-[340px] md:max-w-none shrink-0">
+        <div className="bg-card rounded-lg p-4 md:p-5 space-y-2 w-full shrink-0">
           <h2 className="font-serif text-xl font-bold">Product Preview</h2>
-          {form.name && (
+          {form.name ? (
             <div className="space-y-2">
               {(() => {
                 const sources = [
@@ -1709,7 +1720,7 @@ const Admin = () => {
                 const current = sources[selectedPreviewIndex] ?? sources[0] ?? "/placeholder.svg";
                 return (
                   <>
-                    <div className="relative overflow-hidden rounded-lg bg-card aspect-[3/4] w-full max-w-[280px] mb-2">
+                    <div className="relative overflow-hidden rounded-lg bg-card aspect-[3/4] w-full max-w-[360px] mb-2">
                       <img src={current} alt={form.name} className="h-full w-full object-cover" />
                       {form.discount && (
                         <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground">
@@ -1738,6 +1749,18 @@ const Admin = () => {
               <h3 className="font-serif text-lg font-medium">{form.name}</h3>
               <div className="flex items-center gap-2">
                 <span className="text-lg font-semibold">₹{form.price}</span>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="relative overflow-hidden rounded-lg bg-muted/40 aspect-[3/4] w-full max-w-[360px] border border-border/50 flex items-center justify-center">
+                <div className="flex flex-col items-center justify-center text-muted-foreground">
+                  <div className="h-14 w-14 rounded-full bg-background/70 border border-border/60 flex items-center justify-center">
+                    <ImagePlus className="h-6 w-6" />
+                  </div>
+                  <div className="mt-3 text-sm">Preview will appear here</div>
+                  <div className="text-xs mt-1">Add details to see live preview</div>
+                </div>
               </div>
             </div>
           )}
@@ -1807,8 +1830,8 @@ const Admin = () => {
                   </Button>
                 </div>
               </div>
-              <div className="rounded-lg overflow-hidden border bg-card">
-                <img src={banners[0]} alt="Banner" className="w-full h-[260px] md:h-[320px] lg:h-[400px] object-cover" />
+              <div className="rounded-lg overflow-hidden border bg-card w-full aspect-[16/5] min-h-[200px]">
+                <img src={banners[0]} alt="Banner" className="w-full h-full object-cover object-center" />
               </div>
             </div>
           ) : (
@@ -1835,47 +1858,51 @@ const Admin = () => {
 
         {/* Banner Crop Dialog */}
         <Dialog open={!!bannerCropImage} onOpenChange={(open) => !open && handleBannerCropCancel()}>
-          <DialogContent className="max-w-4xl">
-            <DialogHeader>
+          <DialogContent className="w-[98vw] sm:w-[92vw] max-w-6xl h-[92vh] flex flex-col overflow-hidden p-4 sm:p-6">
+            <DialogHeader className="flex-shrink-0">
               <DialogTitle>Crop Banner Image (16:5 ratio)</DialogTitle>
             </DialogHeader>
             {bannerCropImage && (
-              <div className="space-y-4">
-                <div className="relative w-full h-[500px] bg-black rounded-lg overflow-hidden">
-                  <Cropper
-                    image={bannerCropImage}
-                    crop={bannerCrop}
-                    zoom={bannerZoom}
-                    aspect={16 / 5}
-                    onCropChange={setBannerCrop}
-                    onZoomChange={setBannerZoom}
-                    onCropComplete={onBannerCropComplete}
-                    cropShape="rect"
-                    showGrid={true}
-                    restrictPosition={false}
-                    minZoom={0.5}
-                    maxZoom={3}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Zoom</Label>
-                  <input
-                    type="range"
-                    value={bannerZoom}
-                    min={0.5}
-                    max={3}
-                    step={0.1}
-                    onChange={(e) => setBannerZoom(Number(e.target.value))}
-                    className="w-full"
-                  />
-                </div>
-                <div className="flex gap-2 justify-end">
-                  <Button variant="outline" onClick={handleBannerCropCancel}>
-                    Cancel
-                  </Button>
-                  <Button onClick={handleBannerCropComplete} disabled={!bannerCroppedAreaPixels}>
-                    Apply Crop & Upload
-                  </Button>
+              <div className="flex flex-col flex-1 min-h-0 gap-4 overflow-hidden">
+                {/* Crop area fills available space (no inner scroll) */}
+                <div className="relative w-full flex-1 min-h-[260px] bg-black rounded-lg overflow-hidden">
+                    <Cropper
+                      image={bannerCropImage}
+                      crop={bannerCrop}
+                      zoom={bannerZoom}
+                      aspect={16 / 5}
+                      onCropChange={setBannerCrop}
+                      onZoomChange={setBannerZoom}
+                      onCropComplete={onBannerCropComplete}
+                      cropShape="rect"
+                      showGrid={true}
+                      restrictPosition={false}
+                      minZoom={0.5}
+                      maxZoom={3}
+                    />
+                  </div>
+
+                {/* Fixed bottom controls (always visible) */}
+                <div className="flex-shrink-0 pt-3 border-t bg-background">
+                  <div className="space-y-2">
+                    <Label>Zoom</Label>
+                    <Slider
+                      value={[bannerZoom]}
+                      onValueChange={([v]) => setBannerZoom(v)}
+                      min={0.5}
+                      max={3}
+                      step={0.05}
+                      className="w-full"
+                    />
+                  </div>
+                  <div className="mt-3 flex gap-2 justify-end">
+                    <Button variant="outline" onClick={handleBannerCropCancel}>
+                      Cancel
+                    </Button>
+                    <Button onClick={handleBannerCropComplete} disabled={!bannerCroppedAreaPixels}>
+                      Apply Crop & Upload
+                    </Button>
+                  </div>
                 </div>
               </div>
             )}

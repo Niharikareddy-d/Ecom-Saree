@@ -137,4 +137,13 @@ All colors MUST be HSL.
     -moz-appearance: textfield;
     appearance: textfield;
   }
+
+  /* Hide scrollbar but keep element scrollable */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
 }

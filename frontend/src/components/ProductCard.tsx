@@ -64,10 +64,14 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
               {product.discount}% OFF
             </Badge>
           )}
-          <div className={`absolute top-3 right-3 flex flex-col gap-2 transition-opacity ${wish ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
-            <Button size="icon" variant="secondary" className="h-9 w-9 rounded-full" onClick={handleWishlistToggle}>
-              <Heart className={`h-4 w-4 ${wish ? "text-red-500 fill-red-500" : "text-muted-foreground"}`} />
-            </Button>
+          <div className="absolute top-3 right-3 flex flex-col gap-2">
+            <button
+              onClick={handleWishlistToggle}
+              className="cursor-pointer p-1 hover:opacity-80 transition-opacity"
+              aria-label="Add to wishlist"
+            >
+              <Heart className={`h-5 w-5 ${wish ? "text-red-500 fill-red-500" : "text-white drop-shadow-lg"}`} />
+            </button>
           </div>
         </div>
       </Link>

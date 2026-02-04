@@ -253,9 +253,12 @@ const AdminProducts = () => {
 
   return (
     <div className="container px-4 py-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-6 gap-4">
         <h1 className="font-serif text-3xl md:text-4xl font-bold">Manage Products</h1>
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => navigate("/admin")}>
+            Back to Admin
+          </Button>
           <Input
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -263,7 +266,7 @@ const AdminProducts = () => {
               if (e.key === "Enter") navigate(`/admin/products?query=${encodeURIComponent(searchTerm)}`);
             }}
             placeholder="Search Products"
-            className="w-[260px]"
+            className="w-[220px] md:w-[260px]"
           />
           <Button onClick={() => navigate(`/admin/products?query=${encodeURIComponent(searchTerm)}`)}>Search</Button>
         </div>

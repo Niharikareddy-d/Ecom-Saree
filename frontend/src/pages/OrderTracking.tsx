@@ -2,19 +2,34 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ImagePlus, Star } from "lucide-react";
-import { Progress } from "@/components/ui/progress";
+import { ImagePlus, Star, CheckCircle2, Circle, ChevronDown, ChevronUp } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/components/ui/sonner";
 import { authFetch, getRole } from "@/lib/auth";
 
-type ProgressT = { placed?: number; dispatched?: number; shipped?: number; delivered?: number };
-type Item = { productId: string; name: string; image?: string; quantity: number; price?: number; progress?: ProgressT };
-type Shipping = { first?: string; last?: string; email?: string; phone?: string; address?: string | { line1?: string; line2?: string }; city?: string; state?: string; pincode?: string; postalCode?: string } | null;
+type ProgressT = { placed?: number; dispatched?: number; in_transit?: number; out_for_delivery?: number; delivered?: number };
+type Item = { productId: string; trackingId?: string; name: string; image?: string; quantity: number; price?: number; progress?: ProgressT };
+type ShippingAddr = { first?: string; last?: string; email?: string; phone?: string; address?: string; state?: string; city?: string; pincode?: string; postalCode?: string };
+type Shipping = {
+  address?: ShippingAddr;
+  payment?: string;
+  subtotal?: number;
+  shipping?: number;
+  tax?: number;
+  total?: number;
+  first?: string;
+  last?: string;
+  email?: string;
+  phone?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  postalCode?: string;
+} | null;
 type Order = { id: string; trackingId?: string; user?: string; items: Item[]; status: string; createdAt: number; shipping?: Shipping };
 
-const stages = ["placed", "dispatched", "in_transit", "shipped", "out_for_delivery", "delivered"] as const;
+const stages = ["placed", "dispatched", "in_transit", "out_for_delivery", "delivered"] as const;
 
 const OrderTracking = () => {
   const { id } = useParams();
@@ -22,6 +37,7 @@ const OrderTracking = () => {
   const role = getRole();
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
   useEffect(() => {
     (async () => {
       try {
@@ -44,7 +60,9 @@ const OrderTracking = () => {
     if (!order) return;
     const w = window.open("", "_blank");
     if (!w) return;
-    const total = (order.items || []).reduce((s, it) => s + Number(it.price || 0) * Number(it.quantity || 0), 0);
+    const invSubtotal = (order.items || []).reduce((s, it) => s + Number(it.price || 0) * Number(it.quantity || 0), 0);
+    const sh = order.shipping as { shipping?: number; tax?: number; total?: number } | null | undefined;
+    const total = sh?.total ?? (invSubtotal + (sh?.shipping ?? 0) + (sh?.tax ?? 0));
     const styles = `
       body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;padding:24px;color:#111}
       h1{font-size:20px;margin:0 0 12px}
@@ -76,54 +94,35 @@ const OrderTracking = () => {
   }
   if (!order) return (<div className="container px-4 py-8"><p>Loading...</p></div>);
 
-  const total = (order.items || []).reduce((s, it) => s + Number(it.price || 0) * Number(it.quantity || 0), 0);
+  const itemsSubtotal = (order.items || []).reduce((s, it) => s + Number(it.price || 0) * Number(it.quantity || 0), 0);
+  const s = order.shipping as { subtotal?: number; shipping?: number; tax?: number; total?: number } | null | undefined;
+  const subtotal = s?.subtotal ?? itemsSubtotal;
+  const shippingCharge = s?.shipping ?? 0;
+  const taxAmount = s?.tax ?? 0;
+  const total = s?.total ?? (itemsSubtotal + shippingCharge + taxAmount);
 
   return (
     <div className="container px-4 py-8">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 gap-4">
         <div>
           <h1 className="font-serif text-2xl md:text-3xl font-bold">Order #{order.id}</h1>
-          {order.trackingId && (
-            <div className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
-              Tracking ID: <span className="font-mono font-semibold text-foreground">{order.trackingId}</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 px-2 text-xs"
-                onClick={() => {
-                  navigator.clipboard.writeText(order.trackingId!);
-                  toast.success("Tracking ID copied to clipboard");
-                }}
-              >
-                Copy
-              </Button>
-            </div>
-          )}
+          <div className="text-sm text-muted-foreground mt-1">Each item has its own tracking ID and status below.</div>
         </div>
-        <div className="text-sm text-muted-foreground">{new Date(order.createdAt || Date.now()).toLocaleString()}</div>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="hidden text-sm text-muted-foreground sm:block">
+              {new Date(order.createdAt || Date.now()).toLocaleString()}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate(role === "admin" ? "/admin/orders" : "/orders")}
+            >
+              Back to Orders
+            </Button>
+          </div>
       </div>
 
-      {order.shipping ? (
-        <div className="border rounded-lg p-4 mb-6">
-          <div className="font-medium mb-2">Shipping Details</div>
-          {(() => {
-            const s = (order.shipping || {}) as NonNullable<Shipping>;
-            const name = [s.first, s.last].filter(Boolean).join(" ");
-            const addr = typeof s.address === "string" ? s.address : [s.address?.line1, s.address?.line2].filter(Boolean).join(", ");
-            const cityState = [s.city, s.state].filter(Boolean).join(", ");
-            const pin = s.pincode ? String(s.pincode) : s.postalCode ? String(s.postalCode) : "";
-            return (
-              <div className="text-sm text-muted-foreground space-y-1">
-                {name ? <div>{name}</div> : null}
-                {s.email ? <div>{s.email}</div> : null}
-                {s.phone ? <div>{s.phone}</div> : null}
-                {addr ? <div>{addr}</div> : null}
-                {(cityState || pin) ? <div>{[cityState, pin].filter(Boolean).join(" • ")}</div> : null}
-              </div>
-            );
-          })()}
-        </div>
-      ) : null}
+      {/* Per-item details (expanded via arrow) show full customer & shipping info; no separate top summary */}
       <div className="space-y-4">
         {(order.items || []).map((it) => {
           const progress = it.progress || {};
@@ -135,27 +134,52 @@ const OrderTracking = () => {
               default: return s.charAt(0).toUpperCase() + s.slice(1);
             }
           };
+          const itemStatus = (() => { for (let k = stages.length - 1; k >= 0; k--) { if (progress[stages[k]]) return stages[k]; } return "placed"; })();
+          const isExpanded = expandedItems[it.productId] ?? false;
+          const canEdit = role === "admin";
           return (
             <div key={it.productId} className="border rounded-lg p-4">
-              <div className="flex items-center gap-3 mb-3">
+              <button
+                type="button"
+                className="w-full text-left"
+                onClick={() => setExpandedItems((prev) => ({ ...prev, [it.productId]: !(prev[it.productId] ?? false) }))}
+              >
+                <div className="flex items-center gap-3 mb-3">
                 <img src={it.image || "/placeholder.svg"} className="w-16 h-16 rounded object-cover" />
                 <div className="flex-1">
                   <div className="font-medium">{it.name}</div>
-                  <div className="text-xs text-muted-foreground">Qty: {it.quantity}</div>
+                  <div className="text-xs text-muted-foreground space-y-0.5">
+                    <div>Product ID: <span className="font-mono text-foreground">{it.productId}</span></div>
+                    <div>Qty: {it.quantity}</div>
+                    {it.trackingId && (
+                      <div className="flex items-center gap-1">
+                        Tracking ID: <span className="font-mono font-semibold text-foreground">{it.trackingId}</span>
+                        <Button variant="ghost" size="sm" className="h-5 px-1.5 text-xs" onClick={() => { navigator.clipboard.writeText(it.trackingId!); toast.success("Tracking ID copied"); }}>Copy</Button>
+                      </div>
+                    )}
+                    <div>Status: <span className="font-medium capitalize">{itemStatus.replace(/_/g, " ")}</span></div>
+                  </div>
                 </div>
                 <div className="font-semibold">₹{Number(it.price || 0) * it.quantity}</div>
+                <div className="ml-2 text-muted-foreground">
+                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                </div>
               </div>
-              <div className="flex items-center">
+              </button>
+
+              {/* Desktop / wide screens: horizontal stages */}
+              <div className="hidden md:flex items-center">
                 {stages.map((s, i) => {
                   const done = Boolean(progress[s]);
-                  const canEdit = role === "admin";
+                  const prevDone = i === 0 || Boolean(progress[stages[i - 1]]);
+                  const isNext = !done && prevDone;
                   return (
                     <div key={s} className="flex items-center">
                       <div className="flex flex-col items-center w-32">
                         <div className="flex items-center gap-2">
                           <Checkbox
                             checked={done}
-                            disabled={!canEdit}
+                            disabled={!canEdit || done || !prevDone}
                             onCheckedChange={async (checkedVal) => {
                               const checked = checkedVal === true;
                               if (!canEdit || !checked) return;
@@ -206,6 +230,118 @@ const OrderTracking = () => {
                   );
                 })}
               </div>
+
+              {/* Desktop: expanded customer & shipping details when arrow is opened */}
+              {isExpanded && (order.shipping || order.user) && (
+                <div className="hidden md:block mt-3 border-t pt-3 text-sm">
+                  <div className="font-semibold mb-1">Customer & Shipping</div>
+                  <div className="space-y-0.5 text-muted-foreground">
+                    {(() => {
+                      const s = order.shipping || {};
+                      const addr = (s as { address?: ShippingAddr }).address || (s as ShippingAddr);
+                      const email = addr?.email || order.user || "";
+                      if (email) return <div>Email: <span className="font-mono text-foreground break-all">{email}</span></div>;
+                      return order.user ? <div>Email: <span className="font-mono text-foreground break-all">{order.user}</span></div> : null;
+                    })()}
+                    {(() => {
+                      const s = order.shipping || {};
+                      const addr = (s as { address?: ShippingAddr }).address || (s as ShippingAddr);
+                      if (!addr) return null;
+                      const name = [addr.first, addr.last].filter(Boolean).join(" ");
+                      return (
+                        <>
+                          {name ? <div>Name: {name}</div> : null}
+                          {addr.phone ? <div>Phone: {addr.phone}</div> : null}
+                          {addr.address ? <div>Address: {addr.address}</div> : null}
+                          {addr.city || addr.state || addr.pincode ? <div>{[addr.city, addr.state, addr.pincode || (addr as { postalCode?: string }).postalCode].filter(Boolean).join(", ")}</div> : null}
+                        </>
+                      );
+                    })()}
+                    <div className="pt-1">
+                      <div>Amount: <span className="font-medium text-foreground">₹{(Number(it.price || 0) * Number(it.quantity || 0)).toLocaleString()}</span></div>
+                      <div>Shipping: <span className="font-medium text-foreground">{shippingCharge === 0 ? "FREE" : `₹${shippingCharge.toLocaleString()}`}</span></div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Mobile: Amazon-like vertical timeline inside the card */}
+              {isExpanded && (
+                <div className="md:hidden mt-2">
+                  <div className="relative pl-6">
+                    <div className="absolute left-2 top-1 bottom-1 w-px bg-border" />
+                    <div className="space-y-4">
+                      {stages.map((s, i) => {
+                        const done = Boolean(progress[s]);
+                        const prevDone = i === 0 || Boolean(progress[stages[i - 1]]);
+                        const time = progress[s] ? new Date(progress[s] as number).toLocaleString() : "";
+                        return (
+                          <div key={s} className="relative">
+                            <div className="absolute -left-6 top-0.5">
+                              {done ? (
+                                <CheckCircle2 className="h-5 w-5 text-green-600 bg-background rounded-full" />
+                              ) : (
+                                <Circle className="h-5 w-5 text-muted-foreground bg-background rounded-full" />
+                              )}
+                            </div>
+                            <div className="flex items-start justify-between gap-3">
+                              <div>
+                                <div className="text-sm font-medium">{human(s)}</div>
+                                {time ? <div className="text-xs text-muted-foreground mt-0.5">{time}</div> : null}
+                              </div>
+                              {canEdit ? (
+                                <Checkbox
+                                  checked={done}
+                                  disabled={done || !prevDone}
+                                  onCheckedChange={async (checkedVal) => {
+                                    const checked = checkedVal === true;
+                                    if (!checked) return;
+                                    const optimisticTime = Date.now();
+                                    setOrder((prev) => {
+                                      if (!prev) return prev;
+                                      const items = prev.items.map((x) => {
+                                        if (x.productId !== it.productId) return x;
+                                        const prog = { ...(x.progress || {}) };
+                                        prog[s] = optimisticTime;
+                                        return { ...x, progress: prog };
+                                      });
+                                      let overall: string = prev.status;
+                                      for (let k = stages.length - 1; k >= 0; k--) {
+                                        if (items.some((xi) => Boolean((xi.progress || {})[stages[k]]))) { overall = stages[k]; break; }
+                                      }
+                                      return { ...prev, items, status: overall };
+                                    });
+                                    try {
+                                      const res = await authFetch(`/api/admin/orders/${order.id}/item/${it.productId}`, {
+                                        method: "PUT",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({ stage: s }),
+                                      });
+                                      if (res.ok) {
+                                        toast(`Status updated: ${human(s)}`);
+                                      } else {
+                                        toast("Update failed; refreshing");
+                                        const url = role === "admin" ? `/api/admin/orders/${order.id}` : `/api/orders/${order.id}`;
+                                        const ref = await authFetch(url);
+                                        if (ref.ok) setOrder(await ref.json());
+                                      }
+                                    } catch {
+                                      toast("Update failed; refreshing");
+                                      const url = role === "admin" ? `/api/admin/orders/${order.id}` : `/api/orders/${order.id}`;
+                                      const ref = await authFetch(url);
+                                      if (ref.ok) setOrder(await ref.json());
+                                    }
+                                  }}
+                                />
+                              ) : null}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
               {getRole() !== "admin" && Boolean(progress.delivered) ? (
                 <ReviewBox productId={it.productId} />
               ) : null}
@@ -214,9 +350,17 @@ const OrderTracking = () => {
         })}
       </div>
 
+      <div className="mt-6 border rounded-lg p-4 space-y-2">
+        <div className="font-semibold mb-2">Price summary</div>
+        <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span className="font-medium">₹{subtotal.toLocaleString()}</span></div>
+        <div className="flex justify-between text-sm"><span className="text-muted-foreground">Shipping</span><span className="font-medium">{shippingCharge === 0 ? "FREE" : `₹${shippingCharge.toLocaleString()}`}</span></div>
+        <div className="flex justify-between text-sm"><span className="text-muted-foreground">Tax</span><span className="font-medium">₹{(taxAmount || 0).toLocaleString()}</span></div>
+        <div className="flex justify-between text-base font-semibold pt-2 border-t"><span>Total</span><span>₹{total.toLocaleString()}</span></div>
+      </div>
+
       <div className="mt-6 flex items-center justify-between">
         <Label>Overall Status</Label>
-        <div className="text-sm">{order.status}</div>
+        <div className="text-sm capitalize">{order.status.replace(/_/g, " ")}</div>
       </div>
 
       <div className="mt-6 flex items-center gap-2">
@@ -235,7 +379,14 @@ function ReviewBox({ productId }: { productId: string }) {
   const [comment, setComment] = useState("");
   const [files, setFiles] = useState<(File | null)[]>([null, null, null]);
   const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return localStorage.getItem(`reviewed:${productId}`) === "1";
+    } catch {
+      return false;
+    }
+  });
 
   async function submit() {
     try {
@@ -259,6 +410,11 @@ function ReviewBox({ productId }: { productId: string }) {
       if (!res.ok) { toast("Failed to submit review"); setSubmitting(false); return; }
       toast("Review submitted");
       setSubmitted(true);
+      try {
+        localStorage.setItem(`reviewed:${productId}`, "1");
+      } catch {
+        // ignore storage errors
+      }
       setRating(0); setHover(0); setComment(""); setFiles([null, null, null]);
     } finally {
       setSubmitting(false);

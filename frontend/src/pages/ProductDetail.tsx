@@ -1,19 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Heart, Share2, ShoppingCart, Star, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getProduct, getProducts } from "@/lib/api";
 import type { Product } from "@/types/product";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ProductCard from "@/components/ProductCard";
 import { addToCart } from "@/lib/cart";
-import { authFetch, getToken } from "@/lib/auth";
-import { useQueryClient } from "@tanstack/react-query";
 import { toggleWishlist, isWishlisted } from "@/lib/wishlist";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/sonner";
 
 const ProductDetail = () => {
   const { id: rawId } = useParams();
@@ -36,16 +34,10 @@ const ProductDetail = () => {
     enabled: !!id, // Only run the query when id exists
   });
   const { data: all } = useQuery<Product[]>({ queryKey: ["products"], queryFn: getProducts });
-  const qc = useQueryClient();
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
-  const [pincode, setPincode] = useState("");
-  const [deliveryMsg, setDeliveryMsg] = useState<string | null>(null);
   const [wish, setWish] = useState(false);
-  const [ratingSel, setRatingSel] = useState(0);
-  const [comment, setComment] = useState("");
-  const [revImages, setRevImages] = useState<File[]>([]);
-  const [canReview, setCanReview] = useState(false);
+  const relatedScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -55,6 +47,13 @@ const ProductDetail = () => {
       setWish(false);
     }
   }, [id, product]);
+
+  useEffect(() => {
+    if (product && product.images && Array.isArray(product.images)) {
+      const len = product.images.filter((u) => typeof u === "string" && u && !u.startsWith("blob:")).length;
+      setSelectedImage((i) => (i >= len ? 0 : i));
+    }
+  }, [product]);
 
   useEffect(() => {
     const handler = () => {
@@ -69,19 +68,6 @@ const ProductDetail = () => {
       window.removeEventListener("wishlist:update", handler as EventListener);
     };
   }, [product]);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        if (!getToken()) { setCanReview(false); return; }
-        const res = await authFetch("/api/orders");
-        if (!res.ok) { setCanReview(false); return; }
-        const list = await res.json();
-        const ok = Array.isArray(list) && list.some((o: { items?: { productId?: string }[] }) => (o.items || []).some((it) => it.productId === id));
-        setCanReview(ok);
-      } catch { setCanReview(false); }
-    })();
-  }, [id]);
 
   if (isLoading) {
     return (
@@ -145,6 +131,7 @@ const ProductDetail = () => {
 
   const relatedProducts = Array.isArray(all) ? all.filter((p) => p && String(p.id) !== String(id)).slice(0, 4) : [];
   const images = (product?.images && Array.isArray(product.images) ? product.images : []).filter((u) => typeof u === "string" && u && !u.startsWith("blob:"));
+  const mainImageUrl = (images[selectedImage] ?? images[0]) || "/placeholder.svg";
   const reviews = product?.reviews && Array.isArray(product.reviews) ? product.reviews : [];
   const rating = Number(product?.rating) ?? 0;
   const price = Number(product?.price) ?? 0;
@@ -154,59 +141,63 @@ const ProductDetail = () => {
   return (
     <div>
       <div className="container px-4 py-8">
-        <div className="grid md:grid-cols-[88px_minmax(0,520px)_1fr] gap-4 mb-16">
-          <div className="hidden md:flex md:flex-col gap-1">
-            {images.length > 1 && images.slice(1).map((image, index) => (
+        <div className="grid md:grid-cols-[88px_1fr_1fr] gap-4 mb-16">
+          {/* Desktop: thumbnails column (main image first) */}
+          <div className="hidden md:flex md:flex-col gap-1 shrink-0">
+            {images.length > 0 && images.map((image, index) => (
               <button
                 key={index}
-                onClick={() => setSelectedImage(index + 1)}
-                className={`relative w-full aspect-square rounded-md overflow-hidden border-2 ${
-                  selectedImage === index + 1 ? "border-primary" : "border-transparent"
+                type="button"
+                onClick={() => setSelectedImage(index)}
+                className={`w-[88px] h-[88px] shrink-0 rounded-md overflow-hidden border-2 flex items-center justify-center bg-muted/30 ${
+                  selectedImage === index ? "border-primary" : "border-transparent"
                 }`}
               >
                 <img
                   src={image || "/placeholder.svg"}
-                  alt={`${product.name} ${index + 2}`}
+                  alt={`${product.name} ${index + 1}`}
                   className="w-full h-full object-contain"
                 />
               </button>
             ))}
           </div>
 
-          <div>
-            <div className="relative mb-4 max-w-[520px] min-h-[300px] flex items-center justify-center bg-card rounded-lg overflow-hidden">
+          {/* Main image + mobile thumbnails */}
+          <div className="min-w-0">
+            <div className="relative w-full max-w-[400px] aspect-square rounded-lg overflow-hidden border border-border bg-muted/20 flex items-center justify-center">
               <img
-                src={(images && images[selectedImage]) || "/placeholder.svg"}
+                src={mainImageUrl}
                 alt={product.name}
-                className="max-w-full max-h-[70vh] w-auto h-auto object-contain"
+                className="w-full h-full object-contain"
+                onError={() => setSelectedImage(0)}
               />
               {product.discount && (
-                <Badge className="absolute top-4 left-4 bg-primary text-primary-foreground">
+                <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground">
                   {product.discount}% OFF
                 </Badge>
               )}
             </div>
-
-            {images.length > 1 && (
-              <div className="md:hidden flex gap-2 overflow-x-auto pb-2">
-                {images.slice(1).map((image, index) => (
+            {images.length > 0 && (
+              <div className="md:hidden flex gap-2 overflow-x-auto pb-2 mt-3">
+                {images.map((image, index) => (
                   <button
                     key={index}
-                    onClick={() => setSelectedImage(index + 1)}
-                    className={`flex-shrink-0 w-16 h-16 rounded-md overflow-hidden border-2 ${
-                      selectedImage === index + 1 ? "border-primary" : "border-transparent"
+                    type="button"
+                    onClick={() => setSelectedImage(index)}
+                    className={`flex-shrink-0 w-14 h-14 rounded-md overflow-hidden border-2 bg-muted/20 flex items-center justify-center ${
+                      selectedImage === index ? "border-primary" : "border-transparent"
                     }`}
                   >
                     <img
                       src={image || "/placeholder.svg"}
-                      alt={`${product.name} ${index + 2}`}
+                      alt={`${product.name} ${index + 1}`}
                       className="w-full h-full object-contain"
                     />
                   </button>
                 ))}
               </div>
             )}
-            </div>
+          </div>
 
           {/* Product Info */}
           <div className="space-y-6">
@@ -250,27 +241,6 @@ const ProductDetail = () => {
             </div>
 
             <div className="space-y-4">
-              <h3 className="font-semibold">Delivery Date Check</h3>
-              <div className="flex gap-2 max-w-sm">
-                <Input
-                  placeholder="Enter Pincode"
-                  value={pincode}
-                  onChange={(e) => setPincode(e.target.value)}
-                />
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    const ok = /^\d{6}$/.test(pincode);
-                    setDeliveryMsg(ok ? "Delivery available" : "Enter 6-digit pincode");
-                  }}
-                >
-                  Check
-                </Button>
-              </div>
-              {deliveryMsg && <p className="text-sm text-muted-foreground">{deliveryMsg}</p>}
-            </div>
-
-            <div className="space-y-4">
               {Array.isArray(product.colorLinks) && product.colorLinks.length > 0 && (
                 <div>
                   <h3 className="font-semibold mb-2">Color</h3>
@@ -309,23 +279,44 @@ const ProductDetail = () => {
             </div>
 
             <div className="flex gap-3">
-              <Button size="lg" className="flex-1" onClick={() => addToCart(product, quantity)}>
-                <ShoppingCart className="h-5 w-5 mr-2" />
+              <Button size="sm" className="flex-1" onClick={() => addToCart(product, quantity)}>
+                <ShoppingCart className="h-4 w-4 mr-2" />
                 Add to Cart
               </Button>
-              <Button size="lg" variant="outline" onClick={() => { 
+              <Button size="sm" variant="outline" onClick={() => { 
                 toggleWishlist(product);
-                // Update state immediately - the write() function already updated localStorage
                 if (product && product.id) {
                   setWish(isWishlisted(String(product.id)));
                 } else {
                   setWish(false);
                 }
               }}>
-                <Heart className={`h-5 w-5 ${wish ? "text-red-500 fill-red-500" : "text-muted-foreground"}`} />
+                <Heart className={`h-4 w-4 ${wish ? "text-red-500 fill-red-500" : "text-muted-foreground"}`} />
               </Button>
-              <Button size="lg" variant="outline">
-                <Share2 className="h-5 w-5" />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  const url = window.location.href;
+                  const title = product?.name ?? document.title;
+                  const text = title;
+                  if (navigator.share) {
+                    try {
+                      await navigator.share({ title, text, url });
+                      toast.success("Shared");
+                    } catch (e) {
+                      if ((e as Error).name !== "AbortError") {
+                        await navigator.clipboard.writeText(url);
+                        toast.success("Link copied to clipboard");
+                      }
+                    }
+                  } else {
+                    await navigator.clipboard.writeText(url);
+                    toast.success("Link copied to clipboard");
+                  }
+                }}
+              >
+                <Share2 className="h-4 w-4" />
               </Button>
             </div>
 
@@ -402,61 +393,41 @@ const ProductDetail = () => {
             ) : (
               <p className="text-muted-foreground">No reviews yet. Be the first to review!</p>
             )}
-            {canReview ? (
-              <div className="border rounded-lg p-4 space-y-3">
-                <div className="flex items-center gap-2">
-                  {[...Array(5)].map((_, i) => (
-                    <button key={i} onClick={() => setRatingSel(i + 1)} aria-label="rate" className="p-1">
-                      <Star className={`h-5 w-5 ${i < ratingSel ? "fill-accent text-accent" : "text-muted"}`} />
-                    </button>
-                  ))}
-                </div>
-                <textarea className="w-full border rounded-md p-2" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write Your Review" />
-                <div className="flex items-center gap-2">
-                  <input id="rev-images" type="file" accept="image/*" multiple className="hidden" onChange={(e) => {
-                    const list = Array.from(e.target.files || []).slice(0,3);
-                    setRevImages(list);
-                  }} />
-                  <Button variant="secondary" onClick={() => (document.getElementById("rev-images") as HTMLInputElement | null)?.click()}>Add Images</Button>
-                  <span className="text-xs text-muted-foreground">Up to 3 images</span>
-                </div>
-                <div className="flex gap-2">
-                  {revImages.map((f, idx) => (
-                    <img key={String(idx)} src={URL.createObjectURL(f)} className="w-16 h-16 rounded-md object-cover border" />
-                  ))}
-                </div>
-                <Button onClick={async () => {
-                  try {
-                    if (!ratingSel) return;
-                    let urls: string[] = [];
-                    if (revImages.length) {
-                      const fd = new FormData();
-                      revImages.forEach((f) => fd.append("files", f));
-                      const upRes = await authFetch("/api/upload-public", { method: "POST", body: fd });
-                      const up = await upRes.json();
-                      urls = up.urls || [];
-                    }
-                    const res = await authFetch(`/api/products/${id}/reviews`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rating: ratingSel, comment, images: urls }) });
-                    if (res.ok) {
-                      setRatingSel(0); setComment(""); setRevImages([]);
-                      qc.invalidateQueries({ queryKey: ["product", id] });
-                      qc.refetchQueries({ queryKey: ["product", id] });
-                    }
-                  } catch (e) { void e; }
-                }}>Submit Review</Button>
-              </div>
-            ) : null}
           </TabsContent>
         </Tabs>
 
         {/* Related Products */}
-        <div>
-          <h2 className="font-serif text-3xl font-bold mb-8">You May Also Like</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="relative">
+          <h2 className="font-serif text-3xl font-bold mb-6">You May Also Like</h2>
+          <div className="flex items-stretch gap-4 overflow-x-auto overflow-y-hidden scroll-smooth scrollbar-hide snap-x snap-mandatory pb-2 -mx-1 px-1" ref={relatedScrollRef}>
             {relatedProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <div key={product.id} className="flex-shrink-0 w-[calc(50%-0.5rem)] sm:w-[calc(33.333%-0.44rem)] lg:w-[calc(25%-0.5rem)] snap-center">
+                <ProductCard product={product} compact />
+              </div>
             ))}
           </div>
+          {relatedProducts.length > 2 && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1 z-10 h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-background/90 shadow-md border flex"
+                onClick={() => relatedScrollRef.current?.scrollBy({ left: -relatedScrollRef.current.clientWidth, behavior: "smooth" })}
+              >
+                <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1 z-10 h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-background/90 shadow-md border flex"
+                onClick={() => relatedScrollRef.current?.scrollBy({ left: relatedScrollRef.current.clientWidth, behavior: "smooth" })}
+              >
+                <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -2,5 +2,15 @@
   "user2@gmail.com": [],
   "admin@example.com": [
     "2"
-  ]
+  ],
+  "user3@gmail.com": [
+    {
+      "productId": "f6fb2462-d517-45a6-a615-84123b04e398"
+    },
+    {
+      "productId": "3"
+    }
+  ],
+  "megha@gmail.com": [],
+  "vishnumatamala@gmail.com": []
 }

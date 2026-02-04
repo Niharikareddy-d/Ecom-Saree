@@ -2,8 +2,27 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useEffect, useLayoutEffect } from "react";
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
+import { getRole } from "@/lib/auth";
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  // Prevent the browser from restoring scroll position on refresh/back,
+  // which can cause a visible "jump" after first paint.
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+  }, []);
+
+  // Scroll before paint to avoid flicker.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 import Home from "./pages/Home";
 import Products from "./pages/Products";
 import ProductDetail from "./pages/ProductDetail";
@@ -32,22 +51,31 @@ import Orders from "./pages/Orders";
 
 const queryClient = new QueryClient();
 
+const UserOnly = ({ children }: { children: JSX.Element }) => {
+  const role = getRole();
+  if (role === "admin") {
+    return <Navigate to="/admin/orders" replace />;
+  }
+  return children;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <ScrollToTop />
         <Layout>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/products" element={<Products />} />
             <Route path="/product/:id" element={<ProductDetail />} />
-            <Route path="/cart" element={<Cart />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/account" element={<Account />} />
-            <Route path="/wishlist" element={<Wishlist />} />
-            <Route path="/orders" element={<Orders />} />
+            <Route path="/cart" element={<UserOnly><Cart /></UserOnly>} />
+            <Route path="/checkout" element={<UserOnly><Checkout /></UserOnly>} />
+            <Route path="/account" element={<UserOnly><Account /></UserOnly>} />
+            <Route path="/wishlist" element={<UserOnly><Wishlist /></UserOnly>} />
+            <Route path="/orders" element={<UserOnly><Orders /></UserOnly>} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />

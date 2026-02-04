@@ -25,13 +25,16 @@ const Checkout = () => {
   };
   
   const validatePhone = (phone: string): boolean => {
-    const phoneRegex = /^9876\d{6}$/;
+    const phoneRegex = /^[6789]\d{9}$/;
     return phoneRegex.test(phone);
   };
   
   const validateName = (name: string): boolean => {
-    return typeof name === "string" && name.trim().length >= 2;
+    const trimmed = typeof name === "string" ? name.trim() : "";
+    return trimmed.length >= 2 && /^[a-zA-Z\s]+$/.test(trimmed);
   };
+
+  const filterNameInput = (value: string): string => value.replace(/[^a-zA-Z\s]/g, "");
   
   const validateAllFields = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -39,13 +42,13 @@ const Checkout = () => {
     if (!addr.first.trim()) {
       newErrors.first = "First name is required";
     } else if (!validateName(addr.first)) {
-      newErrors.first = "Please enter a valid first name (at least 2 characters)";
+      newErrors.first = "First name must be at least 2 characters and letters only (no numbers)";
     }
     
     if (!addr.last.trim()) {
       newErrors.last = "Last name is required";
     } else if (!validateName(addr.last)) {
-      newErrors.last = "Please enter a valid last name (at least 2 characters)";
+      newErrors.last = "Last name must be at least 2 characters and letters only (no numbers)";
     }
     
     if (!addr.email.trim()) {
@@ -57,7 +60,7 @@ const Checkout = () => {
     if (!addr.phone.trim()) {
       newErrors.phone = "Phone number is required";
     } else if (!validatePhone(addr.phone)) {
-      newErrors.phone = "Phone must be 10 digits starting with 9876";
+      newErrors.phone = "Phone must be 10 digits starting with 9, 8, 7, or 6";
     }
     
     if (!addr.address.trim()) {
@@ -163,13 +166,14 @@ const Checkout = () => {
                     id="firstName" 
                     value={addr.first} 
                     onChange={(e) => {
-                      setAddr({ ...addr, first: e.target.value });
+                      setAddr({ ...addr, first: filterNameInput(e.target.value) });
                       if (errors.first) {
                         const newErrors = { ...errors };
                         delete newErrors.first;
                         setErrors(newErrors);
                       }
                     }}
+                    placeholder="Enter first name"
                     className={errors.first ? "border-red-500" : ""}
                   />
                   {errors.first && <p className="text-sm text-red-500 mt-1">{errors.first}</p>}
@@ -180,13 +184,14 @@ const Checkout = () => {
                     id="lastName" 
                     value={addr.last} 
                     onChange={(e) => {
-                      setAddr({ ...addr, last: e.target.value });
+                      setAddr({ ...addr, last: filterNameInput(e.target.value) });
                       if (errors.last) {
                         const newErrors = { ...errors };
                         delete newErrors.last;
                         setErrors(newErrors);
                       }
                     }}
+                    placeholder="Enter last name"
                     className={errors.last ? "border-red-500" : ""}
                   />
                   {errors.last && <p className="text-sm text-red-500 mt-1">{errors.last}</p>}
@@ -207,12 +212,13 @@ const Checkout = () => {
                         setErrors(newErrors);
                       }
                     }}
+                    placeholder="your@email.com"
                     className={errors.email ? "border-red-500" : ""}
                   />
                   {errors.email && <p className="text-sm text-red-500 mt-1">{errors.email}</p>}
                 </div>
                 <div>
-                  <Label htmlFor="phone">Phone * (10 digits starting with 9876)</Label>
+                  <Label htmlFor="phone">Phone *</Label>
                   <Input 
                     id="phone" 
                     type="tel" 
@@ -228,7 +234,7 @@ const Checkout = () => {
                       }
                     }}
                     className={errors.phone ? "border-red-500" : ""}
-                    placeholder="9876XXXXXX"
+                    placeholder="enter mobile number"
                   />
                   {errors.phone && <p className="text-sm text-red-500 mt-1">{errors.phone}</p>}
                 </div>
@@ -246,6 +252,7 @@ const Checkout = () => {
                       setErrors(newErrors);
                     }
                   }}
+                  placeholder="Street address, apartment, building"
                   className={errors.address ? "border-red-500" : ""}
                 />
                 {errors.address && <p className="text-sm text-red-500 mt-1">{errors.address}</p>}
@@ -307,7 +314,7 @@ const Checkout = () => {
                     maxLength={6}
                     value={addr.pincode} 
                     onChange={(e) => {
-                      const value = e.target.value.replace(/\D/g, ''); // Only allow digits
+                      const value = e.target.value.replace(/\D/g, '');
                       setAddr({ ...addr, pincode: value });
                       if (errors.pincode) {
                         const newErrors = { ...errors };
@@ -315,6 +322,7 @@ const Checkout = () => {
                         setErrors(newErrors);
                       }
                     }}
+                    placeholder="e.g. 560001"
                     className={errors.pincode ? "border-red-500" : ""}
                   />
                   {errors.pincode && <p className="text-sm text-red-500 mt-1">{errors.pincode}</p>}
@@ -401,7 +409,7 @@ const Checkout = () => {
                   await authFetch("/api/checkout", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ address: addr, payment: pmethod }),
+                    body: JSON.stringify({ address: addr, payment: pmethod, subtotal, shipping, tax, total }),
                   });
 
                   // Get Razorpay key from backend (for security, key should come from backend)
@@ -494,7 +502,7 @@ const Checkout = () => {
                 const res = await authFetch("/api/checkout", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ address: addr, payment: pmethod }),
+                  body: JSON.stringify({ address: addr, payment: pmethod, subtotal, shipping, tax, total }),
                 });
                 if (res.ok) {
                   const o = await authFetch("/api/orders", {

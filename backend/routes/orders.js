@@ -19,28 +19,28 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getOrd
       if (!trackingId || trackingId.length !== 12 || !/^\d+$/.test(trackingId)) {
         return res.status(400).json({ error: "Invalid tracking ID" });
       }
-      
+
       const db = getDb();
       if (db) {
-        const order = await db.collection("orders").findOne({ trackingId });
+        let order = await db.collection("orders").findOne({ trackingId });
+        if (!order) {
+          order = await db.collection("orders").findOne({ "items.trackingId": trackingId });
+        }
         if (!order) return res.status(404).json({ error: "Order not found" });
-        // Return order without sensitive user information
         const { user, ...orderData } = order;
         return res.json(orderData);
       }
-      
-      // File-based search
+
       const orders = getOrders();
       let foundOrder = null;
       for (const userEmail in orders) {
         const userOrders = Array.isArray(orders[userEmail]) ? orders[userEmail] : [];
-        foundOrder = userOrders.find((o) => o.trackingId === trackingId);
+        foundOrder = userOrders.find((o) => o.trackingId === trackingId || (Array.isArray(o.items) && o.items.some((it) => it.trackingId === trackingId)));
         if (foundOrder) break;
       }
-      
+
       if (!foundOrder) return res.status(404).json({ error: "Order not found" });
-      
-      // Return order without sensitive user information
+
       const { user, ...orderData } = foundOrder;
       res.json(orderData);
     } catch (e) {
@@ -98,10 +98,11 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getOrd
         const map = new Map((await db.collection("products").find({ id: { $in: items.map((it) => it.productId) } }).toArray()).map((p) => [p.id, p]));
         const enriched = items.map((it) => {
           const p = map.get(it.productId) || {};
-          return { productId: it.productId, quantity: Number(it.quantity || 1), price: Number(p.price || 0), name: p.name || "", image: (p.images || [])[0] || "", progress: { placed: Date.now() } };
+          const itemTrackingId = generateTrackingId();
+          return { productId: it.productId, trackingId: itemTrackingId, quantity: Number(it.quantity || 1), price: Number(p.price || 0), name: p.name || "", image: (p.images || [])[0] || "", progress: { placed: Date.now() } };
         });
-        const trackingId = generateTrackingId();
-        const order = { id: crypto.randomUUID(), trackingId, user: req.user.email, items: enriched, status: "placed", createdAt: Date.now(), shipping: getLastCheckout()?.[req.user.email] || null };
+        const orderTrackingId = enriched.length ? enriched[0].trackingId : generateTrackingId();
+        const order = { id: crypto.randomUUID(), trackingId: orderTrackingId, user: req.user.email, items: enriched, status: "placed", createdAt: Date.now(), shipping: getLastCheckout()?.[req.user.email] || null };
         await db.collection("orders").insertOne(order);
         await db.collection("cart").deleteMany({ user: req.user.email });
         return res.json(order);
@@ -110,10 +111,11 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getOrd
       const pmap = new Map(products.map((p) => [p.id, p]));
       const enriched = items.map((it) => {
         const p = pmap.get(it.productId) || {};
-        return { productId: it.productId, quantity: Number(it.quantity || 1), price: Number(p.price || 0), name: p.name || "", image: (p.images || [])[0] || "", progress: { placed: Date.now() } };
+        const itemTrackingId = generateTrackingId();
+        return { productId: it.productId, trackingId: itemTrackingId, quantity: Number(it.quantity || 1), price: Number(p.price || 0), name: p.name || "", image: (p.images || [])[0] || "", progress: { placed: Date.now() } };
       });
-      const trackingId = generateTrackingId();
-      const order = { id: String(Date.now()), trackingId, user: req.user.email, items: enriched, status: "placed", createdAt: Date.now(), shipping: getLastCheckout()?.[req.user.email] || null };
+      const orderTrackingId = enriched.length ? enriched[0].trackingId : generateTrackingId();
+      const order = { id: String(Date.now()), trackingId: orderTrackingId, user: req.user.email, items: enriched, status: "placed", createdAt: Date.now(), shipping: getLastCheckout()?.[req.user.email] || null };
       const orders = getOrders();
       const list = Array.isArray(orders[req.user.email]) ? orders[req.user.email] : [];
       orders[req.user.email] = [order, ...list];

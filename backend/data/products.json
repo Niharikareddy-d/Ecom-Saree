@@ -51,8 +51,8 @@
     "occasion": "Wedding",
     "isBestSeller": true,
     "onSale": false,
-    "isSale": false,
-    "isBestseller": false
+    "isSale": true,
+    "isBestseller": true
   },
   {
     "id": "2",
@@ -121,7 +121,16 @@
     "care": "Dry clean only",
     "stock": 20,
     "rating": 4.7,
-    "reviews": [],
+    "reviews": [
+      {
+        "id": "1770207415170",
+        "author": "vishnumatamala10@gmail.com",
+        "rating": 5,
+        "comment": "it is bad  product don't buy it.waste of money",
+        "images": [],
+        "date": "2026-02-04"
+      }
+    ],
     "category": "Silk Sarees",
     "occasion": "Party",
     "isBestSeller": false
@@ -216,8 +225,8 @@
     "reviews": [],
     "category": "Banarasi Sarees",
     "occasion": "",
-    "isSale": false,
-    "isBestseller": false
+    "isSale": true,
+    "isBestseller": true
   },
   {
     "id": "1617ee45-83d6-41cc-804c-c1a756066ecd",
@@ -239,7 +248,9 @@
     "rating": 0,
     "reviews": [],
     "category": "Silk Sarees",
-    "occasion": ""
+    "occasion": "",
+    "isSale": false,
+    "isBestseller": true
   },
   {
     "id": "715c9bf2-acf3-418e-a648-eff6ead2c5af",
@@ -322,7 +333,9 @@
     "occasion": "",
     "createdAt": 1763628129369,
     "onSale": true,
-    "isBestSeller": true
+    "isBestSeller": true,
+    "isSale": false,
+    "isBestseller": true
   },
   {
     "id": "22484bfe-8241-4a85-8750-9f318d85de71",
@@ -372,7 +385,9 @@
     "discount": 90,
     "colorLinks": [],
     "id": "1770027478756",
-    "createdAt": 1770027478756
+    "createdAt": 1770027478756,
+    "isSale": true,
+    "isBestseller": true
   },
   {
     "name": "sdfasfas",
@@ -448,7 +463,25 @@
     "colorLinks": [],
     "id": "1770030941481",
     "createdAt": 1770030941481,
-    "isSale": false,
+    "isSale": true,
+    "isBestseller": true
+  },
+  {
+    "name": "asdfasd",
+    "price": 123,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770108621265_K9361049_01_78c708eb-ea94-43b3-9d36-2ad8b211da91.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770108621693_K9361049_03.webp"
+    ],
+    "stock": 33,
+    "category": "Fancy",
+    "originalPrice": 1235,
+    "saveAmount": 35434,
+    "discount": 100,
+    "colorLinks": [],
+    "id": "1770108621762",
+    "createdAt": 1770108621762,
+    "isSale": true,
     "isBestseller": false
   }
 ]

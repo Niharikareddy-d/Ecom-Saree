@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { authFetch, getRole, getToken, apiBase } from "@/lib/auth";
 import type { Product } from "@/types/product";
 import { ImagePlus, Trash, X, Pencil, Plus } from "lucide-react";
@@ -233,6 +234,104 @@ const AdminLanderAssets = () => {
       qc.refetchQueries({ queryKey: ["carousel"] });
       toast("Carousel updated");
     },
+  });
+
+  const { data: settingsData } = useQuery({
+    queryKey: ["settings"],
+    queryFn: async () => {
+      const res = await fetch(`${apiBase}/api/settings`);
+      if (!res.ok) return null;
+      return res.json();
+    },
+  });
+  const emptyHeroArr = ["", "", "", "", ""];
+  const [heroTitles, setHeroTitles] = useState<string[]>(emptyHeroArr);
+  const [heroSubtitles, setHeroSubtitles] = useState<string[]>(emptyHeroArr);
+  const [heroButtonLabels, setHeroButtonLabels] = useState<string[]>(emptyHeroArr);
+  const [heroButtonLinks, setHeroButtonLinks] = useState<string[]>(emptyHeroArr);
+  const [heroHeadingEnableds, setHeroHeadingEnableds] = useState<boolean[]>([true, true, true, true, true]);
+  const [heroSubtitleEnableds, setHeroSubtitleEnableds] = useState<boolean[]>([true, true, true, true, true]);
+  const [heroButtonEnableds, setHeroButtonEnableds] = useState<boolean[]>([true, true, true, true, true]);
+  const [activeHeroSlide, setActiveHeroSlide] = useState(0);
+
+  useEffect(() => {
+    if (settingsData) {
+      const titlesSrc = Array.isArray(settingsData.heroTitles)
+        ? settingsData.heroTitles
+        : (settingsData.heroTitle ? [settingsData.heroTitle] : []);
+      const subtitlesSrc = Array.isArray(settingsData.heroSubtitles)
+        ? settingsData.heroSubtitles
+        : (settingsData.heroSubtitle ? [settingsData.heroSubtitle] : []);
+      const btnLabelsSrc = Array.isArray(settingsData.heroButtonLabels)
+        ? settingsData.heroButtonLabels
+        : (settingsData.heroButtonLabel ? [settingsData.heroButtonLabel] : ["Shop Now"]);
+      const btnLinksSrc = Array.isArray(settingsData.heroButtonLinks)
+        ? settingsData.heroButtonLinks
+        : (settingsData.heroButtonLink ? [settingsData.heroButtonLink] : ["/products"]);
+      const headingEnabledSrc = Array.isArray(settingsData.heroHeadingEnableds)
+        ? settingsData.heroHeadingEnableds
+        : [true, true, true, true, true];
+      const subtitleEnabledSrc = Array.isArray(settingsData.heroSubtitleEnableds)
+        ? settingsData.heroSubtitleEnableds
+        : [true, true, true, true, true];
+      const buttonEnabledSrc = Array.isArray(settingsData.heroButtonEnableds)
+        ? settingsData.heroButtonEnableds
+        : [true, true, true, true, true];
+
+      setHeroTitles([...titlesSrc, ...emptyHeroArr].slice(0, 5));
+      setHeroSubtitles([...subtitlesSrc, ...emptyHeroArr].slice(0, 5));
+      setHeroButtonLabels([...btnLabelsSrc, ...emptyHeroArr].slice(0, 5));
+      setHeroButtonLinks([...btnLinksSrc, ...emptyHeroArr].slice(0, 5));
+      setHeroHeadingEnableds([...headingEnabledSrc, true, true, true, true, true].slice(0, 5));
+      setHeroSubtitleEnableds([...subtitleEnabledSrc, true, true, true, true, true].slice(0, 5));
+      setHeroButtonEnableds([...buttonEnabledSrc, true, true, true, true, true].slice(0, 5));
+    }
+  }, [settingsData]);
+
+  const saveHeroTextMutation = useMutation({
+    mutationFn: async () => {
+      const existing = settingsData || {};
+      const normalizedTitles = [...heroTitles];
+      const normalizedSubtitles = [...heroSubtitles];
+      const normalizedButtonLabels = [...heroButtonLabels];
+      const normalizedButtonLinks = [...heroButtonLinks];
+      const normalizedHeadingEnableds = [...heroHeadingEnableds];
+      const normalizedSubtitleEnableds = [...heroSubtitleEnableds];
+      const normalizedButtonEnableds = [...heroButtonEnableds];
+
+      const firstTitle = normalizedTitles.find((t) => t && t.trim().length > 0) || existing.heroTitle || "";
+      const firstSubtitle = normalizedSubtitles.find((t) => t && t.trim().length > 0) || existing.heroSubtitle || "";
+      const firstLabel = normalizedButtonLabels.find((t) => t && t.trim().length > 0) || existing.heroButtonLabel || "Shop Now";
+      const firstLink = normalizedButtonLinks.find((t) => t && t.trim().length > 0) || existing.heroButtonLink || "/products";
+
+      const payload = {
+        ...existing,
+        heroTitles: normalizedTitles,
+        heroSubtitles: normalizedSubtitles,
+        heroButtonLabels: normalizedButtonLabels,
+        heroButtonLinks: normalizedButtonLinks,
+        heroHeadingEnableds: normalizedHeadingEnableds,
+        heroSubtitleEnableds: normalizedSubtitleEnableds,
+        heroButtonEnableds: normalizedButtonEnableds,
+        // single-value fallbacks for older consumers
+        heroTitle: firstTitle,
+        heroSubtitle: firstSubtitle,
+        heroButtonLabel: firstLabel,
+        heroButtonLink: firstLink,
+      };
+      const res = await authFetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error("Failed to save hero text");
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["settings"] });
+      toast.success("Hero text updated");
+    },
+    onError: (e: Error) => toast.error(e.message || "Failed to save hero text"),
   });
 
   const [carouselCropImage, setCarouselCropImage] = useState<string | null>(null);
@@ -910,6 +1009,167 @@ const AdminLanderAssets = () => {
               );
             })}
           </div>
+
+          <div className="mt-4 border-t pt-4 space-y-4">
+            <h3 className="font-semibold">Hero Text (Home Page)</h3>
+            <p className="text-sm text-muted-foreground">
+              Configure heading, subtitle and button for each carousel image on the home page.
+            </p>
+
+            <div className="flex flex-wrap gap-2 mb-3">
+              {[0, 1, 2, 3, 4].map((idx) => (
+                <Button
+                  key={`hero-tab-${idx}`}
+                  type="button"
+                  variant={activeHeroSlide === idx ? "default" : "outline"}
+                  size="sm"
+                  className={activeHeroSlide === idx ? "bg-primary text-primary-foreground" : ""}
+                  onClick={() => setActiveHeroSlide(idx)}
+                >
+                  Slide {idx + 1}
+                </Button>
+              ))}
+            </div>
+
+            <div className="space-y-2 rounded-md border bg-muted/30 p-4">
+              <p className="text-xs font-medium text-muted-foreground mb-1">
+                Editing content for <span className="font-semibold">Slide {activeHeroSlide + 1}</span>
+              </p>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <Label htmlFor={`hero-title-${activeHeroSlide}`}>Heading</Label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground">Show</span>
+                      <Switch
+                        checked={heroHeadingEnableds[activeHeroSlide] !== false}
+                        onCheckedChange={(checked) =>
+                          setHeroHeadingEnableds((prev) => {
+                            const next = [...prev];
+                            next[activeHeroSlide] = !!checked;
+                            return next;
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                  <Input
+                    id={`hero-title-${activeHeroSlide}`}
+                    value={heroTitles[activeHeroSlide] ?? ""}
+                    className={heroHeadingEnableds[activeHeroSlide] === false ? "opacity-50" : ""}
+                    disabled={heroHeadingEnableds[activeHeroSlide] === false}
+                    onChange={(e) =>
+                      setHeroTitles((prev) => {
+                        const next = [...prev];
+                        next[activeHeroSlide] = e.target.value;
+                        return next;
+                      })
+                    }
+                    placeholder="Luxury Redefined"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <Label htmlFor={`hero-subtitle-${activeHeroSlide}`}>Subtitle</Label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground">Show</span>
+                      <Switch
+                        checked={heroSubtitleEnableds[activeHeroSlide] !== false}
+                        onCheckedChange={(checked) =>
+                          setHeroSubtitleEnableds((prev) => {
+                            const next = [...prev];
+                            next[activeHeroSlide] = !!checked;
+                            return next;
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                  <Input
+                    id={`hero-subtitle-${activeHeroSlide}`}
+                    value={heroSubtitles[activeHeroSlide] ?? ""}
+                    className={heroSubtitleEnableds[activeHeroSlide] === false ? "opacity-50" : ""}
+                    disabled={heroSubtitleEnableds[activeHeroSlide] === false}
+                    onChange={(e) =>
+                      setHeroSubtitles((prev) => {
+                        const next = [...prev];
+                        next[activeHeroSlide] = e.target.value;
+                        return next;
+                      })
+                    }
+                    placeholder="Experience the finest sarees for every occasion"
+                  />
+                </div>
+              </div>
+              <div className="space-y-3">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor={`hero-button-label-${activeHeroSlide}`}>Show button</Label>
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={heroButtonEnableds[activeHeroSlide] !== false}
+                          onCheckedChange={(checked) =>
+                            setHeroButtonEnableds((prev) => {
+                              const next = [...prev];
+                              next[activeHeroSlide] = !!checked;
+                              return next;
+                            })
+                          }
+                        />
+                        <span className="text-xs text-muted-foreground">
+                          {heroButtonEnableds[activeHeroSlide] !== false ? "On" : "Off"}
+                        </span>
+                      </div>
+                      <Input
+                        id={`hero-button-label-${activeHeroSlide}`}
+                        value={heroButtonLabels[activeHeroSlide] ?? ""}
+                        className={
+                          (heroButtonEnableds[activeHeroSlide] === false ? "opacity-50 " : "") +
+                          "flex-1 ml-1"
+                        }
+                        disabled={heroButtonEnableds[activeHeroSlide] === false}
+                        onChange={(e) =>
+                          setHeroButtonLabels((prev) => {
+                            const next = [...prev];
+                            next[activeHeroSlide] = e.target.value;
+                            return next;
+                          })
+                        }
+                        placeholder="Shop Now"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor={`hero-button-link-${activeHeroSlide}`}>Button link</Label>
+                    <Input
+                      id={`hero-button-link-${activeHeroSlide}`}
+                      value={heroButtonLinks[activeHeroSlide] ?? ""}
+                      className={heroButtonEnableds[activeHeroSlide] === false ? "opacity-50" : ""}
+                      disabled={heroButtonEnableds[activeHeroSlide] === false}
+                      onChange={(e) =>
+                        setHeroButtonLinks((prev) => {
+                          const next = [...prev];
+                          next[activeHeroSlide] = e.target.value;
+                          return next;
+                        })
+                      }
+                      placeholder="/products"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <Button
+                size="sm"
+                onClick={() => saveHeroTextMutation.mutate()}
+                disabled={saveHeroTextMutation.isPending}
+              >
+                {saveHeroTextMutation.isPending ? "Saving..." : "Save Hero Text"}
+              </Button>
+            </div>
+          </div>
         </div>
 
         <Dialog open={!!carouselCropImage} onOpenChange={(open) => !open && handleCarouselCropCancel()}>
@@ -965,7 +1225,12 @@ const AdminLanderAssets = () => {
         </div>
 
         <div className="bg-card rounded-lg p-6 space-y-4">
-          <h2 className="font-serif text-2xl font-bold">Banner Container</h2>
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="font-serif text-2xl font-bold">Banner Container</h2>
+            <span className="text-sm text-muted-foreground whitespace-nowrap">
+              Ideal image ratio: <span className="font-medium text-foreground">16:5 (landscape)</span>
+            </span>
+          </div>
           {banners.length > 0 ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between">

@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { Product } from "@/types/product";
 import { authFetch, getRole, getToken, apiBase } from "@/lib/auth";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, ImagePlus, Pencil } from "lucide-react";
+import { toast } from "@/components/ui/sonner";
 
 const AdminProducts = () => {
   const navigate = useNavigate();
@@ -46,6 +47,8 @@ const AdminProducts = () => {
   const [editIsSale, setEditIsSale] = useState<boolean>(false);
   const [editIsBestseller, setEditIsBestseller] = useState<boolean>(false);
   const [productToDelete, setProductToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [editingProductName, setEditingProductName] = useState<string | null>(null);
+  const [editingProductNameValue, setEditingProductNameValue] = useState<string>("");
   const { data: products = [] } = useQuery<Product[]>({
     queryKey: ["admin-products"],
     queryFn: async () => {
@@ -381,12 +384,128 @@ const AdminProducts = () => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <img src={(p.images?.[0] && !String(p.images?.[0]).startsWith("blob:")) ? p.images![0] : "/placeholder.svg"} alt={p.name} className="w-20 h-20 rounded-md object-cover border" />
-                  <div>
-                    <p className="font-semibold">{p.name}</p>
-                    <div className="flex gap-2 flex-wrap">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-2">
+                      {editingProductName === p.id ? (
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Input 
+                            value={editingProductNameValue} 
+                            onChange={(e) => setEditingProductNameValue(e.target.value)} 
+                            className="h-8 w-48" 
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                const v = editingProductNameValue.trim();
+                                if (!v || v === p.name) { 
+                                  setEditingProductName(null); 
+                                  return; 
+                                }
+                                updateMutation.mutate({
+                                  id: p.id,
+                                  payload: {
+                                    name: v,
+                                    price: Number(p.price),
+                                    stock: Number(p.stock),
+                                    discount: p.discount ? Number(p.discount) : undefined,
+                                    category: p.category,
+                                    images: (p.images || []).filter((u) => typeof u === "string" && u && !String(u).startsWith("blob:")),
+                                    originalPrice: p.originalPrice ? Number(p.originalPrice) : undefined,
+                                    saveAmount: p.saveAmount ? Number(p.saveAmount) : undefined,
+                                    isSale: p.isSale || false,
+                                    isBestseller: p.isBestseller || false,
+                                  },
+                                }, {
+                                  onSuccess: () => {
+                                    toast.success("Product name updated");
+                                    setEditingProductName(null);
+                                  },
+                                  onError: () => {
+                                    toast.error("Failed to update product name");
+                                  }
+                                });
+                              } else if (e.key === "Escape") {
+                                setEditingProductName(null);
+                              }
+                            }}
+                            autoFocus
+                          />
+                          <Button
+                            size="sm"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              const v = editingProductNameValue.trim();
+                              if (!v || v === p.name) { 
+                                setEditingProductName(null); 
+                                return; 
+                              }
+                              updateMutation.mutate({
+                                id: p.id,
+                                payload: {
+                                  name: v,
+                                  price: Number(p.price),
+                                  stock: Number(p.stock),
+                                  discount: p.discount ? Number(p.discount) : undefined,
+                                  category: p.category,
+                                  images: (p.images || []).filter((u) => typeof u === "string" && u && !String(u).startsWith("blob:")),
+                                  originalPrice: p.originalPrice ? Number(p.originalPrice) : undefined,
+                                  saveAmount: p.saveAmount ? Number(p.saveAmount) : undefined,
+                                  isSale: p.isSale || false,
+                                  isBestseller: p.isBestseller || false,
+                                },
+                              }, {
+                                onSuccess: () => {
+                                  toast.success("Product name updated");
+                                  setEditingProductName(null);
+                                },
+                                onError: () => {
+                                  toast.error("Failed to update product name");
+                                }
+                              });
+                            }}
+                          >
+                            Save
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setEditingProductName(null);
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="font-semibold">{p.name}</p>
+                          <button
+                            type="button"
+                            className="text-muted-foreground hover:text-foreground"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setEditingProductName(p.id);
+                              setEditingProductNameValue(p.name);
+                            }}
+                            title="Edit product name"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap mt-1">
                       <Badge variant="outline">₹{p.price}</Badge>
                       <Badge variant="secondary">{p.stock} in stock</Badge>
                       {p.discount && <Badge>{p.discount}% OFF</Badge>}
+                      {p.originalPrice && (
+                        <span className="text-muted-foreground line-through text-sm">₹{Number(p.originalPrice).toLocaleString()}</span>
+                      )}
+                      {p.saveAmount && (
+                        <Badge className="bg-yellow-500 text-yellow-900 hover:bg-yellow-500">Save ₹{Number(p.saveAmount).toLocaleString()}</Badge>
+                      )}
                       {p.isSale && <Badge variant="destructive">Sale</Badge>}
                       {p.isBestseller && <Badge className="bg-yellow-500 text-white">Bestseller</Badge>}
                     </div>
@@ -429,32 +548,34 @@ const AdminProducts = () => {
               </div>
 
               {editingId === p.id && (
-                <div className="mt-4 grid sm:grid-cols-3 gap-4">
-                  <div>
-                    <Label>Price</Label>
-                    <Input type="number" className="input-no-spinner" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} />
+                <div className="mt-4 space-y-4">
+                  <div className="flex flex-wrap items-start gap-3">
+                    <div className="flex-1 min-w-[120px]">
+                      <Label className="text-xs block mb-1">Price</Label>
+                      <Input type="number" className="input-no-spinner h-8 text-sm" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} />
+                    </div>
+                    <div className="flex-1 min-w-[100px]">
+                      <Label className="text-xs block mb-1">Stock</Label>
+                      <Input type="number" className="input-no-spinner h-8 text-sm" value={edit.stock} onChange={(e) => setEdit({ ...edit, stock: e.target.value })} />
+                    </div>
+                    <div className="flex-1 min-w-[110px]">
+                      <Label className="text-xs block mb-1">Discount (%)</Label>
+                      <Input type="number" className="input-no-spinner h-8 text-sm" value={edit.discount} onChange={(e) => setEdit({ ...edit, discount: e.target.value })} />
+                    </div>
+                    <div className="flex-1 min-w-[120px]">
+                      <Label className="text-xs block mb-1">Cutoff</Label>
+                      <Input type="number" className="input-no-spinner h-8 text-sm" value={editOriginalPrice} onChange={(e) => setEditOriginalPrice(e.target.value)} />
+                    </div>
+                    <div className="flex-1 min-w-[120px]">
+                      <Label className="text-xs block mb-1">Save Amount</Label>
+                      <Input type="number" className="input-no-spinner h-8 text-sm" value={editSaveAmount} onChange={(e) => setEditSaveAmount(e.target.value)} />
+                    </div>
+                    <div className="flex-1 min-w-[140px]">
+                      <Label className="text-xs block mb-1">Name</Label>
+                      <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="h-8 text-sm" />
+                    </div>
                   </div>
-                  <div>
-                    <Label>Stock</Label>
-                    <Input type="number" className="input-no-spinner" value={edit.stock} onChange={(e) => setEdit({ ...edit, stock: e.target.value })} />
-                  </div>
-                  <div>
-                    <Label>Discount (%)</Label>
-                    <Input type="number" className="input-no-spinner" value={edit.discount} onChange={(e) => setEdit({ ...edit, discount: e.target.value })} />
-                  </div>
-                  <div>
-                    <Label>Cutoff</Label>
-                    <Input type="number" className="input-no-spinner" value={editOriginalPrice} onChange={(e) => setEditOriginalPrice(e.target.value)} />
-                  </div>
-                  <div>
-                    <Label>Save Amount</Label>
-                    <Input type="number" className="input-no-spinner" value={editSaveAmount} onChange={(e) => setEditSaveAmount(e.target.value)} />
-                  </div>
-                  <div>
-                    <Label>Name</Label>
-                    <Input value={editName} onChange={(e) => setEditName(e.target.value)} />
-                  </div>
-                  <div className="sm:col-span-3 flex items-center gap-6">
+                  <div className="flex items-center gap-6">
                     <div className="flex items-center space-x-2">
                       <Checkbox
                         id="edit-is-sale"
@@ -476,74 +597,127 @@ const AdminProducts = () => {
                       </Label>
                     </div>
                   </div>
-                  <div className="sm:col-span-3 flex items-center gap-3">
-                    {editOriginalPrice && (
-                      <span className="text-muted-foreground line-through">₹{Number(editOriginalPrice).toLocaleString()}</span>
-                    )}
-                    {editSaveAmount && (
-                      <Badge variant="secondary">Save ₹{Number(editSaveAmount).toLocaleString()}</Badge>
-                    )}
-                  </div>
                   
-                  <div>
-                    <Label>Category</Label>
-                    <Select value={editCategory} onValueChange={(v) => { setEditCategory(v); setEditSubcategory(""); }}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {(categoriesData || []).map((c) => (
-                          <SelectItem key={c} value={c}>{c}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  {editCategory && (editSubcats || []).length > 0 && (
-                    <div className="mt-2">
-                      <Label>Subcategory</Label>
-                      <Select value={editSubcategory} onValueChange={setEditSubcategory}>
+                  <div className="flex flex-wrap gap-4 items-start">
+                    <div className="flex-1 min-w-[200px] max-w-md">
+                      <Label>Category</Label>
+                      <Select value={editCategory} onValueChange={(v) => { setEditCategory(v); setEditSubcategory(""); }}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select Subcategory" />
+                          <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                         <SelectContent>
-                          {(editSubcats || []).map((s) => (
-                            <SelectItem key={s} value={s}>{s}</SelectItem>
+                          {(categoriesData || []).map((c) => (
+                            <SelectItem key={c} value={c}>{c}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
-                  )}
+                    {editCategory && (editSubcats || []).length > 0 && (
+                      <div className="flex-1 min-w-[200px] max-w-md">
+                        <Label>Subcategory</Label>
+                        <Select value={editSubcategory} onValueChange={setEditSubcategory}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select Subcategory" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {(editSubcats || []).map((s) => (
+                              <SelectItem key={s} value={s}>{s}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
                   </div>
-                  <div className="sm:col-span-3">
-                    <div className="flex items-center justify-between">
-                      <Label>Images</Label>
-                      <div className="flex gap-2">
-                        <input id={`add-images-${p.id}`} type="file" accept="image/*" multiple className="hidden" onChange={async (e) => {
-                          const list = Array.from(e.target.files || []);
-                          if (!list.length) return;
-                          const fd = new FormData();
-                          list.forEach((f) => fd.append("files", f));
-                          const res = await authFetch("/api/upload", { method: "POST", body: fd });
-                          const data = await res.json();
-                          const urls = data.urls || [];
-                          setEditImages((imgs) => [...imgs, ...urls]);
-                          const el = document.getElementById(`add-images-${p.id}`) as HTMLInputElement | null;
-                          if (el) el.value = "";
-                        }} />
-                        <Button variant="secondary" onClick={() => (document.getElementById(`add-images-${p.id}`) as HTMLInputElement | null)?.click()}>Add Images</Button>
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <Label>Images</Label>
+                        <span className="text-xs text-muted-foreground">({editImages.filter(Boolean).length}/6 - 1 main + 5 additional)</span>
                       </div>
                     </div>
-                    <div className="mt-3 grid grid-cols-3 sm:grid-cols-5 gap-3">
-                      {editImages.map((src, idx) => (
-                        <div key={src + String(idx)} className="relative">
-                          <img src={src || "/placeholder.svg"} alt="img" className="w-full h-24 rounded-md object-cover border" />
-                          <Button size="sm" variant="destructive" className="absolute top-1 right-1 h-7" onClick={() => setEditImages((arr) => arr.filter((_, i) => i !== idx))}>Remove</Button>
-                        </div>
-                      ))}
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+                      {[0, 1, 2, 3, 4, 5].map((idx) => {
+                        const imageUrl = editImages[idx] || null;
+                        const isMain = idx === 0;
+                        return (
+                          <div key={idx} className="relative">
+                            <input
+                              id={`image-${p.id}-${idx}`}
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                const fd = new FormData();
+                                fd.append("files", file);
+                                const res = await authFetch("/api/upload", { method: "POST", body: fd });
+                                const data = await res.json();
+                                const url = (data.urls || [])[0];
+                                if (url) {
+                                  setEditImages((imgs) => {
+                                    const next = [...imgs];
+                                    while (next.length <= idx) next.push("");
+                                    next[idx] = url;
+                                    return next;
+                                  });
+                                }
+                                const el = document.getElementById(`image-${p.id}-${idx}`) as HTMLInputElement | null;
+                                if (el) el.value = "";
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const el = document.getElementById(`image-${p.id}-${idx}`) as HTMLInputElement | null;
+                                el?.click();
+                              }}
+                              className="relative w-full aspect-square rounded-md overflow-hidden border-2 bg-muted/30 flex flex-col items-center justify-center hover:border-primary transition-colors"
+                            >
+                              {imageUrl ? (
+                                <>
+                                  <img src={imageUrl} alt={isMain ? "Main Image" : `Image ${idx}`} className="w-full h-full object-cover" />
+                                  <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[10px] px-1 py-0.5 text-center font-medium">
+                                    {isMain ? "Main Image" : `Image ${idx}`}
+                                  </div>
+                                  <Button
+                                    size="sm"
+                                    variant="destructive"
+                                    className="absolute top-1 right-1 h-6 w-6 p-0"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditImages((arr) => {
+                                        const next = [...arr];
+                                        next[idx] = "";
+                                        return next.filter((_, i) => i !== idx || next[i]);
+                                      });
+                                    }}
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </Button>
+                                </>
+                              ) : (
+                                <>
+                                  <ImagePlus className="h-6 w-6 text-muted-foreground mb-1" />
+                                  <span className="text-xs text-muted-foreground text-center px-1">
+                                    {isMain ? "Main Image" : `Image ${idx}`}
+                                  </span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                  <div className="sm:col-span-3 flex gap-2">
+                  <div className="flex gap-2">
                     <Button
                       onClick={() => {
+                        const maxImages = 6; // 1 main + 5 additional
+                        if (editImages.length > maxImages) {
+                          toast.error(`Maximum ${maxImages} images allowed (1 main + 5 additional). Please remove ${editImages.length - maxImages} image(s).`);
+                          return;
+                        }
                         updateMutation.mutate({
                           id: p.id,
                           payload: {
@@ -558,8 +732,15 @@ const AdminProducts = () => {
                             isSale: editIsSale,
                             isBestseller: editIsBestseller,
                           },
+                        }, {
+                          onSuccess: () => {
+                            toast.success("Product updated successfully");
+                            setEditingId(null);
+                          },
+                          onError: (error) => {
+                            toast.error(error instanceof Error ? error.message : "Failed to update product");
+                          }
                         });
-                        setEditingId(null);
                       }}
                     >
                       Save Changes

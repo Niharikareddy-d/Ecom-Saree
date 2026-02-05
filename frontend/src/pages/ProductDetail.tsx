@@ -144,22 +144,30 @@ const ProductDetail = () => {
         <div className="grid md:grid-cols-[88px_1fr_1fr] gap-4 mb-16">
           {/* Desktop: thumbnails column (main image first) */}
           <div className="hidden md:flex md:flex-col gap-1 shrink-0">
-            {images.length > 0 && images.map((image, index) => (
-              <button
-                key={index}
-                type="button"
-                onClick={() => setSelectedImage(index)}
-                className={`w-[88px] h-[88px] shrink-0 rounded-md overflow-hidden border-2 flex items-center justify-center bg-muted/30 ${
-                  selectedImage === index ? "border-primary" : "border-transparent"
-                }`}
-              >
-                <img
-                  src={image || "/placeholder.svg"}
-                  alt={`${product.name} ${index + 1}`}
-                  className="w-full h-full object-contain"
-                />
-              </button>
-            ))}
+            {images.length > 0 && images.map((image, index) => {
+              const isMain = index === 0;
+              const label = isMain ? "Main Image" : `Image ${index}`;
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => setSelectedImage(index)}
+                  className={`relative w-[88px] h-[88px] shrink-0 rounded-md overflow-hidden border-2 flex items-center justify-center bg-muted/30 ${
+                    selectedImage === index ? "border-primary" : "border-transparent"
+                  }`}
+                  title={label}
+                >
+                  <img
+                    src={image || "/placeholder.svg"}
+                    alt={`${product.name} ${index + 1}`}
+                    className="w-full h-full object-contain"
+                  />
+                  <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[9px] px-0.5 py-0.5 text-center font-medium truncate">
+                    {label}
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
           {/* Main image + mobile thumbnails */}
@@ -179,22 +187,30 @@ const ProductDetail = () => {
             </div>
             {images.length > 0 && (
               <div className="md:hidden flex gap-2 overflow-x-auto pb-2 mt-3">
-                {images.map((image, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    onClick={() => setSelectedImage(index)}
-                    className={`flex-shrink-0 w-14 h-14 rounded-md overflow-hidden border-2 bg-muted/20 flex items-center justify-center ${
-                      selectedImage === index ? "border-primary" : "border-transparent"
-                    }`}
-                  >
-                    <img
-                      src={image || "/placeholder.svg"}
-                      alt={`${product.name} ${index + 1}`}
-                      className="w-full h-full object-contain"
-                    />
-                  </button>
-                ))}
+                {images.map((image, index) => {
+                  const isMain = index === 0;
+                  const label = isMain ? "Main" : `${index}`;
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => setSelectedImage(index)}
+                      className={`relative flex-shrink-0 w-14 h-14 rounded-md overflow-hidden border-2 bg-muted/20 flex items-center justify-center ${
+                        selectedImage === index ? "border-primary" : "border-transparent"
+                      }`}
+                      title={isMain ? "Main Image" : `Image ${index}`}
+                    >
+                      <img
+                        src={image || "/placeholder.svg"}
+                        alt={`${product.name} ${index + 1}`}
+                        className="w-full h-full object-contain"
+                      />
+                      <div className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-[8px] px-0.5 py-0 text-center font-medium">
+                        {label}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

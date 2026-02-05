@@ -144,25 +144,58 @@ const OrderTracking = () => {
                 className="w-full text-left"
                 onClick={() => setExpandedItems((prev) => ({ ...prev, [it.productId]: !(prev[it.productId] ?? false) }))}
               >
-                <div className="flex items-center gap-3 mb-3">
-                <img src={it.image || "/placeholder.svg"} className="w-16 h-16 rounded object-cover" />
-                <div className="flex-1">
-                  <div className="font-medium">{it.name}</div>
+                <div className="flex items-center gap-2 sm:gap-3 mb-3 min-w-0">
+                <img src={it.image || "/placeholder.svg"} className="w-16 h-16 rounded object-cover flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium truncate">{it.name}</div>
                   <div className="text-xs text-muted-foreground space-y-0.5">
                     <div>Product ID: <span className="font-mono text-foreground">{it.productId}</span></div>
                     <div>Qty: {it.quantity}</div>
                     {it.trackingId && (
-                      <div className="flex items-center gap-1">
-                        Tracking ID: <span className="font-mono font-semibold text-foreground">{it.trackingId}</span>
-                        <Button variant="ghost" size="sm" className="h-5 px-1.5 text-xs" onClick={() => { navigator.clipboard.writeText(it.trackingId!); toast.success("Tracking ID copied"); }}>Copy</Button>
+                      <div className="flex items-center gap-1 flex-wrap">
+                        <span>Tracking ID: <span className="font-mono font-semibold text-foreground">{it.trackingId}</span></span>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-5 px-1.5 text-xs" 
+                          onClick={async (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            try {
+                              await navigator.clipboard.writeText(it.trackingId!);
+                              toast.success("Copied to clipboard");
+                            } catch (err) {
+                              // Fallback for older browsers
+                              const textArea = document.createElement("textarea");
+                              textArea.value = it.trackingId!;
+                              textArea.style.position = "fixed";
+                              textArea.style.left = "-999999px";
+                              textArea.style.top = "-999999px";
+                              document.body.appendChild(textArea);
+                              textArea.focus();
+                              textArea.select();
+                              try {
+                                document.execCommand("copy");
+                                toast.success("Copied to clipboard");
+                              } catch (fallbackErr) {
+                                toast.error("Failed to copy");
+                              }
+                              document.body.removeChild(textArea);
+                            }
+                          }}
+                        >
+                          Copy
+                        </Button>
                       </div>
                     )}
                     <div>Status: <span className="font-medium capitalize">{itemStatus.replace(/_/g, " ")}</span></div>
                   </div>
                 </div>
-                <div className="font-semibold">₹{Number(it.price || 0) * it.quantity}</div>
-                <div className="ml-2 text-muted-foreground">
-                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+                  <div className="font-semibold text-sm sm:text-base whitespace-nowrap">₹{Number(it.price || 0) * it.quantity}</div>
+                  <div className="text-muted-foreground flex-shrink-0">
+                    {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  </div>
                 </div>
               </div>
               </button>

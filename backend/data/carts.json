@@ -14,16 +14,7 @@
     }
   ],
   "user1@gmail.com": [],
-  "user3@gmail.com": [
-    {
-      "productId": "4",
-      "quantity": 5
-    },
-    {
-      "productId": "3",
-      "quantity": 1
-    }
-  ],
+  "user3@gmail.com": [],
   "admin@example.com": [
     {
       "productId": "2",
@@ -37,7 +28,7 @@
   "user2@gmail.com": [
     {
       "productId": "2",
-      "quantity": 2
+      "quantity": 3
     },
     {
       "productId": "1",
@@ -93,5 +84,14 @@
       "quantity": 2
     }
   ],
-  "jayanthyeswanth9@gmail.com": []
+  "jayanthyeswanth9@gmail.com": [
+    {
+      "productId": "2",
+      "quantity": 1
+    },
+    {
+      "productId": "3",
+      "quantity": 1
+    }
+  ]
 }

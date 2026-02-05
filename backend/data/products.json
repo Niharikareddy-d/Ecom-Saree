@@ -6,7 +6,10 @@
     "images": [
       "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153825_product-2.jpg",
       "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153869_hero-saree-2.jpg",
-      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153950_hero-saree-3.jpg"
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153950_hero-saree-3.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770289868035_pose1_variation_1_bg1__1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770289882525_K8314977_01.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770293142850_K8314977_01.webp"
     ],
     "price": 18999,
     "originalPrice": 22999,
@@ -39,7 +42,10 @@
     "category": "Banarasi Sarees",
     "occasion": "Festival",
     "isBestSeller": true,
-    "onSale": false
+    "onSale": false,
+    "isSale": false,
+    "isBestseller": false,
+    "saveAmount": 34
   },
   {
     "id": "3",
@@ -47,7 +53,11 @@
     "brand": "Saree Elegance",
     "images": [
       "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154041_product-3.jpg",
-      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154082_hero-saree-1.jpg"
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154082_hero-saree-1.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290331331_K8314977_01.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290334488_pose1_variation_1_bg2.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290336895_K8314920_1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290340379_K8314921-PINK_01_68eecaaf-7e62-4079-9258-55d14df94924.webp"
     ],
     "price": 9999,
     "originalPrice": 12999,
@@ -78,7 +88,9 @@
     ],
     "category": "Silk Sarees",
     "occasion": "Party",
-    "isBestSeller": false
+    "isBestSeller": false,
+    "isSale": false,
+    "isBestseller": false
   },
   {
     "id": "4",
@@ -86,7 +98,11 @@
     "brand": "Saree Elegance",
     "images": [
       "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154128_product-4.jpg",
-      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154192_hero-saree-3.jpg"
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154192_hero-saree-3.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290710273_K8314920_1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290713033_K8314977_01.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770293263282_pose1_variation_1_bg1__1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290718505_K8314921-PINK_01_68eecaaf-7e62-4079-9258-55d14df94924.webp"
     ],
     "price": 24999,
     "originalPrice": 29999,
@@ -116,7 +132,9 @@
       }
     ],
     "category": "Kanjeevaram Sarees",
-    "occasion": "Wedding"
+    "occasion": "Wedding",
+    "isSale": false,
+    "isBestseller": false
   },
   {
     "id": "0962abea-1e78-4f7b-8bbc-4042432f68ae",

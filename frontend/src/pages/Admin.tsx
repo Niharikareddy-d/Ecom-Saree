@@ -134,12 +134,13 @@ const Admin = () => {
       setThumbnailFile(null);
       setFiles([null, null, null, null, null]);
       setSelectedPreviewIndex(0);
-      filePickerIndexRef.current = null;
       setColorItems([]);
-      const thumbEl = document.getElementById("thumb-file") as HTMLInputElement | null;
-      if (thumbEl) thumbEl.value = "";
-      const multiEl = document.getElementById("multi-file-picker") as HTMLInputElement | null;
-      if (multiEl) multiEl.value = "";
+      const mainEl = document.getElementById("main-image-picker") as HTMLInputElement | null;
+      if (mainEl) mainEl.value = "";
+      [0,1,2,3,4].forEach((i) => {
+        const el = document.getElementById(`additional-image-picker-${i}`) as HTMLInputElement | null;
+        if (el) el.value = "";
+      });
     },
   });
 
@@ -158,7 +159,6 @@ const Admin = () => {
   });
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [files, setFiles] = useState<(File | null)[]>([null, null, null, null, null]);
-  const filePickerIndexRef = useRef<number | null>(null);
   
   const [selectedPreviewIndex, setSelectedPreviewIndex] = useState(0);
   const [colorItems, setColorItems] = useState<{ file: File | null; imageUrl?: string; url: string }[]>([]);
@@ -418,16 +418,25 @@ const Admin = () => {
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
             <div>
               <Label>Price <span className="text-destructive">*</span></Label>
-              <Input
-                type="text"
-                inputMode="numeric"
-                value={form.price}
-                onChange={(e) => {
-                  const raw = e.target.value.replace(/\D/g, "").slice(0, 8);
-                  setForm((f) => ({ ...f, price: raw }));
-                }}
-                placeholder="0.00"
-              />
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none z-10">₹</span>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.price ? Number(form.price).toLocaleString() : ""}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/[^\d]/g, "").slice(0, 8);
+                    setForm((f) => ({ ...f, price: raw }));
+                  }}
+                  onBlur={(e) => {
+                    if (form.price && Number(form.price) < 1000) {
+                      toast.error("Price must be at least ₹1000");
+                    }
+                  }}
+                  placeholder="1000"
+                  className="pl-8"
+                />
+              </div>
             </div>
             <div>
               <Label>Discount (%)</Label>
@@ -458,16 +467,25 @@ const Admin = () => {
             </div>
             <div>
               <Label>Save Amount</Label>
-              <Input
-                type="text"
-                inputMode="numeric"
-                value={form.saveAmount}
-                onChange={(e) => {
-                  const raw = e.target.value.replace(/\D/g, "").slice(0, 7);
-                  setForm((f) => ({ ...f, saveAmount: raw }));
-                }}
-                placeholder="0.00"
-              />
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none z-10">₹</span>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.saveAmount ? Number(form.saveAmount).toLocaleString() : ""}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/[^\d]/g, "").slice(0, 7);
+                    setForm((f) => ({ ...f, saveAmount: raw }));
+                  }}
+                  onBlur={(e) => {
+                    if (form.saveAmount && Number(form.saveAmount) < 1000) {
+                      toast.error("Save amount must be at least ₹1000");
+                    }
+                  }}
+                  placeholder="1000"
+                  className="pl-8"
+                />
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -479,97 +497,119 @@ const Admin = () => {
             )}
           </div>
           <div>
-            <Label>Main Image <span className="text-destructive">*</span></Label>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                title="Click to upload main image"
-                aria-label="Click to upload main image"
-                className="relative w-12 h-12 rounded-md overflow-hidden border bg-card flex items-center justify-center"
-                onClick={() => {
-                  const el = document.getElementById("thumb-file") as HTMLInputElement | null;
-                  el?.click();
-                }}
-              >
-                {thumbnailFile ? (
-                  <>
-                    <img src={URL.createObjectURL(thumbnailFile)} alt="main" className="w-full h-full object-cover" />
-                    <button
-                      type="button"
-                      className="absolute top-1 right-1 bg-background/70 rounded-md p-1"
-                      onClick={(e) => { e.stopPropagation(); setThumbnailFile(null); }}
-                      aria-label="Remove"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </>
-                ) : (
-                  <ImagePlus className="h-5 w-5 text-muted-foreground" />
-                )}
-              </button>
-              <input
-                id="thumb-file"
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0] || null;
-                  setThumbnailFile(f);
-                }}
-              />
+            <div className="flex items-center gap-2 mb-3">
+              <Label>Images</Label>
+              <span className="text-xs text-muted-foreground">({(thumbnailFile ? 1 : 0) + files.filter(Boolean).length}/6 - 1 main + 5 additional)</span>
             </div>
-          </div>
-          <div>
-            <Label>Upload Images</Label>
-            <div className="grid grid-cols-5 gap-1.5">
-              {[0,1,2,3,4].map((i) => (
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+              {/* Main Image (index 0) */}
+              <div className="relative">
+                <input
+                  id="main-image-picker"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] || null;
+                    setThumbnailFile(f);
+                    e.target.value = "";
+                  }}
+                />
                 <button
-                  key={i}
                   type="button"
-                  title="Click to upload image"
-                  aria-label={`Add image ${i + 1}`}
-                  className="relative w-12 h-12 rounded-md overflow-hidden border bg-card flex items-center justify-center"
                   onClick={() => {
-                    filePickerIndexRef.current = i;
-                    const el = document.getElementById("multi-file-picker") as HTMLInputElement | null;
+                    const el = document.getElementById("main-image-picker") as HTMLInputElement | null;
                     el?.click();
                   }}
+                  className="relative w-full aspect-square rounded-md overflow-hidden border-2 bg-muted/30 flex flex-col items-center justify-center hover:border-primary transition-colors"
                 >
-                  {files[i] ? (
+                  {thumbnailFile ? (
                     <>
-                      <img src={URL.createObjectURL(files[i]!)} alt="img" className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        className="absolute top-1 right-1 bg-background/70 rounded-md p-1"
-                        onClick={(e) => { e.stopPropagation(); const next = [...files]; next[i] = null; setFiles(next); }}
-                        aria-label="Remove"
+                      <img src={URL.createObjectURL(thumbnailFile)} alt="Main Image" className="w-full h-full object-cover" />
+                      <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[10px] px-1 py-0.5 text-center font-medium">
+                        Main Image
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        className="absolute top-1 right-1 h-6 w-6 p-0"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setThumbnailFile(null);
+                        }}
                       >
                         <X className="h-3 w-3" />
-                      </button>
+                      </Button>
                     </>
                   ) : (
-                    <ImagePlus className="h-5 w-5 text-muted-foreground" />
+                    <>
+                      <ImagePlus className="h-6 w-6 text-muted-foreground mb-1" />
+                      <span className="text-xs text-muted-foreground text-center px-1">Main Image</span>
+                    </>
                   )}
                 </button>
-              ))}
-              <input
-                id="multi-file-picker"
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0] || null;
-                  const idx = filePickerIndexRef.current;
-                  if (idx === null || idx < 0 || idx > 4) return;
-                  setFiles((prev) => {
-                    const next = [...prev];
-                    next[idx] = f;
-                    return next;
-                  });
-                  filePickerIndexRef.current = null;
-                  e.target.value = "";
-                }}
-              />
+              </div>
+              {/* Additional Images (indices 1-5) */}
+              {[0,1,2,3,4].map((i) => {
+                const imageFile = files[i];
+                const imageIndex = i + 1;
+                return (
+                  <div key={i} className="relative">
+                    <input
+                      id={`additional-image-picker-${i}`}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] || null;
+                        setFiles((prev) => {
+                          const next = [...prev];
+                          next[i] = f;
+                          return next;
+                        });
+                        e.target.value = "";
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const el = document.getElementById(`additional-image-picker-${i}`) as HTMLInputElement | null;
+                        el?.click();
+                      }}
+                      className="relative w-full aspect-square rounded-md overflow-hidden border-2 bg-muted/30 flex flex-col items-center justify-center hover:border-primary transition-colors"
+                    >
+                      {imageFile ? (
+                        <>
+                          <img src={URL.createObjectURL(imageFile)} alt={`Image ${imageIndex}`} className="w-full h-full object-cover" />
+                          <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[10px] px-1 py-0.5 text-center font-medium">
+                            Image {imageIndex}
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            className="absolute top-1 right-1 h-6 w-6 p-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setFiles((prev) => {
+                                const next = [...prev];
+                                next[i] = null;
+                                return next;
+                              });
+                            }}
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <ImagePlus className="h-6 w-6 text-muted-foreground mb-1" />
+                          <span className="text-xs text-muted-foreground text-center px-1">Image {imageIndex}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
           <div className="space-y-2">
@@ -668,7 +708,13 @@ const Admin = () => {
               const thumbInputUrl = form.images.trim();
               const firstImage = thumbUrl || (thumbInputUrl ? thumbInputUrl : undefined);
               const urls = [] as string[];
-              const imagesArray = firstImage ? [firstImage, ...uploaded, ...urls] : [...uploaded, ...urls];
+              const maxImages = 6; // 1 main + 5 additional
+              const allImages = firstImage ? [firstImage, ...uploaded, ...urls] : [...uploaded, ...urls];
+              if (allImages.length > maxImages) {
+                toast.error(`Maximum ${maxImages} images allowed (1 main + 5 additional). Please remove ${allImages.length - maxImages} image(s).`);
+                return;
+              }
+              const imagesArray = allImages;
               // prepare colorLinks from editor state
               const colorLinks = colorItems.filter((ci) => ci.file || ci.imageUrl);
               const filesToUpload = colorLinks.filter((ci) => ci.file).map((ci) => ci.file!)
@@ -705,12 +751,13 @@ const Admin = () => {
               setThumbnailFile(null);
               setFiles([null, null, null, null, null]);
               setSelectedPreviewIndex(0);
-              filePickerIndexRef.current = null;
-              setColorItems([]);
-              const thumbEl = document.getElementById("thumb-file") as HTMLInputElement | null;
-              if (thumbEl) thumbEl.value = "";
-              const multiEl = document.getElementById("multi-file-picker") as HTMLInputElement | null;
-              if (multiEl) multiEl.value = "";
+      setColorItems([]);
+      const mainEl = document.getElementById("main-image-picker") as HTMLInputElement | null;
+      if (mainEl) mainEl.value = "";
+      [0,1,2,3,4].forEach((i) => {
+        const el = document.getElementById(`additional-image-picker-${i}`) as HTMLInputElement | null;
+        if (el) el.value = "";
+      });
             }}
           >
             Create

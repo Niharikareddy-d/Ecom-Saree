@@ -27,6 +27,13 @@ const Layout = ({ children }: LayoutProps) => {
   const [authed, setAuthed] = useState<boolean>(!!getToken());
   const [adminOrdersCount, setAdminOrdersCount] = useState<number>(0);
   const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const isUserNavActive = (path: string, category?: string) => {
+    if (path !== "/products") return location.pathname === path;
+    if (category) return location.pathname === "/products" && searchParams.get("category") === category;
+    return location.pathname === "/products" && !searchParams.get("category");
+  };
+  const isAdminNavActive = (path: string) => location.pathname === path;
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -173,37 +180,42 @@ const Layout = ({ children }: LayoutProps) => {
                   {role === "admin" ? (
                     <>
                       <SheetClose asChild>
-                        <Link to="/admin" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
-                          Admin Home
+                        <Link to="/admin" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin") ? "text-primary" : ""}`}>
+                          Admin Dashboard
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                        <Link to="/admin/products" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
+                        <Link to="/admin/lander-assets" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/lander-assets") ? "text-primary" : ""}`}>
+                          Lander Assets
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/admin/products" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/products") ? "text-primary" : ""}`}>
                           Manage Products
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                        <Link to="/admin/orders" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
+                        <Link to="/admin/orders" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/orders") ? "text-primary" : ""}`}>
                           Orders
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                        <Link to="/admin/support" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
+                        <Link to="/admin/support" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/support") ? "text-primary" : ""}`}>
                           Support
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                        <Link to="/admin/blogs" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
+                        <Link to="/admin/blogs" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/blogs") ? "text-primary" : ""}`}>
                           Blogs
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                        <Link to="/admin/gallery" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
+                        <Link to="/admin/gallery" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/gallery") ? "text-primary" : ""}`}>
                           Gallery
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                        <Link to="/admin/settings" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
+                        <Link to="/admin/settings" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/settings") ? "text-primary" : ""}`}>
                           Settings
                         </Link>
                       </SheetClose>
@@ -211,32 +223,32 @@ const Layout = ({ children }: LayoutProps) => {
                   ) : (
                     <>
                       <SheetClose asChild>
-                        <Link to="/" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
+                        <Link to="/" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${location.pathname === "/" ? "text-primary" : ""}`}>
                           Home
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                        <Link to="/products" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
+                        <Link to="/products" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isUserNavActive("/products") ? "text-primary" : ""}`}>
                           Shop
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                        <Link to="/products?category=sale" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
+                        <Link to="/products?category=sale" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isUserNavActive("/products", "sale") ? "text-primary" : ""}`}>
                           Sale
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                        <Link to="/products?category=bestsellers" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
+                        <Link to="/products?category=bestsellers" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isUserNavActive("/products", "bestsellers") ? "text-primary" : ""}`}>
                           Best Sellers
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                        <Link to="/pages/about-us" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
+                        <Link to="/pages/about-us" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isUserNavActive("/pages/about-us") ? "text-primary" : ""}`}>
                           About Us
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                        <Link to="/blog" className="py-3 text-[1.0625rem] font-medium hover:text-primary">
+                        <Link to="/blog" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isUserNavActive("/blog") ? "text-primary" : ""}`}>
                           Blog
                         </Link>
                       </SheetClose>
@@ -297,19 +309,34 @@ const Layout = ({ children }: LayoutProps) => {
 
             {role !== "admin" && (
               <nav className="hidden md:flex items-center gap-0">
-                <Link to="/products" className="text-sm font-medium hover:text-primary transition-colors px-2">
+                <Link
+                  to="/products"
+                  className={`text-sm font-medium hover:text-primary transition-colors px-2 ${isUserNavActive("/products") ? "text-primary" : ""}`}
+                >
                   Shop
                 </Link>
-                <Link to="/products?category=sale" className="text-sm font-medium hover:text-primary transition-colors px-2">
+                <Link
+                  to="/products?category=sale"
+                  className={`text-sm font-medium hover:text-primary transition-colors px-2 ${isUserNavActive("/products", "sale") ? "text-primary" : ""}`}
+                >
                   Sale
                 </Link>
-                <Link to="/products?category=bestsellers" className="text-sm font-medium hover:text-primary transition-colors px-2">
+                <Link
+                  to="/products?category=bestsellers"
+                  className={`text-sm font-medium hover:text-primary transition-colors px-2 ${isUserNavActive("/products", "bestsellers") ? "text-primary" : ""}`}
+                >
                   Best Sellers
                 </Link>
-                <Link to="/pages/about-us" className="text-sm font-medium hover:text-primary transition-colors px-2">
+                <Link
+                  to="/pages/about-us"
+                  className={`text-sm font-medium hover:text-primary transition-colors px-2 ${isUserNavActive("/pages/about-us") ? "text-primary" : ""}`}
+                >
                   About Us
                 </Link>
-                <Link to="/blog" className="text-sm font-medium hover:text-primary transition-colors px-2">
+                <Link
+                  to="/blog"
+                  className={`text-sm font-medium hover:text-primary transition-colors px-2 ${isUserNavActive("/blog") ? "text-primary" : ""}`}
+                >
                   Blog
                 </Link>
               </nav>
@@ -338,13 +365,22 @@ const Layout = ({ children }: LayoutProps) => {
             {role === "admin" && (
               <div className="hidden md:flex items-center gap-2">
                 <Link to="/admin">
-                  <Button variant="ghost">Products</Button>
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin") ? "text-primary" : ""}`}>
+                    Admin Dashboard
+                  </Button>
+                </Link>
+                <Link to="/admin/lander-assets">
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/lander-assets") ? "text-primary" : ""}`}>
+                    Lander Assets
+                  </Button>
                 </Link>
                 <Link to="/admin/products">
-                  <Button variant="ghost">Manage Products</Button>
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/products") ? "text-primary" : ""}`}>
+                    Manage Products
+                  </Button>
                 </Link>
                 <Link to="/admin/orders">
-                  <Button variant="ghost" className="relative">
+                  <Button variant="ghost" className={`relative hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/orders") ? "text-primary" : ""}`}>
                     Orders
                     {adminOrdersCount > 0 && (
                       <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-red-500 animate-pulse" />
@@ -352,16 +388,24 @@ const Layout = ({ children }: LayoutProps) => {
                   </Button>
                 </Link>
                 <Link to="/admin/support">
-                  <Button variant="ghost">Support</Button>
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/support") ? "text-primary" : ""}`}>
+                    Support
+                  </Button>
                 </Link>
                 <Link to="/admin/blogs">
-                  <Button variant="ghost">Blogs</Button>
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/blogs") ? "text-primary" : ""}`}>
+                    Blogs
+                  </Button>
                 </Link>
                 <Link to="/admin/gallery">
-                  <Button variant="ghost">Gallery</Button>
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/gallery") ? "text-primary" : ""}`}>
+                    Gallery
+                  </Button>
                 </Link>
                 <Link to="/admin/settings">
-                  <Button variant="ghost">Settings</Button>
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/settings") ? "text-primary" : ""}`}>
+                    Settings
+                  </Button>
                 </Link>
               </div>
             )}

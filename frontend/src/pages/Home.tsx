@@ -183,8 +183,12 @@ function CategoryTilesSection() {
             {displayTiles.map((t) => (
               <Link key={t.category} to={`/products?category=${encodeURIComponent(t.category.toLowerCase())}`} className="group snap-start shrink-0">
                 <div className="rounded-lg overflow-hidden border border-border/80 bg-card shadow-sm w-36 md:w-40">
-                  <div className="aspect-[2/3] w-full">
-                    <img src={t.image || "/placeholder.svg"} alt={t.category} className="w-full h-full object-cover" />
+                  <div className="aspect-[2/3] w-full bg-background">
+                    <img
+                      src={t.image || "/placeholder.svg"}
+                      alt={t.category}
+                      className="w-full h-full object-contain"
+                    />
                   </div>
                   <div className="p-2">
                     <div className="text-sm font-semibold truncate">{t.category}</div>
@@ -220,8 +224,12 @@ function CategoryTilesSection() {
           {displayTiles.map((t) => (
             <Link key={t.category} to={`/products?category=${encodeURIComponent(t.category.toLowerCase())}`} className="group">
               <div className="rounded-lg overflow-hidden border bg-card">
-                <div className="h-[200px] w-full">
-                  <img src={t.image || "/placeholder.svg"} alt={t.category} className="w-full h-full object-cover" />
+                <div className="aspect-[2/3] w-full bg-background">
+                  <img
+                    src={t.image || "/placeholder.svg"}
+                    alt={t.category}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
                 <div className="p-2">
                   <div className="text-sm font-semibold truncate">{t.category}</div>

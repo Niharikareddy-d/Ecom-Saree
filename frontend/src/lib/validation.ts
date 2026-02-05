@@ -68,3 +68,47 @@ export function filterNameInput(value: string): string {
     .join("")
     .slice(0, NAME_MAX_LENGTH);
 }
+
+// First/Last Name: allows one space, up to 15 characters (letters and numbers only)
+const NAME_FIELD_ALLOWED_REGEX = /^[a-zA-Z0-9 ]*$/;
+const MAX_CHARS = 15;
+
+export function filterNameFieldInput(value: string): string {
+  // Allow only letters, numbers, and spaces
+  let filtered = value.replace(/[^a-zA-Z0-9 ]/g, "");
+  
+  // Limit to one space only - remove all spaces first, then allow only one
+  const spaceCount = (filtered.match(/\s/g) || []).length;
+  if (spaceCount > 1) {
+    // Keep only the first space
+    const firstSpaceIndex = filtered.indexOf(" ");
+    if (firstSpaceIndex >= 0) {
+      filtered = filtered.substring(0, firstSpaceIndex + 1) + filtered.substring(firstSpaceIndex + 1).replace(/\s/g, "");
+    } else {
+      filtered = filtered.replace(/\s/g, "");
+    }
+  }
+  
+  // Limit to MAX_CHARS characters
+  if (filtered.length > MAX_CHARS) {
+    filtered = filtered.substring(0, MAX_CHARS);
+  }
+  
+  return filtered;
+}
+
+export function validateNameField(name: string | null | undefined): { valid: boolean; value: string | null; error?: string } {
+  if (name == null || name === "") return { valid: true, value: null };
+  const trimmed = String(name).trim();
+  if (trimmed.length < NAME_MIN_LENGTH) return { valid: false, value: null, error: "Must be at least 3 characters" };
+  if (trimmed.length > MAX_CHARS) return { valid: false, value: null, error: `Maximum ${MAX_CHARS} characters allowed` };
+  
+  // Check allowed characters
+  if (!NAME_FIELD_ALLOWED_REGEX.test(trimmed)) return { valid: false, value: null, error: "Can only contain letters, numbers, and one space" };
+  
+  // Check for multiple spaces
+  const spaceCount = (trimmed.match(/\s/g) || []).length;
+  if (spaceCount > 1) return { valid: false, value: null, error: "Only one space allowed" };
+  
+  return { valid: true, value: trimmed };
+}

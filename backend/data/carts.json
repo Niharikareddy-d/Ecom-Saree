@@ -14,7 +14,16 @@
     }
   ],
   "user1@gmail.com": [],
-  "user3@gmail.com": [],
+  "user3@gmail.com": [
+    {
+      "productId": "4",
+      "quantity": 5
+    },
+    {
+      "productId": "3",
+      "quantity": 1
+    }
+  ],
   "admin@example.com": [
     {
       "productId": "2",

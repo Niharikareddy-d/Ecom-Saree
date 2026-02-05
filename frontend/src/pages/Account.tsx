@@ -9,7 +9,6 @@ import { Separator } from "@/components/ui/separator";
 import { authFetch, clearAuth, getRole, getToken, getEmail } from "@/lib/auth";
 import { isValidEmailFormat } from "@/lib/validation";
 import type { Product } from "@/types/product";
-import { addToCart } from "@/lib/cart";
 import { getWishlist, removeFromWishlist, syncWishlistFromServer } from "@/lib/wishlist";
 
 const Account = () => {

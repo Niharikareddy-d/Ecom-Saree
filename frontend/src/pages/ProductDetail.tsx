@@ -279,7 +279,10 @@ const ProductDetail = () => {
             </div>
 
             <div className="flex gap-3">
-              <Button size="sm" className="flex-1" onClick={() => addToCart(product, quantity)}>
+              <Button size="sm" className="flex-1" onClick={() => {
+                addToCart(product, quantity);
+                toast.success("Product is added to cart");
+              }}>
                 <ShoppingCart className="h-4 w-4 mr-2" />
                 Add to Cart
               </Button>

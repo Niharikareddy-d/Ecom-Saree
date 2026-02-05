@@ -7,6 +7,16 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { Product } from "@/types/product";
 import { authFetch, getRole, getToken, apiBase } from "@/lib/auth";
 import { Plus, Trash2 } from "lucide-react";
@@ -35,6 +45,7 @@ const AdminProducts = () => {
   const [editSaveAmount, setEditSaveAmount] = useState<string>("");
   const [editIsSale, setEditIsSale] = useState<boolean>(false);
   const [editIsBestseller, setEditIsBestseller] = useState<boolean>(false);
+  const [productToDelete, setProductToDelete] = useState<{ id: string; name: string } | null>(null);
   const { data: products = [] } = useQuery<Product[]>({
     queryKey: ["admin-products"],
     queryFn: async () => {
@@ -252,7 +263,32 @@ const AdminProducts = () => {
   // If we get here, user is authorized - render admin products
 
   return (
-    <div className="container px-4 py-8">
+    <>
+      <AlertDialog open={productToDelete !== null} onOpenChange={(open) => !open && setProductToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete product?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete &quot;{productToDelete?.name}&quot;? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (productToDelete) {
+                  deleteMutation.mutate(productToDelete.id);
+                  setProductToDelete(null);
+                }
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <div className="container px-4 py-8">
       <div className="flex items-center justify-between mb-6 gap-4">
         <h1 className="font-serif text-3xl md:text-4xl font-bold">Manage Products</h1>
         <div className="flex items-center gap-2">
@@ -361,24 +397,33 @@ const AdminProducts = () => {
                 <Button
                   size="icon"
                   variant="outline"
-                  className="h-8 w-8 rounded-full"
+                  className={`h-8 w-8 rounded-full transition-transform duration-200 ${editingId === p.id ? "rotate-45" : ""}`}
                   onClick={() => {
-                    setEditingId(p.id);
-                    setEdit({ price: String(p.price), stock: String(p.stock), discount: String(p.discount ?? "") });
-                    setEditName(p.name);
-                    
-                    setEditCategory(p.category);
-                    setEditSubcategory("");
-                    setEditImages((p.images || []).filter((u) => typeof u === "string" && u && !String(u).startsWith("blob:")));
-                    setEditOriginalPrice(p.originalPrice ? String(p.originalPrice) : "");
-                    setEditSaveAmount(p.saveAmount ? String(p.saveAmount) : "");
-                    setEditIsSale(p.isSale || false);
-                    setEditIsBestseller(p.isBestseller || false);
+                    if (editingId === p.id) {
+                      setEditingId(null);
+                    } else {
+                      setEditingId(p.id);
+                      setEdit({ price: String(p.price), stock: String(p.stock), discount: String(p.discount ?? "") });
+                      setEditName(p.name);
+                      setEditCategory(p.category);
+                      setEditSubcategory("");
+                      setEditImages((p.images || []).filter((u) => typeof u === "string" && u && !String(u).startsWith("blob:")));
+                      setEditOriginalPrice(p.originalPrice ? String(p.originalPrice) : "");
+                      setEditSaveAmount(p.saveAmount ? String(p.saveAmount) : "");
+                      setEditIsSale(p.isSale || false);
+                      setEditIsBestseller(p.isBestseller || false);
+                    }
                   }}
+                  title={editingId === p.id ? "Close" : "Edit product"}
                 >
                   <Plus className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="destructive" className="h-8 w-8 rounded-full" onClick={() => deleteMutation.mutate(p.id)}>
+                <Button
+                  size="icon"
+                  variant="destructive"
+                  className="h-8 w-8 rounded-full"
+                  onClick={() => setProductToDelete({ id: p.id, name: p.name || "this product" })}
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -528,6 +573,7 @@ const AdminProducts = () => {
         </div>
       </div>
     </div>
+    </>
   );
 };
 

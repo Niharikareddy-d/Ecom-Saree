@@ -70,7 +70,7 @@ export default defineConfig(async ({ mode }) => {
     preview: {
       host: "::",
       port: 8080,
-      allowedHosts: ["localhost", "127.0.0.1", "7114a8347d47.ngrok-free.app"],
+      allowedHosts: ["localhost", "127.0.0.1"],
       proxy: {
         "/api": {
           target: "http://localhost:3001",

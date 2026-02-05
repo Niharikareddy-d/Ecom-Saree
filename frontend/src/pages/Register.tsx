@@ -4,27 +4,33 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { register, clearAuth } from "@/lib/auth";
-import { normalizeEmail, isValidEmailFormat, isValidPassword, validateName, filterNameInput, filterEmailInput } from "@/lib/validation";
+import { normalizeEmail, isValidEmailFormat, isValidPassword, validateNameField, filterNameFieldInput, filterEmailInput } from "@/lib/validation";
 import { Eye, EyeOff } from "lucide-react";
 
 const Register = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [secondName, setSecondName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; password?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ firstName?: string; secondName?: string; email?: string; password?: string }>({});
 
   const handleSubmit = async () => {
     setError(null);
     setFieldErrors({});
     const normalizedEmail = normalizeEmail(email);
-    const nameResult = validateName(name);
+    const firstNameResult = validateNameField(firstName);
+    const secondNameResult = validateNameField(secondName);
 
-    if (name && !nameResult.valid) {
-      setFieldErrors((e) => ({ ...e, name: nameResult.error ?? "Invalid name" }));
+    if (firstName && !firstNameResult.valid) {
+      setFieldErrors((e) => ({ ...e, firstName: firstNameResult.error ?? "Invalid first name" }));
+      return;
+    }
+    if (secondName && !secondNameResult.valid) {
+      setFieldErrors((e) => ({ ...e, secondName: secondNameResult.error ?? "Invalid second name" }));
       return;
     }
     if (!normalizedEmail) {
@@ -40,8 +46,11 @@ const Register = () => {
       return;
     }
 
+    // Combine first name and second name with a space
+    const fullName = [firstNameResult.value, secondNameResult.value].filter(Boolean).join(" ").trim() || undefined;
+
     try {
-      await register({ name: nameResult.value ?? undefined, email: normalizedEmail, password });
+      await register({ name: fullName, email: normalizedEmail, password });
       clearAuth();
       const params = new URLSearchParams(location.search);
       const redirect = params.get("redirect");
@@ -63,16 +72,32 @@ const Register = () => {
         <h1 className="font-serif text-3xl font-bold">Register</h1>
         {error && <p className="text-destructive">{error}</p>}
         <div>
-          <Label htmlFor="name">Name</Label>
+          <Label htmlFor="firstName">First Name</Label>
           <Input
-            id="name"
-            value={name}
-            onChange={(e) => setName(filterNameInput(e.target.value))}
-            placeholder="Full Name"
-            maxLength={30}
-            className={fieldErrors.name ? "border-red-500" : ""}
+            id="firstName"
+            value={firstName}
+            onChange={(e) => {
+              const filtered = filterNameFieldInput(e.target.value);
+              setFirstName(filtered);
+            }}
+            placeholder="First Name"
+            className={fieldErrors.firstName ? "border-red-500" : ""}
           />
-          {fieldErrors.name && <p className="text-sm text-destructive mt-1">{fieldErrors.name}</p>}
+          {fieldErrors.firstName && <p className="text-sm text-destructive mt-1">{fieldErrors.firstName}</p>}
+        </div>
+        <div>
+          <Label htmlFor="secondName">Second Name</Label>
+          <Input
+            id="secondName"
+            value={secondName}
+            onChange={(e) => {
+              const filtered = filterNameFieldInput(e.target.value);
+              setSecondName(filtered);
+            }}
+            placeholder="Second Name"
+            className={fieldErrors.secondName ? "border-red-500" : ""}
+          />
+          {fieldErrors.secondName && <p className="text-sm text-destructive mt-1">{fieldErrors.secondName}</p>}
         </div>
         <div>
           <Label htmlFor="email">Email</Label>

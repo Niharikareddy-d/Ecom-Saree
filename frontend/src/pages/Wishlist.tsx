@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Product } from "@/types/product";
-import { addToCart } from "@/lib/cart";
 import { getWishlist, removeFromWishlist, syncWishlistFromServer } from "@/lib/wishlist";
 import { getToken } from "@/lib/auth";
 import { Heart } from "lucide-react";
@@ -66,9 +65,6 @@ const Wishlist = () => {
               </div>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" onClick={() => { addToCart(p, 1); }}>
-                Add to Cart
-              </Button>
               <Button variant="destructive" onClick={() => { 
                 if (p.id) {
                   removeFromWishlist(String(p.id));

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import ProductCard from "@/components/ProductCard";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { authFetch, getRole, getToken, apiBase, syncRoleFromBackend } from "@/lib/auth";
  
@@ -16,6 +17,40 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import Cropper from "react-easy-crop";
+import type { Area } from "react-easy-crop";
+
+/** Ideal aspect ratio: ~10% wider than 3:4, ~5% taller. */
+const PRODUCT_IMAGE_ASPECT = (3 * 1.1) / 4 / 1.05; // ~0.786 (33/42)
+
+const createProductImage = (url: string): Promise<HTMLImageElement> =>
+  new Promise((resolve, reject) => {
+    const image = new Image();
+    image.addEventListener("load", () => resolve(image));
+    image.addEventListener("error", (e) => reject(e));
+    image.src = url;
+  });
+
+const getProductCroppedImg = async (imageSrc: string, pixelCrop: Area): Promise<Blob> => {
+  const image = await createProductImage(imageSrc);
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("No 2d context");
+  const srcW = image.naturalWidth;
+  const srcH = image.naturalHeight;
+  const sx = Math.max(0, Math.min(Math.round(pixelCrop.x), srcW - 1));
+  const sy = Math.max(0, Math.min(Math.round(pixelCrop.y), srcH - 1));
+  const sWidth = Math.max(1, Math.min(Math.round(pixelCrop.width), srcW - sx));
+  const sHeight = Math.max(1, Math.min(Math.round(pixelCrop.height), srcH - sy));
+  canvas.width = sWidth;
+  canvas.height = sHeight;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, sx, sy, sWidth, sHeight, 0, 0, sWidth, sHeight);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Failed to create blob"))), "image/jpeg", 0.95);
+  });
+};
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -146,8 +181,8 @@ const Admin = () => {
 
   
 
-  const initialForm = { name: "", price: "", originalPrice: "", saveAmount: "", images: "", stock: "", category: "", discount: "" };
-  const [form, setForm] = useState<{ name: string; price: string; originalPrice: string; saveAmount: string; images: string; stock: string; category: string; discount: string }>({
+  const initialForm = { name: "", price: "", originalPrice: "", saveAmount: "", images: "", stock: "", category: "", discount: "", description: "", details: "", care: "" };
+  const [form, setForm] = useState<{ name: string; price: string; originalPrice: string; saveAmount: string; images: string; stock: string; category: string; discount: string; description: string; details: string; care: string }>({
     name: "",
     price: "",
     originalPrice: "",
@@ -156,12 +191,56 @@ const Admin = () => {
     stock: "",
     category: "",
     discount: "",
+    description: "",
+    details: "",
+    care: "",
   });
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [files, setFiles] = useState<(File | null)[]>([null, null, null, null, null]);
+  const [cropSlot, setCropSlot] = useState<"main" | number | null>(null);
+  const [cropImage, setCropImage] = useState<string | null>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [cropZoom, setCropZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   
   const [selectedPreviewIndex, setSelectedPreviewIndex] = useState(0);
   const [colorItems, setColorItems] = useState<{ file: File | null; imageUrl?: string; url: string }[]>([]);
+
+  const onProductCropComplete = useCallback((_: Area, pixels: Area) => {
+    setCroppedAreaPixels(pixels);
+  }, []);
+
+  const handleProductCropApply = useCallback(async () => {
+    if (!cropImage || !croppedAreaPixels) return;
+    try {
+      const blob = await getProductCroppedImg(cropImage, croppedAreaPixels);
+      const file = new File([blob], `product-${Date.now()}.jpg`, { type: "image/jpeg" });
+      if (cropSlot === "main") {
+        setThumbnailFile(file);
+      } else if (typeof cropSlot === "number") {
+        setFiles((prev) => {
+          const next = [...prev];
+          next[cropSlot] = file;
+          return next;
+        });
+      }
+      if (cropImage.startsWith("blob:")) URL.revokeObjectURL(cropImage);
+      setCropImage(null);
+      setCropSlot(null);
+      setCroppedAreaPixels(null);
+      toast.success("Image cropped. You can upload more or create the product.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to crop image");
+    }
+  }, [cropImage, croppedAreaPixels, cropSlot]);
+
+  const handleProductCropCancel = useCallback(() => {
+    if (cropImage?.startsWith("blob:")) URL.revokeObjectURL(cropImage);
+    setCropImage(null);
+    setCropSlot(null);
+    setCroppedAreaPixels(null);
+  }, [cropImage]);
+
   const { data: categoriesData = [] } = useQuery<string[]>({
     queryKey: ["categories"],
     queryFn: async () => {
@@ -428,6 +507,7 @@ const Admin = () => {
                     const raw = e.target.value.replace(/[^\d]/g, "").slice(0, 8);
                     setForm((f) => ({ ...f, price: raw }));
                   }}
+                  onWheel={(e) => e.currentTarget.blur()}
                   onBlur={(e) => {
                     if (form.price && Number(form.price) < 1000) {
                       toast.error("Price must be at least ₹1000");
@@ -449,6 +529,7 @@ const Admin = () => {
                   const num = raw === "" ? "" : Math.min(Number(raw), 100).toString();
                   setForm((f) => ({ ...f, discount: num }));
                 }}
+                onWheel={(e) => e.currentTarget.blur()}
                 placeholder="Eg: 10"
               />
             </div>
@@ -462,6 +543,7 @@ const Admin = () => {
                   const raw = e.target.value.replace(/\D/g, "").slice(0, 7);
                   setForm((f) => ({ ...f, originalPrice: raw }));
                 }}
+                onWheel={(e) => e.currentTarget.blur()}
                 placeholder="Eg: 100"
               />
             </div>
@@ -477,11 +559,7 @@ const Admin = () => {
                     const raw = e.target.value.replace(/[^\d]/g, "").slice(0, 7);
                     setForm((f) => ({ ...f, saveAmount: raw }));
                   }}
-                  onBlur={(e) => {
-                    if (form.saveAmount && Number(form.saveAmount) < 1000) {
-                      toast.error("Save amount must be at least ₹1000");
-                    }
-                  }}
+                  onWheel={(e) => e.currentTarget.blur()}
                   placeholder="1000"
                   className="pl-8"
                 />
@@ -497,9 +575,10 @@ const Admin = () => {
             )}
           </div>
           <div>
-            <div className="flex items-center gap-2 mb-3">
+            <div className="flex items-center gap-2 mb-3 flex-wrap">
               <Label>Images</Label>
               <span className="text-xs text-muted-foreground">({(thumbnailFile ? 1 : 0) + files.filter(Boolean).length}/6 - 1 main + 5 additional)</span>
+              <span className="text-xs text-muted-foreground">Ideal ratio: <strong>~3.3:4 (portrait)</strong> — crop tool opens when you select an image.</span>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
               {/* Main Image (index 0) */}
@@ -511,7 +590,13 @@ const Admin = () => {
                   className="hidden"
                   onChange={(e) => {
                     const f = e.target.files?.[0] || null;
-                    setThumbnailFile(f);
+                    if (f) {
+                      setCropSlot("main");
+                      setCropImage(URL.createObjectURL(f));
+                      setCrop({ x: 0, y: 0 });
+                      setCropZoom(1);
+                      setCroppedAreaPixels(null);
+                    }
                     e.target.value = "";
                   }}
                 />
@@ -521,7 +606,7 @@ const Admin = () => {
                     const el = document.getElementById("main-image-picker") as HTMLInputElement | null;
                     el?.click();
                   }}
-                  className="relative w-full aspect-square rounded-md overflow-hidden border-2 bg-muted/30 flex flex-col items-center justify-center hover:border-primary transition-colors"
+                  className="relative w-full aspect-[33/42] rounded-md overflow-hidden border-2 bg-background flex flex-col items-center justify-center hover:border-primary transition-colors"
                 >
                   {thumbnailFile ? (
                     <>
@@ -562,11 +647,13 @@ const Admin = () => {
                       className="hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0] || null;
-                        setFiles((prev) => {
-                          const next = [...prev];
-                          next[i] = f;
-                          return next;
-                        });
+                        if (f) {
+                          setCropSlot(i);
+                          setCropImage(URL.createObjectURL(f));
+                          setCrop({ x: 0, y: 0 });
+                          setCropZoom(1);
+                          setCroppedAreaPixels(null);
+                        }
                         e.target.value = "";
                       }}
                     />
@@ -576,7 +663,7 @@ const Admin = () => {
                         const el = document.getElementById(`additional-image-picker-${i}`) as HTMLInputElement | null;
                         el?.click();
                       }}
-                      className="relative w-full aspect-square rounded-md overflow-hidden border-2 bg-muted/30 flex flex-col items-center justify-center hover:border-primary transition-colors"
+                      className="relative w-full aspect-[33/42] rounded-md overflow-hidden border-2 bg-background flex flex-col items-center justify-center hover:border-primary transition-colors"
                     >
                       {imageFile ? (
                         <>
@@ -626,6 +713,7 @@ const Admin = () => {
                 const raw = e.target.value.replace(/\D/g, "").slice(0, 5);
                 setForm((f) => ({ ...f, stock: raw }));
               }}
+              onWheel={(e) => e.currentTarget.blur()}
               placeholder="Eg: 50"
             />
           </div>
@@ -662,6 +750,38 @@ const Admin = () => {
               )}
             </div>
           </div>
+          
+          {/* Description, Details, and Care Instructions */}
+          <div className="space-y-4">
+            <div>
+              <Label>Description</Label>
+              <Textarea
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="Enter product description..."
+                className="min-h-[100px]"
+              />
+            </div>
+            <div>
+              <Label>Details</Label>
+              <Textarea
+                value={form.details}
+                onChange={(e) => setForm({ ...form, details: e.target.value })}
+                placeholder="Enter product details (e.g., Size & Fit, Measurements, Occasion, etc.)..."
+                className="min-h-[100px]"
+              />
+            </div>
+            <div>
+              <Label>Care Instructions</Label>
+              <Textarea
+                value={form.care}
+                onChange={(e) => setForm({ ...form, care: e.target.value })}
+                placeholder="Enter care instructions..."
+                className="min-h-[100px]"
+              />
+            </div>
+          </div>
+          
           <Button
             onClick={async () => {
               if (!form.name?.trim()) {
@@ -745,13 +865,16 @@ const Admin = () => {
                 saveAmount: form.saveAmount ? Number(form.saveAmount) : undefined,
                 discount: form.discount ? Number(form.discount) : undefined,
                 colorLinks: finalColorLinks,
+                description: form.description.trim() || undefined,
+                details: form.details.trim() || undefined,
+                care: form.care.trim() || undefined,
               });
-              setForm(initialForm);
+              setForm({ ...initialForm, description: "", details: "", care: "" });
               setSelectedSub("");
               setThumbnailFile(null);
               setFiles([null, null, null, null, null]);
               setSelectedPreviewIndex(0);
-      setColorItems([]);
+              setColorItems([]);
       const mainEl = document.getElementById("main-image-picker") as HTMLInputElement | null;
       if (mainEl) mainEl.value = "";
       [0,1,2,3,4].forEach((i) => {
@@ -776,7 +899,7 @@ const Admin = () => {
                 const current = sources[selectedPreviewIndex] ?? sources[0] ?? "/placeholder.svg";
                 return (
                   <>
-                    <div className="relative overflow-hidden rounded-lg bg-card aspect-[3/4] w-full max-w-[360px] mb-2">
+                    <div className="relative overflow-hidden rounded-lg bg-background aspect-[33/42] w-full max-w-[360px] mb-2 border border-border">
                       <img src={current} alt={form.name} className="h-full w-full object-cover" />
                       {form.discount && (
                         <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground">
@@ -790,7 +913,7 @@ const Admin = () => {
                           <button
                             key={index}
                             onClick={() => setSelectedPreviewIndex(index)}
-                            className={`flex-shrink-0 w-12 h-12 rounded-md overflow-hidden border-2 ${
+                            className={`flex-shrink-0 aspect-[33/42] h-12 rounded-md overflow-hidden border-2 ${
                               selectedPreviewIndex === index ? "border-primary" : "border-transparent"
                             }`}
                           >
@@ -809,13 +932,13 @@ const Admin = () => {
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="relative overflow-hidden rounded-lg bg-muted/40 aspect-[3/4] w-full max-w-[360px] border border-border/50 flex items-center justify-center">
+              <div className="relative overflow-hidden rounded-lg bg-background aspect-[33/42] w-full max-w-[360px] border border-border flex items-center justify-center">
                 <div className="flex flex-col items-center justify-center text-muted-foreground">
-                  <div className="h-14 w-14 rounded-full bg-background/70 border border-border/60 flex items-center justify-center">
+                  <div className="h-14 w-14 rounded-full border border-border flex items-center justify-center">
                     <ImagePlus className="h-6 w-6" />
                   </div>
                   <div className="mt-3 text-sm">Preview will appear here</div>
-                  <div className="text-xs mt-1">Add details to see live preview</div>
+                  <div className="text-xs mt-1">Use ~3.3:4 (portrait) images — crop when you upload</div>
                 </div>
               </div>
             </div>
@@ -1024,6 +1147,33 @@ const Admin = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={cropImage !== null} onOpenChange={(open) => !open && handleProductCropCancel()}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Crop image (portrait, ~3.3:4)</DialogTitle>
+            <DialogDescription>Adjust the crop to fit the full product in frame — no excessive zoom. Grid lines are hidden.</DialogDescription>
+          </DialogHeader>
+          <div className="relative h-[320px] w-full rounded-md overflow-hidden bg-muted/30">
+            {cropImage && (
+              <Cropper
+                image={cropImage}
+                crop={crop}
+                zoom={cropZoom}
+                aspect={PRODUCT_IMAGE_ASPECT}
+                onCropChange={setCrop}
+                onZoomChange={setCropZoom}
+                onCropComplete={onProductCropComplete}
+                showGrid={false}
+              />
+            )}
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={handleProductCropCancel}>Cancel</Button>
+            <Button onClick={handleProductCropApply}>Apply crop</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

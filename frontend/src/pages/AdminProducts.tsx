@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -17,10 +18,45 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { Product } from "@/types/product";
 import { authFetch, getRole, getToken, apiBase } from "@/lib/auth";
 import { Plus, Trash2, ImagePlus, Pencil } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
+import Cropper from "react-easy-crop";
+import type { Area } from "react-easy-crop";
+
+/** ~10% wider than 3:4, ~5% taller. */
+const PRODUCT_IMAGE_ASPECT = (3 * 1.1) / 4 / 1.05; // ~0.786 (33/42)
+
+const createProductImage = (url: string): Promise<HTMLImageElement> =>
+  new Promise((resolve, reject) => {
+    const image = new Image();
+    image.addEventListener("load", () => resolve(image));
+    image.addEventListener("error", (e) => reject(e));
+    image.src = url;
+  });
+
+const getProductCroppedImg = async (imageSrc: string, pixelCrop: Area): Promise<Blob> => {
+  const image = await createProductImage(imageSrc);
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("No 2d context");
+  const srcW = image.naturalWidth;
+  const srcH = image.naturalHeight;
+  const sx = Math.max(0, Math.min(Math.round(pixelCrop.x), srcW - 1));
+  const sy = Math.max(0, Math.min(Math.round(pixelCrop.y), srcH - 1));
+  const sWidth = Math.max(1, Math.min(Math.round(pixelCrop.width), srcW - sx));
+  const sHeight = Math.max(1, Math.min(Math.round(pixelCrop.height), srcH - sy));
+  canvas.width = sWidth;
+  canvas.height = sHeight;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, sx, sy, sWidth, sHeight, 0, 0, sWidth, sHeight);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Failed to create blob"))), "image/jpeg", 0.95);
+  });
+};
 
 const AdminProducts = () => {
   const navigate = useNavigate();
@@ -47,8 +83,56 @@ const AdminProducts = () => {
   const [editIsSale, setEditIsSale] = useState<boolean>(false);
   const [editIsBestseller, setEditIsBestseller] = useState<boolean>(false);
   const [productToDelete, setProductToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [editDescription, setEditDescription] = useState<string>("");
+  const [editDetails, setEditDetails] = useState<string>("");
+  const [editCare, setEditCare] = useState<string>("");
   const [editingProductName, setEditingProductName] = useState<string | null>(null);
   const [editingProductNameValue, setEditingProductNameValue] = useState<string>("");
+  const [editCropImage, setEditCropImage] = useState<string | null>(null);
+  const [editCropProductId, setEditCropProductId] = useState<string | null>(null);
+  const [editCropIndex, setEditCropIndex] = useState<number>(0);
+  const [editCrop, setEditCrop] = useState({ x: 0, y: 0 });
+  const [editCropZoom, setEditCropZoom] = useState(1);
+  const [editCroppedAreaPixels, setEditCroppedAreaPixels] = useState<Area | null>(null);
+
+  const onEditCropComplete = useCallback((_: Area, pixels: Area) => {
+    setEditCroppedAreaPixels(pixels);
+  }, []);
+
+  const handleEditCropApply = useCallback(async () => {
+    if (!editCropImage || !editCroppedAreaPixels || editCropProductId == null) return;
+    try {
+      const blob = await getProductCroppedImg(editCropImage, editCroppedAreaPixels);
+      const fd = new FormData();
+      fd.append("files", blob, `product-${Date.now()}.jpg`);
+      const res = await authFetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      const url = (data.urls || [])[0];
+      if (url && editingId === editCropProductId) {
+        setEditImages((imgs) => {
+          const next = [...imgs];
+          while (next.length <= editCropIndex) next.push("");
+          next[editCropIndex] = url;
+          return next;
+        });
+        toast.success("Image cropped and uploaded.");
+      }
+      if (editCropImage.startsWith("blob:")) URL.revokeObjectURL(editCropImage);
+      setEditCropImage(null);
+      setEditCropProductId(null);
+      setEditCroppedAreaPixels(null);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to crop or upload image");
+    }
+  }, [editCropImage, editCroppedAreaPixels, editCropProductId, editCropIndex, editingId]);
+
+  const handleEditCropCancel = useCallback(() => {
+    if (editCropImage?.startsWith("blob:")) URL.revokeObjectURL(editCropImage);
+    setEditCropImage(null);
+    setEditCropProductId(null);
+    setEditCroppedAreaPixels(null);
+  }, [editCropImage]);
+
   const { data: products = [] } = useQuery<Product[]>({
     queryKey: ["admin-products"],
     queryFn: async () => {
@@ -291,6 +375,34 @@ const AdminProducts = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={editCropImage !== null} onOpenChange={(open) => !open && handleEditCropCancel()}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Crop image (portrait, ~3.3:4)</DialogTitle>
+            <DialogDescription>Adjust the crop to fit the full product in frame — no excessive zoom. Grid lines are hidden.</DialogDescription>
+          </DialogHeader>
+          <div className="relative h-[320px] w-full rounded-md overflow-hidden bg-muted/30">
+            {editCropImage && (
+              <Cropper
+                image={editCropImage}
+                crop={editCrop}
+                zoom={editCropZoom}
+                aspect={PRODUCT_IMAGE_ASPECT}
+                onCropChange={setEditCrop}
+                onZoomChange={setEditCropZoom}
+                onCropComplete={onEditCropComplete}
+                showGrid={false}
+              />
+            )}
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={handleEditCropCancel}>Cancel</Button>
+            <Button onClick={handleEditCropApply}>Apply crop</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <div className="container px-4 py-8">
       <div className="flex items-center justify-between mb-6 gap-4">
         <h1 className="font-serif text-3xl md:text-4xl font-bold">Manage Products</h1>
@@ -531,6 +643,9 @@ const AdminProducts = () => {
                       setEditSaveAmount(p.saveAmount ? String(p.saveAmount) : "");
                       setEditIsSale(p.isSale || false);
                       setEditIsBestseller(p.isBestseller || false);
+                      setEditDescription((p as any).description || "");
+                      setEditDetails((p as any).details || "");
+                      setEditCare((p as any).care || "");
                     }
                   }}
                   title={editingId === p.id ? "Close" : "Edit product"}
@@ -552,23 +667,53 @@ const AdminProducts = () => {
                   <div className="flex flex-wrap items-start gap-3">
                     <div className="flex-1 min-w-[120px]">
                       <Label className="text-xs block mb-1">Price</Label>
-                      <Input type="number" className="input-no-spinner h-8 text-sm" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} />
+                      <Input 
+                        type="number" 
+                        className="input-no-spinner h-8 text-sm" 
+                        value={edit.price} 
+                        onChange={(e) => setEdit({ ...edit, price: e.target.value })}
+                        onWheel={(e) => e.currentTarget.blur()}
+                      />
                     </div>
                     <div className="flex-1 min-w-[100px]">
                       <Label className="text-xs block mb-1">Stock</Label>
-                      <Input type="number" className="input-no-spinner h-8 text-sm" value={edit.stock} onChange={(e) => setEdit({ ...edit, stock: e.target.value })} />
+                      <Input 
+                        type="number" 
+                        className="input-no-spinner h-8 text-sm" 
+                        value={edit.stock} 
+                        onChange={(e) => setEdit({ ...edit, stock: e.target.value })}
+                        onWheel={(e) => e.currentTarget.blur()}
+                      />
                     </div>
                     <div className="flex-1 min-w-[110px]">
                       <Label className="text-xs block mb-1">Discount (%)</Label>
-                      <Input type="number" className="input-no-spinner h-8 text-sm" value={edit.discount} onChange={(e) => setEdit({ ...edit, discount: e.target.value })} />
+                      <Input 
+                        type="number" 
+                        className="input-no-spinner h-8 text-sm" 
+                        value={edit.discount} 
+                        onChange={(e) => setEdit({ ...edit, discount: e.target.value })}
+                        onWheel={(e) => e.currentTarget.blur()}
+                      />
                     </div>
                     <div className="flex-1 min-w-[120px]">
                       <Label className="text-xs block mb-1">Cutoff</Label>
-                      <Input type="number" className="input-no-spinner h-8 text-sm" value={editOriginalPrice} onChange={(e) => setEditOriginalPrice(e.target.value)} />
+                      <Input 
+                        type="number" 
+                        className="input-no-spinner h-8 text-sm" 
+                        value={editOriginalPrice} 
+                        onChange={(e) => setEditOriginalPrice(e.target.value)}
+                        onWheel={(e) => e.currentTarget.blur()}
+                      />
                     </div>
                     <div className="flex-1 min-w-[120px]">
                       <Label className="text-xs block mb-1">Save Amount</Label>
-                      <Input type="number" className="input-no-spinner h-8 text-sm" value={editSaveAmount} onChange={(e) => setEditSaveAmount(e.target.value)} />
+                      <Input 
+                        type="number" 
+                        className="input-no-spinner h-8 text-sm" 
+                        value={editSaveAmount} 
+                        onChange={(e) => setEditSaveAmount(e.target.value)}
+                        onWheel={(e) => e.currentTarget.blur()}
+                      />
                     </div>
                     <div className="flex-1 min-w-[140px]">
                       <Label className="text-xs block mb-1">Name</Label>
@@ -628,12 +773,45 @@ const AdminProducts = () => {
                       </div>
                     )}
                   </div>
+                  
+                  {/* Description, Details, and Care Instructions */}
+                  <div className="space-y-4">
+                    <div>
+                      <Label>Description</Label>
+                      <Textarea
+                        value={editDescription}
+                        onChange={(e) => setEditDescription(e.target.value)}
+                        placeholder="Enter product description..."
+                        className="min-h-[100px]"
+                      />
+                    </div>
+                    <div>
+                      <Label>Details</Label>
+                      <Textarea
+                        value={editDetails}
+                        onChange={(e) => setEditDetails(e.target.value)}
+                        placeholder="Enter product details (e.g., Size & Fit, Measurements, etc.)..."
+                        className="min-h-[100px]"
+                      />
+                    </div>
+                    <div>
+                      <Label>Care Instructions</Label>
+                      <Textarea
+                        value={editCare}
+                        onChange={(e) => setEditCare(e.target.value)}
+                        placeholder="Enter care instructions..."
+                        className="min-h-[100px]"
+                      />
+                    </div>
+                  </div>
+                  
                   <div>
-                    <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                       <div className="flex items-center gap-2">
                         <Label>Images</Label>
                         <span className="text-xs text-muted-foreground">({editImages.filter(Boolean).length}/6 - 1 main + 5 additional)</span>
                       </div>
+                      <span className="text-xs text-muted-foreground">Ideal ratio: <strong>~3.3:4 (portrait)</strong> — crop tool opens when you select an image.</span>
                     </div>
                     <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
                       {[0, 1, 2, 3, 4, 5].map((idx) => {
@@ -646,22 +824,15 @@ const AdminProducts = () => {
                               type="file"
                               accept="image/*"
                               className="hidden"
-                              onChange={async (e) => {
+                              onChange={(e) => {
                                 const file = e.target.files?.[0];
                                 if (!file) return;
-                                const fd = new FormData();
-                                fd.append("files", file);
-                                const res = await authFetch("/api/upload", { method: "POST", body: fd });
-                                const data = await res.json();
-                                const url = (data.urls || [])[0];
-                                if (url) {
-                                  setEditImages((imgs) => {
-                                    const next = [...imgs];
-                                    while (next.length <= idx) next.push("");
-                                    next[idx] = url;
-                                    return next;
-                                  });
-                                }
+                                setEditCropProductId(p.id);
+                                setEditCropIndex(idx);
+                                setEditCropImage(URL.createObjectURL(file));
+                                setEditCrop({ x: 0, y: 0 });
+                                setEditCropZoom(1);
+                                setEditCroppedAreaPixels(null);
                                 const el = document.getElementById(`image-${p.id}-${idx}`) as HTMLInputElement | null;
                                 if (el) el.value = "";
                               }}
@@ -672,7 +843,7 @@ const AdminProducts = () => {
                                 const el = document.getElementById(`image-${p.id}-${idx}`) as HTMLInputElement | null;
                                 el?.click();
                               }}
-                              className="relative w-full aspect-square rounded-md overflow-hidden border-2 bg-muted/30 flex flex-col items-center justify-center hover:border-primary transition-colors"
+                              className="relative w-full aspect-[33/42] rounded-md overflow-hidden border-2 bg-background flex flex-col items-center justify-center hover:border-primary transition-colors"
                             >
                               {imageUrl ? (
                                 <>
@@ -731,6 +902,9 @@ const AdminProducts = () => {
                             saveAmount: editSaveAmount ? Number(editSaveAmount) : undefined,
                             isSale: editIsSale,
                             isBestseller: editIsBestseller,
+                            description: editDescription.trim() || undefined,
+                            details: editDetails.trim() || undefined,
+                            care: editCare.trim() || undefined,
                           },
                         }, {
                           onSuccess: () => {

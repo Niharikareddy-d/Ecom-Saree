@@ -14,7 +14,16 @@
     }
   ],
   "user1@gmail.com": [],
-  "user3@gmail.com": [],
+  "user3@gmail.com": [
+    {
+      "productId": "715c9bf2-acf3-418e-a648-eff6ead2c5af",
+      "quantity": 1
+    },
+    {
+      "productId": "3",
+      "quantity": 1
+    }
+  ],
   "admin@example.com": [
     {
       "productId": "2",
@@ -87,10 +96,6 @@
   "jayanthyeswanth9@gmail.com": [
     {
       "productId": "2",
-      "quantity": 1
-    },
-    {
-      "productId": "3",
       "quantity": 1
     }
   ]

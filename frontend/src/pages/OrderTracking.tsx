@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ImagePlus, Star, CheckCircle2, Circle, ChevronDown, ChevronUp } from "lucide-react";
@@ -145,9 +145,21 @@ const OrderTracking = () => {
                 onClick={() => setExpandedItems((prev) => ({ ...prev, [it.productId]: !(prev[it.productId] ?? false) }))}
               >
                 <div className="flex items-center gap-2 sm:gap-3 mb-3 min-w-0">
-                <img src={it.image || "/placeholder.svg"} className="w-16 h-16 rounded object-cover flex-shrink-0" />
+                <Link 
+                  to={`/product/${encodeURIComponent(it.productId)}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="hover:opacity-80 transition-opacity"
+                >
+                  <img src={it.image || "/placeholder.svg"} className="w-16 h-16 rounded object-cover flex-shrink-0" alt={it.name} />
+                </Link>
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium truncate">{it.name}</div>
+                  <Link 
+                    to={`/product/${encodeURIComponent(it.productId)}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="font-medium truncate hover:text-primary transition-colors block"
+                  >
+                    {it.name}
+                  </Link>
                   <div className="text-xs text-muted-foreground space-y-0.5">
                     <div>Product ID: <span className="font-mono text-foreground">{it.productId}</span></div>
                     <div>Qty: {it.quantity}</div>

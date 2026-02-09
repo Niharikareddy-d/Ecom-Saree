@@ -12,8 +12,9 @@ export interface Product {
     length: string;
     width: string;
   };
-  care: string;
+  care?: string;
   details?: string;
+  description?: string;
   saveAmount?: number;
   colorLinks?: { image: string; url: string }[];
   descriptionSections?: {

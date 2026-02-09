@@ -41,6 +41,8 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
       process.env.FRONTEND_URL || "http://localhost:8080",
       "http://localhost:8080",
       "http://localhost:5173",
+      "http://192.168.1.20:8080", // Allow network IP for mobile testing
+      /^http:\/\/192\.168\.\d+\.\d+:8080$/, // Allow any 192.168.x.x:8080 for local network
       "https://ecom.speshwayhrms.com",
       "https://ecomb.speshwayhrms.com",
       "https://www.ecomb.speshwayhrms.com",
@@ -51,7 +53,29 @@ app.use(cors({
     // Allow requests with no origin (mobile apps, Postman, etc.)
     if (!origin) return callback(null, true);
     
-    if (allowedOrigins.includes(origin) || process.env.NODE_ENV !== "production") {
+    // In development, allow all local network IPs
+    if (process.env.NODE_ENV !== "production") {
+      // Allow localhost and local network IPs (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
+      if (origin.includes("localhost") || 
+          origin.includes("127.0.0.1") ||
+          /^http:\/\/192\.168\.\d+\.\d+:\d+$/.test(origin) ||
+          /^http:\/\/10\.\d+\.\d+\.\d+:\d+$/.test(origin) ||
+          /^http:\/\/172\.(1[6-9]|2[0-9]|3[0-1])\.\d+\.\d+:\d+$/.test(origin)) {
+        return callback(null, true);
+      }
+    }
+    
+    // Check against allowed origins list (including regex patterns)
+    const isAllowed = allowedOrigins.some(allowed => {
+      if (typeof allowed === "string") {
+        return allowed === origin;
+      } else if (allowed instanceof RegExp) {
+        return allowed.test(origin);
+      }
+      return false;
+    });
+    
+    if (isAllowed) {
       callback(null, true);
     } else {
       callback(new Error("Not allowed by CORS"));
@@ -238,76 +262,259 @@ loadData();
 
 async function initDb() {
   const uri = process.env.MONGO_URI;
-  if (!uri) return;
+  if (!uri) {
+    console.log("⚠️  MongoDB URI not found. Using file-based storage (JSON files).");
+    return;
+  }
   try {
-    dbClient = new MongoClient(uri);
-    await dbClient.connect();
+    console.log("🔄 Connecting to MongoDB...");
     const dbName = process.env.DB_NAME || "ecom";
+    
+    // Extract cluster info for logging
+    const clusterMatch = uri.match(/@([^\/\?]+)/);
+    const clusterHost = clusterMatch ? clusterMatch[1] : 'unknown';
+    console.log(`📝 Cluster: ${clusterHost}`);
+    console.log(`📝 Database: "${dbName}"`);
+    
+    // MongoDB connection options with extended timeouts and retry logic
+    const clientOptions = {
+      serverSelectionTimeoutMS: 30000, // 30 seconds timeout
+      connectTimeoutMS: 30000,
+      socketTimeoutMS: 30000,
+      retryWrites: true,
+      retryReads: true,
+      // Add retry logic
+      maxPoolSize: 10,
+      minPoolSize: 1,
+    };
+    
+    console.log("⏳ Attempting connection (this may take up to 30 seconds)...");
+    
+    // Try connection with retry
+    let retries = 3;
+    let lastError = null;
+    
+    while (retries > 0) {
+      try {
+        dbClient = new MongoClient(uri, clientOptions);
+        await dbClient.connect();
+        
+        // Test the connection with a ping
+        await dbClient.db("admin").command({ ping: 1 });
+        console.log("✅ MongoDB connection successful!");
+        break;
+      } catch (err) {
+        lastError = err;
+        retries--;
+        if (retries > 0) {
+          console.log(`⚠️  Connection attempt failed. Retrying... (${retries} attempts left)`);
+          await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2 seconds before retry
+        }
+      }
+    }
+    
+    if (!dbClient || !dbClient.topology || !dbClient.topology.isConnected()) {
+      throw lastError || new Error("Failed to establish connection after retries");
+    }
+    
     db = dbClient.db(dbName);
+    console.log(`✅ Using database: "${dbName}"`);
+    
     const coll = db.collection("products");
     const count = await coll.countDocuments();
     if (count === 0 && products.length > 0) {
+      console.log(`📦 Migrating ${products.length} products from JSON to MongoDB...`);
       await coll.insertMany(products);
+      console.log("✅ Products migrated successfully!");
+    } else if (count > 0) {
+      console.log(`ℹ️  Products collection already has ${count} documents. Skipping migration.`);
     }
 
     const users = db.collection("users");
     try { await users.createIndex({ email: 1 }, { unique: true }); } catch {}
+    
     // migrate file-based data to Mongo when collections are empty
     try {
       const catColl = db.collection("categories");
-      if (await catColl.countDocuments() === 0 && Array.isArray(categories) && categories.length) {
+      const catCount = await catColl.countDocuments();
+      if (catCount === 0 && Array.isArray(categories) && categories.length) {
+        console.log(`📦 Migrating ${categories.length} categories from JSON to MongoDB...`);
         await catColl.insertMany(categories.map((name) => ({ name })));
+        console.log("✅ Categories migrated successfully!");
       }
+      
       const subColl = db.collection("subcategories");
-      if (await subColl.countDocuments() === 0 && subcategories && typeof subcategories === "object") {
+      const subCount = await subColl.countDocuments();
+      if (subCount === 0 && subcategories && typeof subcategories === "object") {
         const rows = Object.entries(subcategories).flatMap(([category, arr]) => (arr || []).map((name) => ({ category, name })));
-        if (rows.length) await subColl.insertMany(rows);
+        if (rows.length) {
+          console.log(`📦 Migrating ${rows.length} subcategories from JSON to MongoDB...`);
+          await subColl.insertMany(rows);
+          console.log("✅ Subcategories migrated successfully!");
+        }
       }
+      
       const banColl = db.collection("banners");
-      if (await banColl.countDocuments() === 0 && Array.isArray(banners) && banners.length) {
+      const banCount = await banColl.countDocuments();
+      if (banCount === 0 && Array.isArray(banners) && banners.length) {
+        console.log(`📦 Migrating ${banners.length} banners from JSON to MongoDB...`);
         await banColl.insertMany(banners.map((url) => ({ url })));
+        console.log("✅ Banners migrated successfully!");
       }
+      
       const bestColl = db.collection("bestsellers");
-      if (await bestColl.countDocuments() === 0 && Array.isArray(bestsellerIds) && bestsellerIds.length) {
+      const bestCount = await bestColl.countDocuments();
+      if (bestCount === 0 && Array.isArray(bestsellerIds) && bestsellerIds.length) {
+        console.log(`📦 Migrating ${bestsellerIds.length} bestsellers from JSON to MongoDB...`);
         await bestColl.insertMany(bestsellerIds.map((id) => ({ id })));
+        console.log("✅ Bestsellers migrated successfully!");
       }
+      
       const featuredColl = db.collection("featured");
-      if (await featuredColl.countDocuments() === 0 && Array.isArray(featuredIds) && featuredIds.length) {
+      const featCount = await featuredColl.countDocuments();
+      if (featCount === 0 && Array.isArray(featuredIds) && featuredIds.length) {
+        console.log(`📦 Migrating ${featuredIds.length} featured products from JSON to MongoDB...`);
         await featuredColl.insertMany(featuredIds.map((id) => ({ id })));
+        console.log("✅ Featured products migrated successfully!");
       }
+      
       const pagesColl = db.collection("pages");
-      if (await pagesColl.countDocuments() === 0 && Array.isArray(pages) && pages.length) {
+      const pagesCount = await pagesColl.countDocuments();
+      if (pagesCount === 0 && Array.isArray(pages) && pages.length) {
+        console.log(`📦 Migrating ${pages.length} pages from JSON to MongoDB...`);
         await pagesColl.insertMany(pages);
+        console.log("✅ Pages migrated successfully!");
       }
+      
       const settingsColl = db.collection("settings");
-      if (await settingsColl.countDocuments() === 0 && settings && typeof settings === "object" && Object.keys(settings).length) {
+      const settingsCount = await settingsColl.countDocuments();
+      if (settingsCount === 0 && settings && typeof settings === "object" && Object.keys(settings).length) {
+        console.log("📦 Migrating settings from JSON to MongoDB...");
         await settingsColl.insertOne(settings);
+        console.log("✅ Settings migrated successfully!");
       }
+      
       const blogsColl = db.collection("blogs");
-      if (await blogsColl.countDocuments() === 0 && Array.isArray(blogs) && blogs.length) {
+      const blogsCount = await blogsColl.countDocuments();
+      if (blogsCount === 0 && Array.isArray(blogs) && blogs.length) {
+        console.log(`📦 Migrating ${blogs.length} blogs from JSON to MongoDB...`);
         await blogsColl.insertMany(blogs);
+        console.log("✅ Blogs migrated successfully!");
       }
+      
       const blogCategoriesColl = db.collection("blog_categories");
-      if (await blogCategoriesColl.countDocuments() === 0 && Array.isArray(blogCategories) && blogCategories.length) {
+      const blogCatCount = await blogCategoriesColl.countDocuments();
+      if (blogCatCount === 0 && Array.isArray(blogCategories) && blogCategories.length) {
+        console.log(`📦 Migrating ${blogCategories.length} blog categories from JSON to MongoDB...`);
         await blogCategoriesColl.insertMany(blogCategories.map(name => ({ name })));
+        console.log("✅ Blog categories migrated successfully!");
       }
+      
       const ordColl = db.collection("orders");
-      if (await ordColl.countDocuments() === 0 && orders && typeof orders === "object") {
+      const ordCount = await ordColl.countDocuments();
+      if (ordCount === 0 && orders && typeof orders === "object") {
         const rows = Object.entries(orders).flatMap(([user, list]) => (Array.isArray(list) ? list.map((o) => ({ ...o, user })) : []));
-        if (rows.length) await ordColl.insertMany(rows);
+        if (rows.length) {
+          console.log(`📦 Migrating ${rows.length} orders from JSON to MongoDB...`);
+          await ordColl.insertMany(rows);
+          console.log("✅ Orders migrated successfully!");
+        }
       }
+      
       const cartColl = db.collection("cart");
-      if (await cartColl.countDocuments() === 0 && carts && typeof carts === "object") {
+      const cartCount = await cartColl.countDocuments();
+      if (cartCount === 0 && carts && typeof carts === "object") {
         const rows = Object.entries(carts).flatMap(([user, list]) => (Array.isArray(list) ? list.map((c) => ({ user, productId: c.productId, quantity: Number(c.quantity || 1) })) : []));
-        if (rows.length) await cartColl.insertMany(rows);
+        if (rows.length) {
+          console.log(`📦 Migrating ${rows.length} cart items from JSON to MongoDB...`);
+          await cartColl.insertMany(rows);
+          console.log("✅ Cart items migrated successfully!");
+        }
       }
+      
       const wishColl = db.collection("wishlist");
-      if (await wishColl.countDocuments() === 0 && wishlists && typeof wishlists === "object") {
+      const wishCount = await wishColl.countDocuments();
+      if (wishCount === 0 && wishlists && typeof wishlists === "object") {
         const rows = Object.entries(wishlists).flatMap(([user, list]) => (Array.isArray(list) ? list.map((w) => ({ user, productId: w.productId })) : []));
-        if (rows.length) await wishColl.insertMany(rows);
+        if (rows.length) {
+          console.log(`📦 Migrating ${rows.length} wishlist items from JSON to MongoDB...`);
+          await wishColl.insertMany(rows);
+          console.log("✅ Wishlist items migrated successfully!");
+        }
       }
-    } catch {}
+      
+      const categoryTilesColl = db.collection("category_tiles");
+      const catTilesCount = await categoryTilesColl.countDocuments();
+      if (catTilesCount === 0 && categoryTiles && typeof categoryTiles === "object") {
+        const rows = Object.entries(categoryTiles).map(([position, tile]) => ({
+          position: Number(position),
+          category: tile.category,
+          image: tile.image
+        })).filter(tile => tile.category && tile.image);
+        if (rows.length) {
+          console.log(`📦 Migrating ${rows.length} category tiles from JSON to MongoDB...`);
+          await categoryTilesColl.insertMany(rows);
+          console.log("✅ Category tiles migrated successfully!");
+        }
+      }
+      
+      const carouselColl = db.collection("carousel");
+      const carouselCount = await carouselColl.countDocuments();
+      if (carouselCount === 0 && Array.isArray(carousel) && carousel.length) {
+        console.log(`📦 Migrating ${carousel.length} carousel images from JSON to MongoDB...`);
+        await carouselColl.insertMany(carousel.map((url, index) => ({ url, position: index })));
+        console.log("✅ Carousel images migrated successfully!");
+      }
+      
+      const usersColl = db.collection("users");
+      const usersCount = await usersColl.countDocuments();
+      if (usersCount === 0 && Array.isArray(fileUsers) && fileUsers.length) {
+        console.log(`📦 Migrating ${fileUsers.length} users from JSON to MongoDB...`);
+        await usersColl.insertMany(fileUsers);
+        console.log("✅ Users migrated successfully!");
+      }
+      
+      console.log("🎉 MongoDB migration completed! All data is now in MongoDB.");
+    } catch (migrationError) {
+      console.error("❌ Error during migration:", migrationError);
+    }
   } catch (e) {
+    console.error("\n❌ Failed to connect to MongoDB");
+    console.error("📋 Error type:", e.name);
+    console.error("📋 Error message:", e.message);
+    
+    if (e.message.includes("ECONNREFUSED") || e.message.includes("querySrv")) {
+      console.log("\n💡 DNS/Network Connection Issue Detected");
+      console.log("   The error 'querySrv ECONNREFUSED' means DNS lookup failed.");
+      console.log("\n   Possible causes:");
+      console.log("   1. ⏸️  Cluster is PAUSED - Check MongoDB Atlas → Clusters → 'saree' cluster status");
+      console.log("   2. 🌐 DNS propagation delay - Wait 5-10 minutes after creating cluster");
+      console.log("   3. 🔒 Network/firewall blocking SRV record lookup");
+      console.log("   4. 📛 Cluster hostname might be incorrect");
+      console.log("\n   🔧 Immediate checks:");
+      console.log("   1. Go to MongoDB Atlas → Clusters");
+      console.log("   2. Find 'saree' cluster - does it show 'Paused' or 'Running'?");
+      console.log("   3. If paused, click 'Resume' and wait 2-3 minutes");
+      console.log("   4. Verify cluster hostname matches: saree.zh9rwas.mongodb.net");
+      console.log("   5. Try pinging the cluster: ping saree.zh9rwas.mongodb.net");
+      console.log("\n   💡 If cluster is running but still failing:");
+      console.log("   - Wait 5-10 minutes for DNS propagation");
+      console.log("   - Try using a different network/VPN");
+      console.log("   - Check if your ISP blocks MongoDB Atlas");
+    } else if (e.message.includes("authentication") || e.message.includes("auth")) {
+      console.log("\n💡 Authentication Issue Detected");
+      console.log("   Check:");
+      console.log("   1. Username and password are correct");
+      console.log("   2. Database user exists in MongoDB Atlas");
+      console.log("   3. User has proper permissions");
+    } else {
+      console.log("\n💡 General Connection Error");
+      console.log("   Check the error message above for specific details");
+    }
+    
+    console.log("\n⚠️  Falling back to file-based storage (JSON files).");
+    console.log("   Your app will continue to work, but data will be stored in backend/data/*.json files");
+    console.log("   Once MongoDB connection is fixed, restart the server to migrate data.");
     db = null;
   }
 }
@@ -487,6 +694,8 @@ initDb().finally(() => {
       getLastCheckout,
       setLastCheckout,
       getProducts: () => products,
+      setProducts: (arr) => { products = arr; },
+      saveProducts: saveProductsToFile,
       getCarts: () => carts,
       setCarts: (obj) => { carts = obj; },
       saveCarts: saveCartsToFile,
@@ -565,8 +774,8 @@ initDb().finally(() => {
       getCarousel: () => carousel,
       getCategoryTiles: () => categoryTiles,
     });
-    app.listen(port, () => {
-      console.log(`[backend] listening on http://localhost:${port}`);
+    app.listen(port, "0.0.0.0", () => {
+      console.log(`[backend] listening on http://0.0.0.0:${port}`);
     });
   } catch (e) {
     console.error("listen-error", e);

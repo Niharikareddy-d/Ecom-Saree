@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { authFetch, getToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
@@ -61,7 +62,9 @@ const Orders = () => {
               <div className="mt-3 space-y-2">
                 {items.map((it) => (
                   <div key={it.productId} className="flex flex-wrap items-center justify-between gap-2 rounded border bg-muted/30 px-3 py-2 text-sm">
-                    <span className="font-medium">{it.name}</span>
+                    <Link to={`/product/${encodeURIComponent(it.productId)}`} className="font-medium hover:text-primary transition-colors">
+                      {it.name}
+                    </Link>
                     <span className="text-muted-foreground">Qty: {it.quantity}</span>
                     {it.trackingId ? (
                       <span className="flex items-center gap-1">

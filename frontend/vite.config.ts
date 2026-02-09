@@ -29,16 +29,19 @@ export default defineConfig(async ({ mode }) => {
   return {
     base,
     server: {
-      host: "::",
+      host: "0.0.0.0", // Listen on all network interfaces (IPv4)
       port: 8080,
-      allowedHosts: ["localhost", "127.0.0.1", "7114a8347d47.ngrok-free.app"],
-      hmr: false,
+      strictPort: false,
+      hmr: {
+        host: "localhost", // HMR only on localhost to avoid issues
+      },
       proxy: {
         "/api": {
-          target: "http://localhost:3001",
-          changeOrigin: true,
+          target: "http://127.0.0.1:3001",
+          changeOrigin: false,
           secure: false,
           timeout: 10000,
+          ws: true,
           configure: (proxy: any, _options: any) => {
             proxy.on("error", (err: any, _req: any, _res: any) => {
               // Suppress connection refused errors when backend is not running
@@ -51,8 +54,8 @@ export default defineConfig(async ({ mode }) => {
           },
         },
         "/uploads": {
-          target: "http://localhost:3001",
-          changeOrigin: true,
+          target: "http://127.0.0.1:3001",
+          changeOrigin: false,
           secure: false,
           timeout: 10000,
           configure: (proxy: any, _options: any) => {

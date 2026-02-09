@@ -176,10 +176,10 @@ function CategoryTilesSection() {
   const displayTiles = tiles.slice(0, 6);
   return (
     <section className="py-6 md:py-16 bg-background">
-      <div className="container px-4">
-        <h2 className="font-serif text-2xl md:text-4xl font-bold mb-4 md:mb-8">Shop by Category</h2>
+      <div className="container px-0 md:px-4">
+        <h2 className="font-serif text-2xl md:text-4xl font-bold mb-4 md:mb-8 px-4 md:px-0">Shop by Category</h2>
         <div className="md:hidden relative">
-          <div className="-mx-4 px-4 overflow-x-auto overflow-y-hidden scroll-smooth snap-x snap-mandatory scrollbar-hide flex gap-2" ref={categoryScrollRef}>
+          <div className="overflow-x-auto overflow-y-hidden scroll-smooth snap-x snap-mandatory scrollbar-hide flex gap-2 px-4" ref={categoryScrollRef}>
             {displayTiles.map((t) => (
               <Link key={t.category} to={`/products?category=${encodeURIComponent(t.category.toLowerCase())}`} className="group snap-start shrink-0">
                 <div className="rounded-lg overflow-hidden border border-border/80 bg-card shadow-sm w-36 md:w-40">

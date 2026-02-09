@@ -446,5 +446,107 @@
     "createdAt": 1770108621762,
     "isSale": true,
     "isBestseller": false
+  },
+  {
+    "name": "asdfasfdasfd",
+    "price": 2123,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770361480340_K8314921-PINK_01_68eecaaf-7e62-4079-9258-55d14df94924.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770361480939_pose1_variation_1_bg2.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770361481014_pose1_variation_1_bg1__1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770361481097_K8314920_1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770361481230_K8314977_01.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770361481323_K8314920_1.webp"
+    ],
+    "stock": 12,
+    "category": "Organza",
+    "originalPrice": 3424,
+    "saveAmount": 4323,
+    "discount": 10,
+    "colorLinks": [],
+    "description": "asdfasdfasda\nsdfa\na\ndfa\nsdf\nasd\nfa\nsdf\na\nsdf\na\nsdf\na\nsf\na\ns\nfd\na\nsdf\na\ns\ndf\na\ns\ndf\na\ns\nfd\na\nsdf\na\ns\n\nfa\ns\nf\na\ns\nfa\ns\ndf\na\nsd\nf\nas\nf\na\nf\na\nsdf\n\nas\nf\na\nsf\na\nsf\n\na\nsf\na\n\nf\na",
+    "details": "qwerqwerqwerqwer",
+    "care": "qwerqwre",
+    "id": "1770361481441",
+    "createdAt": 1770361481441
+  },
+  {
+    "name": "asdfgqwer",
+    "price": 1234,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770369541377_K8314920_1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770369541778_K8314977_01.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770369541832_K8314920_1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770369541890_K8314921-PINK_01_68eecaaf-7e62-4079-9258-55d14df94924.webp"
+    ],
+    "stock": 1,
+    "category": "Organza",
+    "originalPrice": 34,
+    "saveAmount": 334,
+    "discount": 100,
+    "colorLinks": [],
+    "description": "my own saree",
+    "details": "seefas as sf",
+    "care": "sdfasdfasdf as",
+    "occasion": "sdff",
+    "measurements": {
+      "length": "sdf",
+      "width": "asdf"
+    },
+    "id": "1770369541979",
+    "createdAt": 1770369541979
+  },
+  {
+    "name": "ASDFF",
+    "price": 1233,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770613387180_product-1770613337444.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770613388282_product-1770613341950.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770613388645_product-1770613346937.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770613388977_product-1770613353168.jpg"
+    ],
+    "stock": 2,
+    "category": "Kanjeevaram Sarees",
+    "originalPrice": 332,
+    "discount": 32,
+    "colorLinks": [],
+    "description": "SDFASDFA",
+    "details": "ASFASFD",
+    "care": "ASDFASFD",
+    "occasion": "AFSDF",
+    "measurements": {
+      "length": "23",
+      "width": "233"
+    },
+    "id": "1770613389165",
+    "createdAt": 1770613389165
+  },
+  {
+    "name": "hkkljlklj",
+    "price": 2321,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770620000626_product-1770619928768.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770620000979_product-1770619933498.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770620001201_product-1770619939230.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770620001295_product-1770619943201.jpg"
+    ],
+    "stock": 1,
+    "category": "cotton",
+    "originalPrice": 234,
+    "saveAmount": 32,
+    "discount": 42,
+    "colorLinks": [],
+    "description": "dfasdfasdfasdf",
+    "details": "asdfasdfasdf",
+    "care": "safsadfasdf",
+    "occasion": "asfdasdfa",
+    "measurements": {
+      "length": "sdfas",
+      "width": "sdfasd"
+    },
+    "id": "1770620001429",
+    "createdAt": 1770620001429,
+    "isSale": false,
+    "isBestseller": false
   }
 ]

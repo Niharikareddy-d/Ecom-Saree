@@ -347,6 +347,7 @@ const AdminSettings = () => {
                     type="number"
                     value={shippingCharge}
                     onChange={(e) => setShippingCharge(e.target.value)}
+                    onWheel={(e) => e.currentTarget.blur()}
                     placeholder="0"
                     min="0"
                   />

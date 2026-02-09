@@ -294,74 +294,32 @@ const ProductDetail = () => {
                   const title = product?.name ?? document.title;
                   const text = `${title} - ${url}`;
                   
-                  // Detect mobile device
-                  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
-                                   (window.matchMedia && window.matchMedia("(max-width: 768px)").matches);
+                  // Check if Web Share API is available (works on HTTPS, localhost, or secure contexts)
+                  const isShareAPIAvailable = 'share' in navigator && typeof (navigator as any).share === 'function';
                   
-                  // On mobile, always try Web Share API first
-                  // The Web Share API is available on mobile browsers when using HTTPS or localhost
-                  // On mobile, always try Web Share API first (works on HTTPS or localhost)
-                  if (isMobile) {
+                  // Try Web Share API first (works on mobile and desktop if available)
+                  if (isShareAPIAvailable) {
                     try {
-                      // Try calling share API directly - don't check first
-                      // If it doesn't exist, it will throw an error which we'll catch
+                      // Web Share API - will show native share sheet on mobile
                       await (navigator as any).share({ 
                         title, 
                         text, 
                         url 
                       });
-                      // Success - share sheet opened
-                      toast.success("Shared successfully");
+                      // Success - share sheet opened (user may have shared or cancelled)
+                      // Don't show toast here - the native share sheet handles it
                       return;
                     } catch (e: any) {
-                      // User cancelled sharing - don't do anything
-                      if (e?.name === "AbortError") {
+                      // User cancelled sharing - don't show any message
+                      if (e?.name === "AbortError" || e?.message?.includes("cancel")) {
                         return;
                       }
-                      // Share API not available or failed
-                      // This will fall through to clipboard fallback below
-                      // Common reasons: not HTTPS/localhost, browser doesn't support it
-                    }
-                  }
-                  
-                  // Desktop: Try Web Share API if available
-                  if (!isMobile && 'share' in navigator) {
-                    try {
-                      await (navigator as any).share({ 
-                        title, 
-                        text, 
-                        url 
-                      });
-                      toast.success("Shared successfully");
-                      return;
-                    } catch (e: any) {
-                      if (e?.name === "AbortError") {
-                        return;
-                      }
-                    }
-                  }
-                  
-                  // Desktop: Try Web Share API if available
-                  if ('share' in navigator && typeof (navigator as any).share === 'function') {
-                    try {
-                      await (navigator as any).share({ 
-                        title, 
-                        text, 
-                        url 
-                      });
-                      toast.success("Shared successfully");
-                      return;
-                    } catch (e) {
-                      const error = e as Error;
-                      if (error.name === "AbortError") {
-                        return;
-                      }
-                      console.error("Share API failed:", error);
+                      // If share API fails for other reasons, log and fall through to clipboard
+                      console.log("Web Share API failed:", e?.message || e);
                     }
                   }
                   
                   // Fallback to clipboard (only if share API is not available or failed)
-                  // On mobile, this should rarely happen if HTTPS is used
                   try {
                     // Check if clipboard API is available
                     if (navigator.clipboard && navigator.clipboard.writeText) {

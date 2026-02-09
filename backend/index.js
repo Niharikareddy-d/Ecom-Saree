@@ -9,6 +9,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import multer from "multer";
 import crypto from "crypto";
+import dns from "dns";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import registerProducts from "./routes/products.js";
 import registerCategories from "./routes/categories.js";
@@ -276,6 +277,13 @@ async function initDb() {
     console.log(`📝 Cluster: ${clusterHost}`);
     console.log(`📝 Database: "${dbName}"`);
     
+    // Fix DNS resolution for SRV records (Windows DNS issue workaround)
+    if (uri.includes("mongodb+srv://")) {
+      console.log("🔧 Applying DNS resolution fix for SRV records...");
+      // Use Google DNS for better SRV record resolution
+      dns.setServers(['8.8.8.8', '8.8.4.4', '1.1.1.1']);
+    }
+    
     // MongoDB connection options with extended timeouts and retry logic
     const clientOptions = {
       serverSelectionTimeoutMS: 30000, // 30 seconds timeout
@@ -286,6 +294,8 @@ async function initDb() {
       // Add retry logic
       maxPoolSize: 10,
       minPoolSize: 1,
+      // Force DNS resolution
+      directConnection: false,
     };
     
     console.log("⏳ Attempting connection (this may take up to 30 seconds)...");
@@ -308,7 +318,12 @@ async function initDb() {
         retries--;
         if (retries > 0) {
           console.log(`⚠️  Connection attempt failed. Retrying... (${retries} attempts left)`);
-          await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2 seconds before retry
+          // If DNS error, try resetting DNS servers
+          if (err.message.includes("querySrv") || err.message.includes("ECONNREFUSED")) {
+            console.log("   🔄 Resetting DNS servers and retrying...");
+            dns.setServers(['8.8.8.8', '8.8.4.4', '1.1.1.1', '208.67.222.222']);
+          }
+          await new Promise(resolve => setTimeout(resolve, 3000)); // Wait 3 seconds before retry
         }
       }
     }
@@ -486,6 +501,10 @@ async function initDb() {
     if (e.message.includes("ECONNREFUSED") || e.message.includes("querySrv")) {
       console.log("\n💡 DNS/Network Connection Issue Detected");
       console.log("   The error 'querySrv ECONNREFUSED' means DNS lookup failed.");
+      console.log("\n   🔧 Applied DNS Fix:");
+      console.log("   - Set DNS servers to Google DNS (8.8.8.8, 8.8.4.4)");
+      console.log("   - Added Cloudflare DNS (1.1.1.1) as backup");
+      console.log("   - Increased retry attempts with longer delays");
       console.log("\n   Possible causes:");
       console.log("   1. ⏸️  Cluster is PAUSED - Check MongoDB Atlas → Clusters → 'saree' cluster status");
       console.log("   2. 🌐 DNS propagation delay - Wait 5-10 minutes after creating cluster");
@@ -496,11 +515,13 @@ async function initDb() {
       console.log("   2. Find 'saree' cluster - does it show 'Paused' or 'Running'?");
       console.log("   3. If paused, click 'Resume' and wait 2-3 minutes");
       console.log("   4. Verify cluster hostname matches: saree.zh9rwas.mongodb.net");
-      console.log("   5. Try pinging the cluster: ping saree.zh9rwas.mongodb.net");
+      console.log("   5. Check Network Access in Atlas - ensure your IP is whitelisted (or use 0.0.0.0/0 for testing)");
       console.log("\n   💡 If cluster is running but still failing:");
+      console.log("   - Restart the backend server to apply DNS changes");
       console.log("   - Wait 5-10 minutes for DNS propagation");
       console.log("   - Try using a different network/VPN");
       console.log("   - Check if your ISP blocks MongoDB Atlas");
+      console.log("   - Verify MongoDB Atlas Network Access allows your IP address");
     } else if (e.message.includes("authentication") || e.message.includes("auth")) {
       console.log("\n💡 Authentication Issue Detected");
       console.log("   Check:");

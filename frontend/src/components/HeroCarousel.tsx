@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { getApiUrl } from "@/lib/auth";
+import { apiBase } from "@/lib/auth";
 import hero1 from "@/assets/hero-saree-1.jpg";
 import hero2 from "@/assets/hero-saree-2.jpg";
 import hero3 from "@/assets/hero-saree-3.jpg";
@@ -32,11 +32,11 @@ const HeroCarousel = () => {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch(getApiUrl("/api/carousel"));
+        const res = await fetch(`${apiBase}/api/carousel`);
         let images: string[] = [];
         if (res.ok) images = await res.json();
         if (!Array.isArray(images) || images.length === 0) {
-          const b = await fetch(getApiUrl("/api/banners"));
+          const b = await fetch(`${apiBase}/api/banners`);
           if (b.ok) images = await b.json();
         }
         if (Array.isArray(images) && images.length) {

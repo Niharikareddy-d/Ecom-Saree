@@ -214,25 +214,26 @@ const AdminSettings = () => {
           </div>
 
           <div className="border-t pt-6">
-            <h2 className="text-xl font-semibold mb-4">Contact & Communication</h2>
-            <div className="space-y-4 mb-6">
-              <div>
-                <Label htmlFor="whatsapp-number">WhatsApp Number</Label>
-                <Input
-                  id="whatsapp-number"
-                  type="tel"
-                  value={settings.whatsappNumber || ""}
-                  onChange={(e) => {
-                    const cleaned = e.target.value.replace(/\D/g, "");
-                    setSettings({ ...settings, whatsappNumber: cleaned });
-                  }}
-                  placeholder="919876543210"
-                  maxLength={15}
-                />
-                <p className="text-sm text-muted-foreground mt-1">
-                  Enter your WhatsApp number with country code (e.g., 919876543210 for +91 9876543210). A floating WhatsApp button will appear on your website.
-                </p>
-              </div>
+            <h2 className="text-xl font-semibold mb-4">WhatsApp</h2>
+            <p className="text-sm text-muted-foreground mb-4">
+              Add your WhatsApp number to enable a floating WhatsApp button on the website. Enter the number with country code (e.g., 919876543210 for India).
+            </p>
+            <div>
+              <Label htmlFor="whatsapp-number">WhatsApp Number</Label>
+              <Input
+                id="whatsapp-number"
+                type="tel"
+                value={settings.whatsappNumber}
+                onChange={(e) => {
+                  const cleaned = e.target.value.replace(/\D/g, "");
+                  setSettings({ ...settings, whatsappNumber: cleaned });
+                }}
+                placeholder="919876543210"
+                maxLength={15}
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Format: Country code + number (e.g., 919876543210 for +91 9876543210)
+              </p>
             </div>
           </div>
 

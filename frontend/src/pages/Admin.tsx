@@ -7,21 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { authFetch, getRole, getToken, getApiUrl, syncRoleFromBackend, apiBase } from "@/lib/auth";
+import { authFetch, getRole, getToken, apiBase, syncRoleFromBackend } from "@/lib/auth";
+ 
 import type { Product } from "@/types/product";
-import { ImagePlus, FileUp, Trash, X, Pencil, Plus } from "lucide-react";
+import { ImagePlus, FileUp } from "lucide-react";
+import { Trash, X, Pencil, Plus } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
@@ -250,7 +244,7 @@ const Admin = () => {
   const { data: categoriesData = [] } = useQuery<string[]>({
     queryKey: ["categories"],
     queryFn: async () => {
-      const res = await fetch(getApiUrl("/api/categories"));
+      const res = await fetch(`${apiBase}/api/categories`);
       return res.json();
     },
   });
@@ -260,7 +254,7 @@ const Admin = () => {
       const cats = categoriesData || [];
       if (!cats.length) return {} as Record<string, string[]>;
       const entries = await Promise.all(cats.map(async (c) => {
-        const res = await fetch(getApiUrl(`/api/subcategories?category=${encodeURIComponent(c)}`));
+        const res = await fetch(`${apiBase}/api/subcategories?category=${encodeURIComponent(c)}`);
         const arr = await res.json();
         return [c, arr] as const;
       }));
@@ -391,254 +385,10 @@ const Admin = () => {
     queryFn: async () => {
       const cat = form.category;
       if (!cat) return [];
-      const res = await fetch(getApiUrl(`/api/subcategories?category=${encodeURIComponent(cat)}`));
+      const res = await fetch(`${apiBase}/api/subcategories?category=${encodeURIComponent(cat)}`);
       return res.json();
     },
     enabled: !!form.category,
-  });
-
-  const { data: banners = [] } = useQuery<string[]>({
-    queryKey: ["banners"],
-    queryFn: async () => {
-      const res = await fetch(getApiUrl("/api/banners"));
-      return res.json();
-    },
-  });
-  const [bannerCropImage, setBannerCropImage] = useState<string | null>(null);
-  const [bannerCrop, setBannerCrop] = useState({ x: 0, y: 0 });
-  const [bannerZoom, setBannerZoom] = useState(1);
-  const [bannerCroppedAreaPixels, setBannerCroppedAreaPixels] = useState<Area | null>(null);
-  const [isEditingBanner, setIsEditingBanner] = useState(false);
-
-  // Banner crop functions
-  const onBannerCropComplete = useCallback((croppedArea: Area, croppedAreaPixels: Area) => {
-    setBannerCroppedAreaPixels(croppedAreaPixels);
-  }, []);
-
-  const createBannerImage = (url: string): Promise<HTMLImageElement> =>
-    new Promise((resolve, reject) => {
-      const image = new Image();
-      if (url.startsWith("https://") && !url.startsWith("blob:")) {
-        image.crossOrigin = "anonymous";
-      }
-      const timeout = setTimeout(() => {
-        reject(new Error("Image load timeout"));
-      }, 10000);
-      image.addEventListener("load", () => {
-        clearTimeout(timeout);
-        if (image.naturalWidth === 0 || image.naturalHeight === 0) {
-          reject(new Error("Image failed to load properly"));
-        } else {
-          resolve(image);
-        }
-      });
-      image.addEventListener("error", () => {
-        clearTimeout(timeout);
-        reject(new Error("Failed to load image"));
-      });
-      image.src = url;
-    });
-
-  const getBannerCroppedImg = async (
-    imageSrc: string,
-    pixelCrop: Area
-  ): Promise<Blob> => {
-    const image = await createBannerImage(imageSrc);
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-
-    if (!ctx) {
-      throw new Error("No 2d context");
-    }
-
-    const scaleX = image.naturalWidth / image.width;
-    const scaleY = image.naturalHeight / image.height;
-
-    const sourceX = pixelCrop.x * scaleX;
-    const sourceY = pixelCrop.y * scaleY;
-    const sourceWidth = pixelCrop.width * scaleX;
-    const sourceHeight = pixelCrop.height * scaleY;
-
-    const outputWidth = Math.round(pixelCrop.width);
-    const outputHeight = Math.round(pixelCrop.height);
-    
-    canvas.width = outputWidth;
-    canvas.height = outputHeight;
-
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-
-    ctx.drawImage(
-      image,
-      Math.round(sourceX),
-      Math.round(sourceY),
-      Math.round(sourceWidth),
-      Math.round(sourceHeight),
-      0,
-      0,
-      outputWidth,
-      outputHeight
-    );
-
-    return new Promise((resolve, reject) => {
-      canvas.toBlob(
-        (blob) => {
-          if (blob) {
-            resolve(blob);
-          } else {
-            reject(new Error("Failed to create blob"));
-          }
-        },
-        "image/jpeg",
-        0.95
-      );
-    });
-  };
-
-  const handleBannerCropComplete = async () => {
-    if (!bannerCropImage || !bannerCroppedAreaPixels) {
-      toast.error("Please crop the image first");
-      return;
-    }
-
-    try {
-      if (bannerCroppedAreaPixels.width <= 0 || bannerCroppedAreaPixels.height <= 0) {
-        toast.error("Invalid crop area");
-        return;
-      }
-
-      const croppedBlob = await getBannerCroppedImg(bannerCropImage, bannerCroppedAreaPixels);
-      
-      if (!croppedBlob || croppedBlob.size === 0) {
-        toast.error("Failed to create cropped image");
-        return;
-      }
-
-      const croppedFile = new File([croppedBlob], `banner-${Date.now()}.jpg`, { type: "image/jpeg" });
-      const fd = new FormData();
-      fd.append("files", croppedFile);
-      
-      const res = await authFetch("/api/upload", { method: "POST", body: fd });
-      if (!res.ok) {
-        toast.error("Failed to upload cropped image");
-        return;
-      }
-
-      const data = await res.json();
-      const urls = data.urls || [];
-      if (urls.length) {
-        // Delete all existing banners first
-        if (banners.length > 0) {
-          const deletePromises = banners.map(banner => 
-            authFetch("/api/banners", {
-              method: "DELETE",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ url: banner }),
-            })
-          );
-          await Promise.all(deletePromises);
-        }
-        // Add new banner
-        addBannersMutation.mutate([urls[0]]);
-        toast.success("Banner cropped and uploaded successfully");
-      }
-
-      // Close crop dialog
-      if (bannerCropImage.startsWith("blob:")) {
-        URL.revokeObjectURL(bannerCropImage);
-      }
-      setBannerCropImage(null);
-      setBannerCroppedAreaPixels(null);
-      setIsEditingBanner(false);
-    } catch (e: any) {
-      console.error("Banner crop error:", e);
-      toast.error(e?.message || "Failed to crop banner");
-    }
-  };
-
-  const handleBannerCropCancel = () => {
-    if (bannerCropImage && bannerCropImage.startsWith("blob:")) {
-      URL.revokeObjectURL(bannerCropImage);
-    }
-    setBannerCropImage(null);
-    setBannerCroppedAreaPixels(null);
-    setIsEditingBanner(false);
-  };
-
-  const handleBannerFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const imageUrl = URL.createObjectURL(file);
-    setBannerCropImage(imageUrl);
-    setBannerCrop({ x: 0, y: 0 });
-    setBannerZoom(1);
-    setBannerCroppedAreaPixels(null);
-    setIsEditingBanner(true);
-    
-    e.target.value = "";
-  };
-  const { data: carousel = [] } = useQuery<string[]>({
-    queryKey: ["carousel"],
-    queryFn: async () => {
-      const res = await fetch(getApiUrl("/api/carousel"));
-      return res.json();
-    },
-  });
-  const saveCarouselMutation = useMutation({
-    mutationFn: async (images: string[]) => {
-      const res = await authFetch("/api/carousel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ images }) });
-      if (!res.ok) throw new Error("Save carousel failed");
-      return res.json();
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["carousel"] });
-      qc.refetchQueries({ queryKey: ["carousel"] });
-      toast("Carousel updated");
-    },
-  });
-  const addBannersMutation = useMutation({
-    mutationFn: async (urls: string[]) => {
-      const res = await authFetch("/api/banners", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ urls }),
-      });
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || "Add banners failed");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["banners"] });
-      qc.refetchQueries({ queryKey: ["banners"] });
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || "Failed to add banners");
-    },
-  });
-  const deleteBannerMutation = useMutation({
-    mutationFn: async (url: string) => {
-      const res = await authFetch("/api/banners", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
-      });
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || "Delete banner failed");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["banners"] });
-      qc.refetchQueries({ queryKey: ["banners"] });
-      toast.success("Banner removed successfully");
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || "Failed to delete banner");
-    },
   });
 
   const [adminSearchTerm, setAdminSearchTerm] = useState("");

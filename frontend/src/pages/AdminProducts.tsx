@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { Product } from "@/types/product";
-import { authFetch, getRole, getToken, getApiUrl, apiBase } from "@/lib/auth";
+import { authFetch, getRole, getToken, apiBase } from "@/lib/auth";
 import { Plus, Trash2, ImagePlus, Pencil } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import Cropper from "react-easy-crop";
@@ -144,7 +144,7 @@ const AdminProducts = () => {
   const { data: categoriesData = [] } = useQuery<string[]>({
     queryKey: ["categories"],
     queryFn: async () => {
-      const res = await fetch(getApiUrl("/api/categories"));
+      const res = await fetch(`${apiBase}/api/categories`);
       return res.json();
     },
   });
@@ -153,7 +153,7 @@ const AdminProducts = () => {
     queryKey: ["subcategories", selectedCategory],
     queryFn: async () => {
       if (!selectedCategory) return [];
-      const res = await fetch(getApiUrl(`/api/subcategories?category=${encodeURIComponent(selectedCategory)}`));
+      const res = await fetch(`${apiBase}/api/subcategories?category=${encodeURIComponent(selectedCategory)}`);
       return res.json();
     },
     enabled: !!selectedCategory,
@@ -162,7 +162,7 @@ const AdminProducts = () => {
   const { data: allSubcatsMap = {} } = useQuery<Record<string, string[]>>({
     queryKey: ["subcategories-all-map"],
     queryFn: async () => {
-      const res = await fetch(getApiUrl("/api/subcategories"));
+      const res = await fetch(`${apiBase}/api/subcategories`);
       return res.json();
     },
     enabled: !!editingId,
@@ -172,7 +172,7 @@ const AdminProducts = () => {
     queryKey: ["subcategories", "edit", editCategory],
     queryFn: async () => {
       if (!editCategory) return [];
-      const res = await fetch(getApiUrl(`/api/subcategories?category=${encodeURIComponent(editCategory)}`));
+      const res = await fetch(`${apiBase}/api/subcategories?category=${encodeURIComponent(editCategory)}`);
       return res.json();
     },
     enabled: !!editingId && !!editCategory,

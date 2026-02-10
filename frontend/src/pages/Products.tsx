@@ -29,7 +29,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { getApiUrl } from "@/lib/auth";
+import { apiBase } from "@/lib/auth";
 
 function FiltersPanel({
   priceRange,
@@ -154,11 +154,7 @@ function FiltersPanel({
 }
 
 const Products = () => {
-  const { data } = useQuery<Product[]>({
-    queryKey: ["products"],
-    queryFn: getProducts,
-    retry: 2,
-  });
+  const { data } = useQuery<Product[]>({ queryKey: ["products"], queryFn: getProducts });
   const maxPrice = useMemo(() => {
     const list = Array.isArray(data) ? data : [];
     const prices = list.map((p) => Number(p?.price) ?? 0).filter((n) => n > 0);
@@ -172,7 +168,7 @@ const Products = () => {
     const [min, max] = v;
     setPriceRange([
       Math.max(0, Math.min(min, maxPrice)),
-      Math.max(0, Math.min(max, maxPrice)),
+      Math.max(0, Math.min(max, maxPrice))
     ]);
   };
 
@@ -191,7 +187,7 @@ const Products = () => {
   const { data: categoriesData = [] } = useQuery<string[]>({
     queryKey: ["categories"],
     queryFn: async () => {
-      const res = await fetch(getApiUrl("/api/categories"));
+      const res = await fetch(`${apiBase}/api/categories`);
       return res.json();
     },
   });
@@ -202,7 +198,7 @@ const Products = () => {
       const cats = categoriesData || [];
       if (!cats.length) return {} as Record<string, string[]>;
       const entries = await Promise.all(cats.map(async (c) => {
-        const res = await fetch(getApiUrl(`/api/subcategories?category=${encodeURIComponent(c)}`));
+        const res = await fetch(`${apiBase}/api/subcategories?category=${encodeURIComponent(c)}`);
         const arr = await res.json();
         return [c, arr] as const;
       }));
@@ -321,28 +317,26 @@ const Products = () => {
     const brand = (p: Product) => (p?.brand ?? "").toString();
     const category = (p: Product) => (p?.category ?? "").toString();
     const price = (p: Product) => Number(p?.price) ?? 0;
-
+    
     // Get filterCategory from URL (for filter selections, separate from page type)
     const filterCategoryParam = new URLSearchParams(location.search).get("filterCategory");
-
+    
     // Determine page type directly from categoryParam (more reliable than computed values)
     const pageType = categoryParam?.toLowerCase();
     const isSale = pageType === "sale";
     const isBestsellers = pageType === "bestsellers";
     const isSpecial = isSale || isBestsellers;
-
+    
     const filtered = list.filter((p) => {
       if (!p || (p.id == null && !p.name)) return false;
-
+      
       // 1. First check query match
       const matchesQuery = query
-        ? (name(p).toLowerCase().includes(query) ||
-           brand(p).toLowerCase().includes(query) ||
-           category(p).toLowerCase().includes(query))
+        ? (name(p).toLowerCase().includes(query) || brand(p).toLowerCase().includes(query) || category(p).toLowerCase().includes(query))
         : true;
       if (!matchesQuery) return false;
-
-      // 2. Then check page type (sale/bestsellers)
+      
+      // 2. Then check page type (sale/bestsellers) - this should ALWAYS be checked first
       const matchesPageType = (() => {
         if (isSale) return p.isSale === true;
         if (isBestsellers) return p.isBestseller === true;
@@ -354,26 +348,26 @@ const Products = () => {
         return true;
       })();
       if (!matchesPageType) return false;
-
+      
       // 3. Then apply category/subcategory filters (from filterCategory param or selected filters)
       const matchesCategorySelection = (() => {
         // If no filters selected, show all
         if (!filterCategoryParam && selectedCategories.length === 0 && selectedSubcategories.length === 0) {
           return true;
         }
-
+        
         // Build list of filters to check (from URL param and selected filters)
         const filtersToCheck: string[] = [];
         if (filterCategoryParam) {
           filtersToCheck.push(filterCategoryParam);
         }
-        selectedCategories.forEach((c) => {
+        selectedCategories.forEach(c => {
           if (!filtersToCheck.includes(c)) filtersToCheck.push(c);
         });
-        selectedSubcategories.forEach((s) => {
+        selectedSubcategories.forEach(s => {
           if (!filtersToCheck.includes(s)) filtersToCheck.push(s);
         });
-
+        
         // Product matches if its category matches ANY of the selected filters
         if (filtersToCheck.length > 0) {
           return filtersToCheck.some((filter) => {
@@ -383,18 +377,16 @@ const Products = () => {
             return productCatLower.includes(filterLower) || productCatLower === filterLower;
           });
         }
-
+        
         return true;
       })();
       if (!matchesCategorySelection) return false;
-
+      
       // 4. Finally check price range
       const prodPrice = price(p);
       const matchesPrice = prodPrice >= priceRange[0] && prodPrice <= priceRange[1];
       return matchesPrice;
     });
-
-    // Apply sorting
     if (sortBy === "price-low") return [...filtered].sort((a, b) => price(a) - price(b));
     if (sortBy === "price-high") return [...filtered].sort((a, b) => price(b) - price(a));
     if (sortBy === "new") {
@@ -409,7 +401,9 @@ const Products = () => {
       <div className="mb-6 px-4 md:px-0">
         <h1 className="font-serif text-3xl md:text-4xl font-bold mb-4">Shop Sarees</h1>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          {/* Mobile: Search on top */}
           <div className="lg:hidden w-full">
+            {/* Search input - full width on top */}
             <div className="relative w-full mb-2">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -419,8 +413,11 @@ const Products = () => {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     const params = new URLSearchParams(location.search);
-                    if (searchTerm.trim()) params.set("query", searchTerm.trim());
-                    else params.delete("query");
+                    if (searchTerm.trim()) {
+                      params.set("query", searchTerm.trim());
+                    } else {
+                      params.delete("query");
+                    }
                     navigate({ search: params.toString() ? `?${params.toString()}` : "" });
                   }
                 }}
@@ -428,6 +425,7 @@ const Products = () => {
                 className="pl-9 h-9"
               />
             </div>
+            {/* Popularity and Filters in one line */}
             <div className="flex items-center gap-2 w-full">
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="flex-1">
@@ -468,6 +466,7 @@ const Products = () => {
               </Sheet>
             </div>
           </div>
+          {/* Desktop: Sort dropdown on top right */}
           <div className="hidden lg:flex items-center gap-4">
             <Select value={sortBy} onValueChange={setSortBy}>
               <SelectTrigger className="w-[180px]">

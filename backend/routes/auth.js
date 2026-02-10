@@ -27,18 +27,18 @@ function isValidPassword(password) {
   return typeof password === "string" && password.length >= PASSWORD_MIN_LENGTH;
 }
 
-// Name: 3–30 characters, up to 5 digits, only letters and numbers (no spaces or special characters)
+// Name: 3–30 characters, up to 5 digits, letters/numbers and optionally one space (for "First Last")
 const NAME_MIN_LENGTH = 3;
 const NAME_MAX_LENGTH = 30;
 const NAME_MAX_DIGITS = 5;
-const NAME_ALLOWED_REGEX = /^[a-zA-Z0-9]+$/;
+const NAME_ALLOWED_REGEX = /^[a-zA-Z0-9]+(\s[a-zA-Z0-9]+)?$/;
 
 function validateName(name) {
   if (name == null || name === "") return { valid: true, value: null };
   const trimmed = String(name).trim();
   if (trimmed.length < NAME_MIN_LENGTH) return { valid: false, value: null, error: "Name must be at least 3 characters" };
   if (trimmed.length > NAME_MAX_LENGTH) return { valid: false, value: null, error: "Name must be at most 30 characters" };
-  if (!NAME_ALLOWED_REGEX.test(trimmed)) return { valid: false, value: null, error: "Name can only contain letters and numbers (no spaces)" };
+  if (!NAME_ALLOWED_REGEX.test(trimmed)) return { valid: false, value: null, error: "Name can only contain letters and numbers (one space allowed for first and last)" };
   const digitCount = (trimmed.match(/\d/g) || []).length;
   if (digitCount > NAME_MAX_DIGITS) return { valid: false, value: null, error: "Name can have at most 5 numbers" };
   return { valid: true, value: trimmed };

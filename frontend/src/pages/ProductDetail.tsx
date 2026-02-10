@@ -156,7 +156,7 @@ const ProductDetail = () => {
     );
   }
 
-  const relatedProducts = Array.isArray(all) ? all.filter((p) => p && String(p.id) !== String(id)).slice(0, 4) : [];
+  const relatedProducts = Array.isArray(all) ? all.filter((p) => p && String(p.id) !== String(id)).slice(0, 12) : [];
   const images = (product?.images && Array.isArray(product.images) ? product.images : []).filter((u) => typeof u === "string" && u && !u.startsWith("blob:"));
   const mainImageUrl = (images[selectedImage] ?? images[0]) || "/placeholder.svg";
   const price = Number(product?.price) ?? 0;
@@ -294,28 +294,39 @@ const ProductDetail = () => {
                   const title = product?.name ?? document.title;
                   const text = `${title} - ${url}`;
                   
-                  // Check if Web Share API is available (works on HTTPS, localhost, or secure contexts)
-                  const isShareAPIAvailable = 'share' in navigator && typeof (navigator as any).share === 'function';
+                  // Detect if we're on a mobile device (Android/iOS)
+                  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+                                   (window.matchMedia && window.matchMedia("(max-width: 768px)").matches);
                   
-                  // Try Web Share API first (works on mobile and desktop if available)
-                  if (isShareAPIAvailable) {
+                  // Check if Web Share API is available
+                  // On Android Chrome, it may work even on HTTP, so we check more carefully
+                  const hasShareAPI = 'share' in navigator && typeof (navigator as any).share === 'function';
+                  
+                  // On mobile devices, ALWAYS try Web Share API first (even if check fails, it might still work)
+                  if (isMobile || hasShareAPI) {
                     try {
-                      // Web Share API - will show native share sheet on mobile
+                      // Try Web Share API - will show native share sheet on mobile
+                      // On Android Chrome, this often works even on HTTP
                       await (navigator as any).share({ 
                         title, 
                         text, 
                         url 
                       });
-                      // Success - share sheet opened (user may have shared or cancelled)
-                      // Don't show toast here - the native share sheet handles it
+                      // Success - share sheet opened
+                      // Don't show toast - native share sheet handles user feedback
                       return;
                     } catch (e: any) {
                       // User cancelled sharing - don't show any message
-                      if (e?.name === "AbortError" || e?.message?.includes("cancel")) {
+                      if (e?.name === "AbortError" || 
+                          e?.message?.toLowerCase().includes("cancel") ||
+                          e?.message?.toLowerCase().includes("abort")) {
                         return;
                       }
-                      // If share API fails for other reasons, log and fall through to clipboard
-                      console.log("Web Share API failed:", e?.message || e);
+                      // If share API fails for other reasons, log for debugging
+                      if (isMobile) {
+                        console.log("Web Share API attempted but failed:", e?.name || e?.message || e);
+                      }
+                      // Fall through to clipboard fallback
                     }
                   }
                   
@@ -459,9 +470,9 @@ const ProductDetail = () => {
         {/* Related Products */}
         <div className="relative px-4 md:px-0">
           <h2 className="font-serif text-3xl font-bold mb-6">You May Also Like</h2>
-          <div className="flex items-stretch gap-4 overflow-x-auto overflow-y-hidden scroll-smooth scrollbar-hide snap-x snap-mandatory pb-2 -mx-4 md:mx-0 px-4 md:px-0" ref={relatedScrollRef}>
+          <div className="flex items-stretch gap-3 overflow-x-auto overflow-y-hidden scroll-smooth scrollbar-hide snap-x snap-mandatory pb-2 -mx-4 md:mx-0 px-4 md:px-0" ref={relatedScrollRef}>
             {relatedProducts.map((product) => (
-              <div key={product.id} className="flex-shrink-0 w-[calc(50%-0.5rem)] sm:w-[calc(33.333%-0.44rem)] lg:w-[calc(25%-0.5rem)] snap-center">
+              <div key={product.id} className="flex-shrink-0 w-[calc(50%-0.375rem)] sm:w-[calc(25%-0.56rem)] md:w-[calc(20%-0.6rem)] lg:w-[calc(12.5%-0.66rem)] xl:w-[calc(12.5%-0.66rem)] snap-center">
                 <ProductCard product={product} compact />
               </div>
             ))}

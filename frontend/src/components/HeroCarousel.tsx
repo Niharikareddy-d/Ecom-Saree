@@ -126,7 +126,7 @@ const HeroCarousel = () => {
 
   return (
     <div
-      className="relative h-[50vh] min-h-[280px] max-h-[480px] md:h-[85vh] md:min-h-[500px] md:max-h-[90vh] overflow-hidden touch-pan-y select-none"
+      className="relative w-full h-[50vh] min-h-[280px] max-h-[480px] md:h-[85vh] md:min-h-[500px] md:max-h-[90vh] overflow-hidden touch-pan-y select-none"
       style={{ touchAction: "pan-y" }}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}

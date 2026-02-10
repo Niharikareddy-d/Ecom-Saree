@@ -485,7 +485,7 @@ const Products = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-8">
         <aside className="hidden lg:block">
-          <div className="rounded-lg border bg-card p-4 sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide scroll-smooth">
+          <div className="rounded-lg border bg-card p-4 sticky top-24 self-start">
             <h2 className="text-sm font-semibold mb-4">Filters</h2>
             <FiltersPanel
               priceRange={priceRange}

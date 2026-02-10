@@ -110,8 +110,7 @@ const Account = () => {
               <h2 className="font-serif text-2xl font-bold mb-4">Profile Details</h2>
               <div className="space-y-3">
                 <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Full Name</span><span>{profile?.name?.trim() || "- not added -"}</span></div>
-                <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Email ID</span><span>{(() => { const e = profile?.email || getEmail(); return e && isValidEmailFormat(e) ? e : "- not added -"; })()}</span></div>
-                <div className="flex justify-between py-2"><span className="text-muted-foreground">Role</span><span>{profile?.role || role || "guest"}</span></div>
+                <div className="flex justify-between py-2"><span className="text-muted-foreground">Email ID</span><span>{(() => { const e = profile?.email || getEmail(); return e && isValidEmailFormat(e) ? e : "- not added -"; })()}</span></div>
               </div>
             </div>
           </TabsContent>

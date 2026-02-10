@@ -302,14 +302,24 @@ const AdminLanderAssets = () => {
       const firstTitle = normalizedTitles.find((t) => t && t.trim().length > 0) || existing.heroTitle || "";
       const firstSubtitle = normalizedSubtitles.find((t) => t && t.trim().length > 0) || existing.heroSubtitle || "";
       const firstLabel = normalizedButtonLabels.find((t) => t && t.trim().length > 0) || existing.heroButtonLabel || "Shop Now";
-      const firstLink = normalizedButtonLinks.find((t) => t && t.trim().length > 0) || existing.heroButtonLink || "/products";
+      const rawFirstLink = normalizedButtonLinks.find((t) => t && t.trim().length > 0) || existing.heroButtonLink || "/products";
+      const firstLink = rawFirstLink && !/^https?:\/\//.test(rawFirstLink)
+        ? (rawFirstLink.startsWith("/") ? rawFirstLink : `/${rawFirstLink}`)
+        : rawFirstLink || "/products";
+
+      // Normalize button links to ensure they start with / if they're relative paths
+      const normalizedButtonLinksFixed = normalizedButtonLinks.map(link => {
+        if (!link || !link.trim()) return link;
+        if (/^https?:\/\//.test(link)) return link;
+        return link.startsWith("/") ? link : `/${link}`;
+      });
 
       const payload = {
         ...existing,
         heroTitles: normalizedTitles,
         heroSubtitles: normalizedSubtitles,
         heroButtonLabels: normalizedButtonLabels,
-        heroButtonLinks: normalizedButtonLinks,
+        heroButtonLinks: normalizedButtonLinksFixed,
         heroHeadingEnableds: normalizedHeadingEnableds,
         heroSubtitleEnableds: normalizedSubtitleEnableds,
         heroButtonEnableds: normalizedButtonEnableds,
@@ -324,14 +334,42 @@ const AdminLanderAssets = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error("Failed to save hero text");
+      if (!res.ok) {
+        let errorMessage = `Failed to save hero text (Status: ${res.status})`;
+        try {
+          const errorData = await res.json();
+          if (errorData.error) {
+            errorMessage = errorData.error;
+          } else if (errorData.message) {
+            errorMessage = errorData.message;
+          }
+        } catch (e) {
+          // If JSON parsing fails, try to get text response
+          try {
+            const textError = await res.text();
+            if (textError) errorMessage = textError;
+          } catch (e2) {
+            // Ignore
+          }
+        }
+        console.error("Save hero text failed:", {
+          status: res.status,
+          statusText: res.statusText,
+          errorMessage,
+          payload: JSON.stringify(payload).substring(0, 200)
+        });
+        throw new Error(errorMessage);
+      }
       return res.json();
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["settings"] });
       toast.success("Hero text updated");
     },
-    onError: (e: Error) => toast.error(e.message || "Failed to save hero text"),
+    onError: (e: Error) => {
+      console.error("Save hero text error:", e);
+      toast.error(e.message || "Failed to save hero text");
+    },
   });
 
   const [carouselCropImage, setCarouselCropImage] = useState<string | null>(null);
@@ -970,11 +1008,11 @@ const AdminLanderAssets = () => {
               const currentUrl = carousel[idx] || "";
               return (
                 <div key={idx} className="rounded-lg overflow-hidden border bg-card">
-                  <div className="relative w-full aspect-[16/9]">
+                  <div className="relative w-full aspect-[16/9] bg-black/5">
                     <img
                       src={currentUrl || "/placeholder.svg"}
                       alt={`Carousel slot ${idx + 1}`}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover object-center"
                     />
                     <input
                       id={`carousel-file-${idx}`}

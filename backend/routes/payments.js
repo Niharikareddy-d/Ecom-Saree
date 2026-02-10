@@ -5,11 +5,14 @@ import crypto from "crypto";
 export default function register({ app, authMiddleware }) {
   const router = express.Router();
 
-  // Create Razorpay instance
-  const razorpay = new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID || "",
-    key_secret: process.env.RAZORPAY_KEY_SECRET || "",
-  });
+  // Create Razorpay instance only when keys are configured
+  const hasRazorpay = process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET;
+  const razorpay = hasRazorpay
+    ? new Razorpay({
+        key_id: process.env.RAZORPAY_KEY_ID,
+        key_secret: process.env.RAZORPAY_KEY_SECRET,
+      })
+    : null;
 
   // Create Razorpay order
   router.post("/create-order", authMiddleware, async (req, res) => {
@@ -20,7 +23,7 @@ export default function register({ app, authMiddleware }) {
         return res.status(400).json({ error: "Amount is required" });
       }
 
-      if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+      if (!razorpay) {
         return res.status(500).json({ error: "Razorpay credentials not configured" });
       }
 

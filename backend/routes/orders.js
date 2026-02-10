@@ -9,7 +9,7 @@ function generateTrackingId() {
   return String(Math.floor(Math.random() * (max - min + 1)) + min);
 }
 
-export default function register({ app, getDb, authMiddleware, adminOnly, getOrders, setOrders, saveOrders, getLastCheckout, setLastCheckout, getProducts, getCarts, setCarts, saveCarts }) {
+export default function register({ app, getDb, authMiddleware, adminOnly, getOrders, setOrders, saveOrders, getLastCheckout, setLastCheckout, getProducts, setProducts, saveProducts, getCarts, setCarts, saveCarts }) {
   const router = express.Router();
   
   // Public endpoint to track order by tracking ID (no auth required)
@@ -19,28 +19,28 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getOrd
       if (!trackingId || trackingId.length !== 12 || !/^\d+$/.test(trackingId)) {
         return res.status(400).json({ error: "Invalid tracking ID" });
       }
-      
+
       const db = getDb();
       if (db) {
-        const order = await db.collection("orders").findOne({ trackingId });
+        let order = await db.collection("orders").findOne({ trackingId });
+        if (!order) {
+          order = await db.collection("orders").findOne({ "items.trackingId": trackingId });
+        }
         if (!order) return res.status(404).json({ error: "Order not found" });
-        // Return order without sensitive user information
         const { user, ...orderData } = order;
         return res.json(orderData);
       }
-      
-      // File-based search
+
       const orders = getOrders();
       let foundOrder = null;
       for (const userEmail in orders) {
         const userOrders = Array.isArray(orders[userEmail]) ? orders[userEmail] : [];
-        foundOrder = userOrders.find((o) => o.trackingId === trackingId);
+        foundOrder = userOrders.find((o) => o.trackingId === trackingId || (Array.isArray(o.items) && o.items.some((it) => it.trackingId === trackingId)));
         if (foundOrder) break;
       }
-      
+
       if (!foundOrder) return res.status(404).json({ error: "Order not found" });
-      
-      // Return order without sensitive user information
+
       const { user, ...orderData } = foundOrder;
       res.json(orderData);
     } catch (e) {
@@ -98,27 +98,57 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getOrd
         const map = new Map((await db.collection("products").find({ id: { $in: items.map((it) => it.productId) } }).toArray()).map((p) => [p.id, p]));
         const enriched = items.map((it) => {
           const p = map.get(it.productId) || {};
-          return { productId: it.productId, quantity: Number(it.quantity || 1), price: Number(p.price || 0), name: p.name || "", image: (p.images || [])[0] || "", progress: { placed: Date.now() } };
+          const itemTrackingId = generateTrackingId();
+          return { productId: it.productId, trackingId: itemTrackingId, quantity: Number(it.quantity || 1), price: Number(p.price || 0), name: p.name || "", image: (p.images || [])[0] || "", progress: { placed: Date.now() } };
         });
-        const trackingId = generateTrackingId();
-        const order = { id: crypto.randomUUID(), trackingId, user: req.user.email, items: enriched, status: "placed", createdAt: Date.now(), shipping: getLastCheckout()?.[req.user.email] || null };
+        const orderTrackingId = enriched.length ? enriched[0].trackingId : generateTrackingId();
+        const order = { id: crypto.randomUUID(), trackingId: orderTrackingId, user: req.user.email, items: enriched, status: "placed", createdAt: Date.now(), shipping: getLastCheckout()?.[req.user.email] || null };
         await db.collection("orders").insertOne(order);
         await db.collection("cart").deleteMany({ user: req.user.email });
+        // Decrement product stock in real time
+        for (const it of enriched) {
+          const pid = it.productId;
+          const qty = Number(it.quantity || 1);
+          let p = await db.collection("products").findOne({ id: pid });
+          if (!p && /^\d+$/.test(pid)) {
+            p = await db.collection("products").findOne({ id: Number(pid) }) || await db.collection("products").findOne({ id: String(Number(pid)) });
+          }
+          if (p) {
+            const current = Number(p.stock) ?? 0;
+            const newStock = Math.max(0, current - qty);
+            await db.collection("products").updateOne({ id: p.id }, { $set: { stock: newStock } });
+          }
+        }
         return res.json(order);
       }
       const products = getProducts() || [];
       const pmap = new Map(products.map((p) => [p.id, p]));
       const enriched = items.map((it) => {
         const p = pmap.get(it.productId) || {};
-        return { productId: it.productId, quantity: Number(it.quantity || 1), price: Number(p.price || 0), name: p.name || "", image: (p.images || [])[0] || "", progress: { placed: Date.now() } };
+        const itemTrackingId = generateTrackingId();
+        return { productId: it.productId, trackingId: itemTrackingId, quantity: Number(it.quantity || 1), price: Number(p.price || 0), name: p.name || "", image: (p.images || [])[0] || "", progress: { placed: Date.now() } };
       });
-      const trackingId = generateTrackingId();
-      const order = { id: String(Date.now()), trackingId, user: req.user.email, items: enriched, status: "placed", createdAt: Date.now(), shipping: getLastCheckout()?.[req.user.email] || null };
+      const orderTrackingId = enriched.length ? enriched[0].trackingId : generateTrackingId();
+      const order = { id: String(Date.now()), trackingId: orderTrackingId, user: req.user.email, items: enriched, status: "placed", createdAt: Date.now(), shipping: getLastCheckout()?.[req.user.email] || null };
       const orders = getOrders();
       const list = Array.isArray(orders[req.user.email]) ? orders[req.user.email] : [];
       orders[req.user.email] = [order, ...list];
       setOrders(orders);
       saveOrders();
+      // Decrement product stock in real time (JSON storage)
+      if (typeof setProducts === "function" && typeof saveProducts === "function") {
+        const products = getProducts() || [];
+        const byId = new Map(products.map((p) => [String(p.id), p]));
+        for (const it of enriched) {
+          const p = byId.get(String(it.productId));
+          if (p) {
+            const current = Number(p.stock) ?? 0;
+            p.stock = Math.max(0, current - Number(it.quantity || 1));
+          }
+        }
+        setProducts(products);
+        saveProducts();
+      }
       const carts = getCarts();
       carts[req.user.email] = [];
       setCarts(carts);

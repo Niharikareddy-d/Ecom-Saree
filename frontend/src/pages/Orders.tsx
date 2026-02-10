@@ -1,11 +1,20 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { authFetch, getToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 
-type Progress = { placed?: number; dispatched?: number; in_transit?: number; shipped?: number; out_for_delivery?: number; delivered?: number };
-type Item = { productId: string; name: string; image?: string; quantity: number; price?: number; progress?: Progress };
+type Progress = { placed?: number; dispatched?: number; in_transit?: number; out_for_delivery?: number; delivered?: number };
+type Item = { productId: string; trackingId?: string; name: string; image?: string; quantity: number; price?: number; progress?: Progress };
 type Order = { id: string; trackingId?: string; items: Item[]; status: string; createdAt: number };
+
+function itemStatus(progress?: Progress): string {
+  const stages = ["placed", "dispatched", "in_transit", "out_for_delivery", "delivered"] as const;
+  for (let i = stages.length - 1; i >= 0; i--) {
+    if (progress?.[stages[i]]) return stages[i];
+  }
+  return "placed";
+}
 
 const Orders = () => {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -43,34 +52,45 @@ const Orders = () => {
       <div className="space-y-4">
         {orders.map((o) => {
           const total = (o.items || []).reduce((sum, it) => sum + (Number(it.price || 0) * Number(it.quantity || 0)), 0);
+          const items = o.items || [];
           return (
             <div key={o.id} className="border rounded-lg p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-semibold">Order #{o.id}</div>
-                  {o.trackingId && (
-                    <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
-                      Tracking ID: <span className="font-mono font-semibold text-foreground">{o.trackingId}</span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-5 px-2 text-xs"
-                        onClick={() => {
-                          navigator.clipboard.writeText(o.trackingId!);
-                          toast.success("Tracking ID copied to clipboard");
-                        }}
-                      >
-                        Copy
-                      </Button>
-                    </div>
-                  )}
-                  <div className="text-sm text-muted-foreground mt-1">{new Date(o.createdAt || Date.now()).toLocaleString()}</div>
-                </div>
-                <div className="text-sm">Status: <span className="font-medium">{o.status}</span></div>
+              <div>
+                <div className="font-semibold">Order #{o.id}</div>
+                <div className="text-sm text-muted-foreground mt-1">{new Date(o.createdAt || Date.now()).toLocaleString()}</div>
+              </div>
+              <div className="mt-3 space-y-2">
+                {items.map((it) => (
+                  <div key={it.productId} className="flex flex-wrap items-center justify-between gap-2 rounded border bg-muted/30 px-3 py-2 text-sm">
+                    <Link to={`/product/${encodeURIComponent(it.productId)}`} className="font-medium hover:text-primary transition-colors">
+                      {it.name}
+                    </Link>
+                    <span className="text-muted-foreground">Qty: {it.quantity}</span>
+                    {it.trackingId ? (
+                      <span className="flex items-center gap-1">
+                        Tracking: <span className="font-mono font-semibold">{it.trackingId}</span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-1.5 text-xs"
+                          onClick={() => {
+                            navigator.clipboard.writeText(it.trackingId!);
+                            toast.success("Tracking ID copied");
+                          }}
+                        >
+                          Copy
+                        </Button>
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">No tracking ID</span>
+                    )}
+                    <span className="capitalize text-muted-foreground">{itemStatus(it.progress).replace(/_/g, " ")}</span>
+                  </div>
+                ))}
               </div>
               <div className="mt-3 flex items-center gap-2">
                 <a href={`/order/${o.id}`} className="inline-block">
-                  <button className="inline-flex h-9 items-center justify-center rounded-md border px-3 text-sm">Track</button>
+                  <Button variant="outline" size="sm">View details / Track</Button>
                 </a>
                 <div className="ml-auto font-semibold">₹{total.toLocaleString()}</div>
               </div>

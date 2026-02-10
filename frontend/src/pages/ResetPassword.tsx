@@ -3,7 +3,12 @@ import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+<<<<<<< HEAD
 import { getApiUrl } from "@/lib/auth";
+=======
+import { apiBase } from "@/lib/auth";
+import { isValidPassword } from "@/lib/validation";
+>>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
 import { toast } from "@/components/ui/sonner";
 import { Eye, EyeOff } from "lucide-react";
 
@@ -33,8 +38,8 @@ const ResetPassword = () => {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+    if (!isValidPassword(password)) {
+      setError("Password must be at least 8 characters");
       return;
     }
 
@@ -96,9 +101,9 @@ const ResetPassword = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="pr-10"
-                placeholder="Enter new password"
+                placeholder="Enter New Password (min 8 characters)"
                 required
-                minLength={6}
+                minLength={8}
               />
               <button
                 type="button"
@@ -118,9 +123,9 @@ const ResetPassword = () => {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="pr-10"
-                placeholder="Confirm new password"
+                placeholder="Confirm New Password"
                 required
-                minLength={6}
+                minLength={8}
               />
               <button
                 type="button"

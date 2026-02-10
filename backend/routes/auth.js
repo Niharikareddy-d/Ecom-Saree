@@ -3,6 +3,47 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
 
+// SMTP password: support both SMTP_PASS and SMTP_PASSWORD in .env
+const getSmtpPass = () => process.env.SMTP_PASS || process.env.SMTP_PASSWORD || "";
+
+// Validation: must match frontend (lib/validation.ts) exactly.
+// Email: trim, lowercase; must have @ and domain (e.g. .com, .in). Only letters, numbers, @ and . allowed.
+const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_ALLOWED_REGEX = /^[a-zA-Z0-9@.]*$/;
+const PASSWORD_MIN_LENGTH = 8;
+
+function normalizeEmail(email) {
+  return typeof email === "string" ? email.trim().toLowerCase() : "";
+}
+
+function isValidEmailFormat(email) {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return false;
+  if (!EMAIL_ALLOWED_REGEX.test(normalized)) return false;
+  return EMAIL_FORMAT_REGEX.test(normalized);
+}
+
+function isValidPassword(password) {
+  return typeof password === "string" && password.length >= PASSWORD_MIN_LENGTH;
+}
+
+// Name: 3–30 characters, up to 5 digits, only letters and numbers (no spaces or special characters)
+const NAME_MIN_LENGTH = 3;
+const NAME_MAX_LENGTH = 30;
+const NAME_MAX_DIGITS = 5;
+const NAME_ALLOWED_REGEX = /^[a-zA-Z0-9]+$/;
+
+function validateName(name) {
+  if (name == null || name === "") return { valid: true, value: null };
+  const trimmed = String(name).trim();
+  if (trimmed.length < NAME_MIN_LENGTH) return { valid: false, value: null, error: "Name must be at least 3 characters" };
+  if (trimmed.length > NAME_MAX_LENGTH) return { valid: false, value: null, error: "Name must be at most 30 characters" };
+  if (!NAME_ALLOWED_REGEX.test(trimmed)) return { valid: false, value: null, error: "Name can only contain letters and numbers (no spaces)" };
+  const digitCount = (trimmed.match(/\d/g) || []).length;
+  if (digitCount > NAME_MAX_DIGITS) return { valid: false, value: null, error: "Name can have at most 5 numbers" };
+  return { valid: true, value: trimmed };
+}
+
 export default function register({ app, getDb, signToken, getFileUsers, setFileUsers, saveUsers, adminInviteCode, authMiddleware }) {
   const router = express.Router();
 
@@ -10,29 +51,36 @@ export default function register({ app, getDb, signToken, getFileUsers, setFileU
     try {
       const { email, password, inviteCode, name } = req.body || {};
       if (!email || !password) return res.status(400).json({ error: "Email and password required" });
+      const normalizedEmail = normalizeEmail(email);
+      if (!normalizedEmail) return res.status(400).json({ error: "Please enter a valid email (letters, numbers, @ and . only)" });
+      if (!isValidEmailFormat(normalizedEmail)) return res.status(400).json({ error: "Please enter a valid email (letters, numbers, @ and . only)" });
+      if (!isValidPassword(password)) return res.status(400).json({ error: "Password must be at least 8 characters" });
+      const nameResult = validateName(name);
+      if (name && !nameResult.valid) return res.status(400).json({ error: nameResult.error || "Invalid name" });
+      const safeName = nameResult.value;
       const db = getDb();
       if (db) {
-        const exists = await db.collection("users").findOne({ email });
+        const exists = await db.collection("users").findOne({ email: normalizedEmail });
         if (exists) return res.status(400).json({ error: "User already exists" });
         const hash = await bcrypt.hash(password, 10);
         const role = inviteCode === adminInviteCode ? "admin" : "user";
-        const user = { email, password: hash, role, name: name || null, createdAt: Date.now() };
+        const user = { email: normalizedEmail, password: hash, role, name: safeName, createdAt: Date.now() };
         await db.collection("users").insertOne(user);
         const token = signToken(user);
-        return res.json({ token, user: { email, name: name || null, role } });
+        return res.json({ token, user: { email: normalizedEmail, name: safeName, role } });
       }
       const fileUsers = getFileUsers();
-      if (fileUsers.find((u) => u.email === email)) return res.status(400).json({ error: "User already exists" });
+      if (fileUsers.find((u) => u.email === normalizedEmail)) return res.status(400).json({ error: "User already exists" });
       const hash = await bcrypt.hash(password, 10);
       const role = inviteCode === adminInviteCode ? "admin" : "user";
-      const user = { email, password: hash, role, name: name || null, createdAt: Date.now() };
+      const user = { email: normalizedEmail, password: hash, role, name: safeName, createdAt: Date.now() };
       fileUsers.push(user);
       setFileUsers(fileUsers);
       saveUsers();
       const token = signToken(user);
-      res.json({ token, user: { email, name: name || null, role } });
+      res.json({ token, user: { email: normalizedEmail, name: safeName, role } });
     } catch (e) {
-      res.status(500).json({ error: "Failed" });
+      res.status(500).json({ error: "Registration failed" });
     }
   });
 
@@ -40,46 +88,46 @@ export default function register({ app, getDb, signToken, getFileUsers, setFileU
     try {
       const { email, password } = req.body || {};
       if (!email || !password) return res.status(400).json({ error: "Email and password required" });
+      const normalizedEmail = normalizeEmail(email);
+      if (!normalizedEmail || !isValidEmailFormat(normalizedEmail)) return res.status(400).json({ error: "Please enter a valid email (letters, numbers, @ and . only)" });
       const db = getDb();
       if (db) {
-        const user = await db.collection("users").findOne({ email });
+        const user = await db.collection("users").findOne({ email: normalizedEmail });
         if (!user) return res.status(401).json({ error: "Invalid credentials" });
         const valid = await bcrypt.compare(password, user.password);
         if (!valid) return res.status(401).json({ error: "Invalid credentials" });
         const token = signToken(user);
-        return res.json({ token, user: { email, role: user.role || "user" } });
+        return res.json({ token, user: { email: user.email, role: user.role || "user" } });
       }
       const fileUsers = getFileUsers();
-      const user = fileUsers.find((u) => u.email === email);
+      const user = fileUsers.find((u) => u.email === normalizedEmail);
       if (!user) return res.status(401).json({ error: "Invalid credentials" });
       const valid = await bcrypt.compare(password, user.password);
       if (!valid) return res.status(401).json({ error: "Invalid credentials" });
       const token = signToken(user);
-      res.json({ token, user: { email, role: user.role || "user" } });
+      res.json({ token, user: { email: user.email, role: user.role || "user" } });
     } catch (e) {
-      res.status(500).json({ error: "Failed" });
+      res.status(500).json({ error: "Login failed" });
     }
   });
 
   router.get("/me", authMiddleware, async (req, res) => {
     try {
       const db = getDb();
+      let user = null;
       if (db) {
-        const user = await db.collection("users").findOne({ email: req.user.email });
-        if (!user) return res.status(404).json({ error: "User not found" });
-        return res.json({ 
-          email: user.email, 
-          name: user.name || null,
-          role: user.role || "user" 
-        });
+        user = await db.collection("users").findOne({ email: req.user.email });
+      } else {
+        const fileUsers = getFileUsers();
+        user = fileUsers.find((u) => u.email === req.user.email);
       }
-      const fileUsers = getFileUsers();
-      const user = fileUsers.find((u) => u.email === req.user.email);
       if (!user) return res.status(404).json({ error: "User not found" });
-      res.json({ 
-        email: user.email, 
-        name: user.name || null,
-        role: user.role || "user" 
+      const email = user.email && isValidEmailFormat(user.email) ? user.email : null;
+      const name = user.name != null && String(user.name).trim() !== "" ? String(user.name).trim() : null;
+      res.json({
+        email,
+        name,
+        role: user.role || "user"
       });
     } catch (e) {
       res.status(500).json({ error: "Failed" });
@@ -91,14 +139,16 @@ export default function register({ app, getDb, signToken, getFileUsers, setFileU
     try {
       const { email } = req.body || {};
       if (!email) return res.status(400).json({ error: "Email required" });
+      const normalizedEmail = normalizeEmail(email);
+      if (!normalizedEmail || !isValidEmailFormat(normalizedEmail)) return res.status(400).json({ error: "Please enter a valid email (letters, numbers, @ and . only)" });
 
       const db = getDb();
       let user = null;
       if (db) {
-        user = await db.collection("users").findOne({ email });
+        user = await db.collection("users").findOne({ email: normalizedEmail });
       } else {
         const fileUsers = getFileUsers();
-        user = fileUsers.find((u) => u.email === email);
+        user = fileUsers.find((u) => u.email === normalizedEmail);
       }
 
       // Always return success to prevent email enumeration
@@ -114,12 +164,12 @@ export default function register({ app, getDb, signToken, getFileUsers, setFileU
       // Save token to user
       if (db) {
         await db.collection("users").updateOne(
-          { email },
+          { email: normalizedEmail },
           { $set: { resetPasswordToken, resetPasswordExpires } }
         );
       } else {
         const fileUsers = getFileUsers();
-        const userIndex = fileUsers.findIndex((u) => u.email === email);
+        const userIndex = fileUsers.findIndex((u) => u.email === normalizedEmail);
         if (userIndex >= 0) {
           fileUsers[userIndex] = { ...fileUsers[userIndex], resetPasswordToken, resetPasswordExpires };
           setFileUsers(fileUsers);
@@ -127,17 +177,29 @@ export default function register({ app, getDb, signToken, getFileUsers, setFileU
         }
       }
 
-      // Check if SMTP is configured
-      if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-        console.error("SMTP credentials not configured. Please set SMTP_HOST, SMTP_USER, and SMTP_PASS in backend/.env");
-        // Still return success to prevent email enumeration, but log the error
-        return res.json({ message: "If an account exists with this email, a password reset link has been sent." });
-      }
-
-      // Send email
       const frontendUrl = process.env.FRONTEND_URL || "http://localhost:8080";
       const resetUrl = `${frontendUrl}/reset-password?token=${resetToken}`;
 
+      // Check if SMTP is configured (accept SMTP_PASS or SMTP_PASSWORD)
+      const smtpPass = getSmtpPass();
+      const smtpConfigured = process.env.SMTP_HOST && process.env.SMTP_USER && smtpPass;
+      if (!smtpConfigured) {
+        console.error("SMTP credentials not configured. Set SMTP_HOST, SMTP_USER, and SMTP_PASS (or SMTP_PASSWORD) in backend/.env to send reset emails.");
+        if (process.env.NODE_ENV !== "production") {
+          console.log("Development: password reset link (valid 1 hour):", resetUrl);
+          return res.json({
+            message: "If an account exists with this email, a password reset link has been sent.",
+            emailSent: false,
+            resetLink: resetUrl,
+          });
+        }
+        return res.status(503).json({
+          error: "Password reset email is not configured. Please contact support.",
+          emailSent: false,
+        });
+      }
+
+      // Send email
       const transporterConfig = {
         host: process.env.SMTP_HOST,
         port: Number(process.env.SMTP_PORT) || 587,
@@ -145,10 +207,10 @@ export default function register({ app, getDb, signToken, getFileUsers, setFileU
       };
 
       // Only add auth if credentials are provided
-      if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+      if (process.env.SMTP_USER && smtpPass) {
         transporterConfig.auth = {
           user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS,
+          pass: smtpPass,
         };
       }
 
@@ -156,7 +218,7 @@ export default function register({ app, getDb, signToken, getFileUsers, setFileU
 
       await transporter.sendMail({
         from: process.env.SMTP_FROM || process.env.SMTP_USER,
-        to: email,
+        to: normalizedEmail,
         subject: "Password Reset Request",
         html: `
           <h2>Password Reset Request</h2>
@@ -167,7 +229,10 @@ export default function register({ app, getDb, signToken, getFileUsers, setFileU
         `,
       });
 
-      res.json({ message: "If an account exists with this email, a password reset link has been sent." });
+      res.json({
+        message: "If an account exists with this email, a password reset link has been sent.",
+        emailSent: true,
+      });
     } catch (e) {
       console.error("Forgot password error:", e);
       // Check if it's an authentication error
@@ -185,6 +250,7 @@ export default function register({ app, getDb, signToken, getFileUsers, setFileU
     try {
       const { token, password } = req.body || {};
       if (!token || !password) return res.status(400).json({ error: "Token and password required" });
+      if (!isValidPassword(password)) return res.status(400).json({ error: "Password must be at least 8 characters" });
 
       const resetPasswordToken = crypto.createHash("sha256").update(token).digest("hex");
 

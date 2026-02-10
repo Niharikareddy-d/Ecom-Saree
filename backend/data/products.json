@@ -1,65 +1,15 @@
 [
   {
-    "id": "1",
-    "name": "Emerald Silk Saree",
-    "brand": "Saree Elegance",
-    "images": [
-      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153328_product-1.jpg",
-      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153478_hero-saree-1.jpg",
-      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153540_hero-saree-2.jpg",
-      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153616_hero-saree-3.jpg",
-      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153672_1763620749145_600-TT11JUN27038.webp"
-    ],
-    "price": 12999,
-    "originalPrice": 15999,
-    "discount": 19,
-    "colors": [
-      "Emerald Green",
-      "Gold"
-    ],
-    "fabrics": [
-      "Pure Silk"
-    ],
-    "measurements": {
-      "length": "6.3 meters",
-      "width": "1.2 meters"
-    },
-    "care": "Dry clean only",
-    "stock": 15,
-    "rating": 4.5,
-    "reviews": [
-      {
-        "id": "r1",
-        "author": "Priya S.",
-        "rating": 5,
-        "comment": "Absolutely stunning saree! The silk quality is exceptional.",
-        "date": "2024-01-15",
-        "images": []
-      },
-      {
-        "id": "1763720053377",
-        "author": "user1@gmail.com",
-        "rating": 4,
-        "comment": "nice",
-        "date": "2025-11-21",
-        "images": [
-          "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153767_1763720053360_product-4.jpg"
-        ]
-      }
-    ],
-    "category": "Silk Sarees",
-    "occasion": "Wedding",
-    "isBestSeller": true,
-    "onSale": false
-  },
-  {
     "id": "2",
     "name": "Royal Blue Banarasi",
     "brand": "Saree Elegance",
     "images": [
       "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153825_product-2.jpg",
       "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153869_hero-saree-2.jpg",
-      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153950_hero-saree-3.jpg"
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973153950_hero-saree-3.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770289868035_pose1_variation_1_bg1__1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770289882525_K8314977_01.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770293142850_K8314977_01.webp"
     ],
     "price": 18999,
     "originalPrice": 22999,
@@ -92,7 +42,10 @@
     "category": "Banarasi Sarees",
     "occasion": "Festival",
     "isBestSeller": true,
-    "onSale": false
+    "onSale": false,
+    "isSale": false,
+    "isBestseller": false,
+    "saveAmount": 34
   },
   {
     "id": "3",
@@ -100,7 +53,11 @@
     "brand": "Saree Elegance",
     "images": [
       "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154041_product-3.jpg",
-      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154082_hero-saree-1.jpg"
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154082_hero-saree-1.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290331331_K8314977_01.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290334488_pose1_variation_1_bg2.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290336895_K8314920_1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290340379_K8314921-PINK_01_68eecaaf-7e62-4079-9258-55d14df94924.webp"
     ],
     "price": 9999,
     "originalPrice": 12999,
@@ -119,10 +76,21 @@
     "care": "Dry clean only",
     "stock": 20,
     "rating": 4.7,
-    "reviews": [],
+    "reviews": [
+      {
+        "id": "1770207415170",
+        "author": "vishnumatamala10@gmail.com",
+        "rating": 5,
+        "comment": "it is bad  product don't buy it.waste of money",
+        "images": [],
+        "date": "2026-02-04"
+      }
+    ],
     "category": "Silk Sarees",
     "occasion": "Party",
-    "isBestSeller": false
+    "isBestSeller": false,
+    "isSale": false,
+    "isBestseller": false
   },
   {
     "id": "4",
@@ -130,7 +98,11 @@
     "brand": "Saree Elegance",
     "images": [
       "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154128_product-4.jpg",
-      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154192_hero-saree-3.jpg"
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1763973154192_hero-saree-3.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290710273_K8314920_1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290713033_K8314977_01.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770293263282_pose1_variation_1_bg1__1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770290718505_K8314921-PINK_01_68eecaaf-7e62-4079-9258-55d14df94924.webp"
     ],
     "price": 24999,
     "originalPrice": 29999,
@@ -160,7 +132,9 @@
       }
     ],
     "category": "Kanjeevaram Sarees",
-    "occasion": "Wedding"
+    "occasion": "Wedding",
+    "isSale": false,
+    "isBestseller": false
   },
   {
     "id": "0962abea-1e78-4f7b-8bbc-4042432f68ae",
@@ -213,7 +187,9 @@
     "rating": 0,
     "reviews": [],
     "category": "Banarasi Sarees",
-    "occasion": ""
+    "occasion": "",
+    "isSale": true,
+    "isBestseller": true
   },
   {
     "id": "1617ee45-83d6-41cc-804c-c1a756066ecd",
@@ -235,7 +211,9 @@
     "rating": 0,
     "reviews": [],
     "category": "Silk Sarees",
-    "occasion": ""
+    "occasion": "",
+    "isSale": false,
+    "isBestseller": true
   },
   {
     "id": "715c9bf2-acf3-418e-a648-eff6ead2c5af",
@@ -318,7 +296,9 @@
     "occasion": "",
     "createdAt": 1763628129369,
     "onSale": true,
-    "isBestSeller": true
+    "isBestSeller": true,
+    "isSale": false,
+    "isBestseller": true
   },
   {
     "id": "22484bfe-8241-4a85-8750-9f318d85de71",
@@ -349,5 +329,224 @@
     "createdAt": 1763972664560,
     "isBestSeller": false,
     "onSale": false
+  },
+  {
+    "name": "pink saree",
+    "price": 10000,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770027478161_shopping__1_.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770027478449_shopping.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770027478521_shopping__2_.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770027478567_shopping__3_.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770027478616_shopping__1_.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770027478674_shopping.webp"
+    ],
+    "stock": 12,
+    "category": "Lenin Shibori Sarees",
+    "originalPrice": 1200,
+    "saveAmount": 1200,
+    "discount": 90,
+    "colorLinks": [],
+    "id": "1770027478756",
+    "createdAt": 1770027478756,
+    "isSale": true,
+    "isBestseller": true
+  },
+  {
+    "name": "sdfasfas",
+    "price": 12314,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029970497_K9361049_01_78c708eb-ea94-43b3-9d36-2ad8b211da91.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029971114_K9361049_04.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029972021_K9361049_04.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029973244_K9361049_02_4465e0b8-6e84-4990-a861-20d79f370d2d.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029974672_K9361049_02_4465e0b8-6e84-4990-a861-20d79f370d2d.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029975904_K9361049_03.webp"
+    ],
+    "stock": 22,
+    "category": "Lenin Tissue",
+    "originalPrice": 42342,
+    "saveAmount": 4234,
+    "discount": 100,
+    "colorLinks": [],
+    "id": "1770029976687",
+    "createdAt": 1770029976687
+  },
+  {
+    "name": "sdfasfas",
+    "price": 12314,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029976328_K9361049_01_78c708eb-ea94-43b3-9d36-2ad8b211da91.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029977329_K9361049_04.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029977747_K9361049_04.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029978531_K9361049_02_4465e0b8-6e84-4990-a861-20d79f370d2d.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029979376_K9361049_02_4465e0b8-6e84-4990-a861-20d79f370d2d.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770029980308_K9361049_03.webp"
+    ],
+    "stock": 22,
+    "category": "Lenin Tissue",
+    "originalPrice": 42342,
+    "saveAmount": 4234,
+    "discount": 100,
+    "colorLinks": [],
+    "id": "1770029980837",
+    "createdAt": 1770029980837
+  },
+  {
+    "name": "asdfae",
+    "price": 12233,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030311039_K9361049_01_78c708eb-ea94-43b3-9d36-2ad8b211da91.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030311964_K9361049_04.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030312602_K9361049_02_4465e0b8-6e84-4990-a861-20d79f370d2d.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030313063_K9361049_03.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030313550_K9361049_03.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030315667_K9361049_04.webp"
+    ],
+    "stock": 12,
+    "category": "Lenin Tissue",
+    "originalPrice": 2342,
+    "saveAmount": 123,
+    "discount": 100,
+    "colorLinks": [],
+    "id": "1770030316771",
+    "createdAt": 1770030316771
+  },
+  {
+    "name": "sadfsdf",
+    "price": 1234,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770030941271_shopping__2_.webp"
+    ],
+    "stock": 22,
+    "category": "kanchipattu",
+    "originalPrice": 3242,
+    "saveAmount": 24,
+    "discount": 100,
+    "colorLinks": [],
+    "id": "1770030941481",
+    "createdAt": 1770030941481,
+    "isSale": true,
+    "isBestseller": true
+  },
+  {
+    "name": "asdfasd",
+    "price": 123,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770108621265_K9361049_01_78c708eb-ea94-43b3-9d36-2ad8b211da91.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770108621693_K9361049_03.webp"
+    ],
+    "stock": 33,
+    "category": "Fancy",
+    "originalPrice": 1235,
+    "saveAmount": 35434,
+    "discount": 100,
+    "colorLinks": [],
+    "id": "1770108621762",
+    "createdAt": 1770108621762,
+    "isSale": true,
+    "isBestseller": false
+  },
+  {
+    "name": "asdfasfdasfd",
+    "price": 2123,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770361480340_K8314921-PINK_01_68eecaaf-7e62-4079-9258-55d14df94924.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770361480939_pose1_variation_1_bg2.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770361481014_pose1_variation_1_bg1__1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770361481097_K8314920_1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770361481230_K8314977_01.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770361481323_K8314920_1.webp"
+    ],
+    "stock": 12,
+    "category": "Organza",
+    "originalPrice": 3424,
+    "saveAmount": 4323,
+    "discount": 10,
+    "colorLinks": [],
+    "description": "asdfasdfasda\nsdfa\na\ndfa\nsdf\nasd\nfa\nsdf\na\nsdf\na\nsdf\na\nsf\na\ns\nfd\na\nsdf\na\ns\ndf\na\ns\ndf\na\ns\nfd\na\nsdf\na\ns\n\nfa\ns\nf\na\ns\nfa\ns\ndf\na\nsd\nf\nas\nf\na\nf\na\nsdf\n\nas\nf\na\nsf\na\nsf\n\na\nsf\na\n\nf\na",
+    "details": "qwerqwerqwerqwer",
+    "care": "qwerqwre",
+    "id": "1770361481441",
+    "createdAt": 1770361481441
+  },
+  {
+    "name": "asdfgqwer",
+    "price": 1234,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770369541377_K8314920_1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770369541778_K8314977_01.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770369541832_K8314920_1.webp",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770369541890_K8314921-PINK_01_68eecaaf-7e62-4079-9258-55d14df94924.webp"
+    ],
+    "stock": 1,
+    "category": "Organza",
+    "originalPrice": 34,
+    "saveAmount": 334,
+    "discount": 100,
+    "colorLinks": [],
+    "description": "my own saree",
+    "details": "seefas as sf",
+    "care": "sdfasdfasdf as",
+    "occasion": "sdff",
+    "measurements": {
+      "length": "sdf",
+      "width": "asdf"
+    },
+    "id": "1770369541979",
+    "createdAt": 1770369541979
+  },
+  {
+    "name": "ASDFF",
+    "price": 1233,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770613387180_product-1770613337444.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770613388282_product-1770613341950.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770613388645_product-1770613346937.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770613388977_product-1770613353168.jpg"
+    ],
+    "stock": 2,
+    "category": "Kanjeevaram Sarees",
+    "originalPrice": 332,
+    "discount": 32,
+    "colorLinks": [],
+    "description": "SDFASDFA",
+    "details": "ASFASFD",
+    "care": "ASDFASFD",
+    "occasion": "AFSDF",
+    "measurements": {
+      "length": "23",
+      "width": "233"
+    },
+    "id": "1770613389165",
+    "createdAt": 1770613389165
+  },
+  {
+    "name": "hkkljlklj",
+    "price": 2321,
+    "images": [
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770620000626_product-1770619928768.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770620000979_product-1770619933498.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770620001201_product-1770619939230.jpg",
+      "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770620001295_product-1770619943201.jpg"
+    ],
+    "stock": 1,
+    "category": "cotton",
+    "originalPrice": 234,
+    "saveAmount": 32,
+    "discount": 42,
+    "colorLinks": [],
+    "description": "dfasdfasdfasdf",
+    "details": "asdfasdfasdf",
+    "care": "safsadfasdf",
+    "occasion": "asfdasdfa",
+    "measurements": {
+      "length": "sdfas",
+      "width": "sdfasd"
+    },
+    "id": "1770620001429",
+    "createdAt": 1770620001429,
+    "isSale": false,
+    "isBestseller": false
   }
 ]

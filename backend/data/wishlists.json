@@ -1,10 +1,11 @@
 {
-  "user2@gmail.com": [
-    {
-      "productId": "2"
-    }
-  ],
+  "user2@gmail.com": [],
   "admin@example.com": [
     "2"
-  ]
+  ],
+  "user3@gmail.com": [],
+  "megha@gmail.com": [],
+  "vishnumatamala@gmail.com": [],
+  "vishnumatamala10@gmail.com": [],
+  "jayanthyeswanth9@gmail.com": []
 }

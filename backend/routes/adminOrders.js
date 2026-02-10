@@ -66,13 +66,15 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getOrd
     }
   });
 
+  const STAGES = ["placed", "dispatched", "in_transit", "out_for_delivery", "delivered"];
+
   router.put("/:id/item/:pid", authMiddleware, adminOnly, async (req, res) => {
     try {
       const id = req.params.id;
       const pid = req.params.pid;
       const { stage } = req.body || {};
-      const valid = new Set(["placed", "dispatched", "in_transit", "shipped", "out_for_delivery", "delivered"]);
-      if (!stage || !valid.has(stage)) return res.status(400).json({ error: "invalid stage" });
+      if (!stage || !STAGES.includes(stage)) return res.status(400).json({ error: "invalid stage" });
+      const stageIdx = STAGES.indexOf(stage);
       const db = getDb();
       if (db) {
         const order = await db.collection("orders").findOne({ $or: [{ id }, { _id: id }] });
@@ -81,10 +83,16 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getOrd
         const idx = items.findIndex((it) => it.productId === pid);
         if (idx === -1) return res.status(404).json({ error: "Item not found" });
         const progress = items[idx].progress || {};
+        let currentIdx = -1;
+        for (let i = STAGES.length - 1; i >= 0; i--) {
+          if (progress[STAGES[i]]) { currentIdx = i; break; }
+        }
+        if (currentIdx < 0 && stage !== "placed") return res.status(400).json({ error: "Stages must be checked one by one; set placed first" });
+        if (currentIdx >= 0 && stageIdx !== currentIdx + 1) return res.status(400).json({ error: "Stages must be checked one by one in order" });
         progress[stage] = Date.now();
         items[idx].progress = progress;
-        const nextStatus = ["placed", "dispatched", "in_transit", "shipped", "out_for_delivery", "delivered"].findLast((s) => progress[s]);
-        await db.collection("orders").updateOne({ $or: [{ id }, { _id: id }] }, { $set: { items, status: nextStatus || order.status } });
+        const nextStatus = STAGES.findLast((s) => progress[s]) || order.status;
+        await db.collection("orders").updateOne({ $or: [{ id }, { _id: id }] }, { $set: { items, status: nextStatus } });
         return res.json({ success: true });
       }
       const orders = getOrders();
@@ -97,11 +105,17 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getOrd
           const iIdx = items.findIndex((it) => it.productId === pid);
           if (iIdx === -1) break;
           const progress = items[iIdx].progress || {};
+          let currentIdx = -1;
+          for (let i = STAGES.length - 1; i >= 0; i--) {
+            if (progress[STAGES[i]]) { currentIdx = i; break; }
+          }
+          if (currentIdx < 0 && stage !== "placed") return res.status(400).json({ error: "Stages must be checked one by one; set placed first" });
+          if (currentIdx >= 0 && stageIdx !== currentIdx + 1) return res.status(400).json({ error: "Stages must be checked one by one in order" });
           progress[stage] = Date.now();
           items[iIdx].progress = progress;
-          const nextStatus = ["placed", "dispatched", "in_transit", "shipped", "out_for_delivery", "delivered"].findLast((s) => progress[s]);
+          const nextStatus = STAGES.findLast((s) => progress[s]) || list[oIdx].status;
           list[oIdx].items = items;
-          list[oIdx].status = nextStatus || list[oIdx].status;
+          list[oIdx].status = nextStatus;
           orders[email] = list;
           setOrders(orders);
           saveOrders();

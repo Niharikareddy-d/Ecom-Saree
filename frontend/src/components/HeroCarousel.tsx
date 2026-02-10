@@ -1,6 +1,5 @@
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { getApiUrl } from "@/lib/auth";
 import hero1 from "@/assets/hero-saree-1.jpg";
@@ -13,9 +12,15 @@ const defaultSlides = [
   { image: hero3, title: "Luxury Redefined", subtitle: "Experience the finest sarees for every occasion" },
 ];
 
+const SWIPE_THRESHOLD = 50;
+
 const HeroCarousel = () => {
+  const navigate = useNavigate();
   const [current, setCurrent] = useState(0);
   const [slides, setSlides] = useState(defaultSlides);
+  const [heroSettings, setHeroSettings] = useState<any | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const isDragging = useRef(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -42,60 +47,206 @@ const HeroCarousel = () => {
     })();
   }, []);
 
-  const next = () => setCurrent((prev) => (prev + 1) % slides.length);
-  const prev = () => setCurrent((prev) => (prev - 1 + slides.length) % slides.length);
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch(`${apiBase}/api/settings`);
+        if (!res.ok) return;
+        const data = await res.json();
+        setHeroSettings(data || {});
+      } catch {
+        // ignore, fall back to defaults
+      }
+    })();
+  }, []);
+
+  const goNext = useCallback(() => {
+    setCurrent((prev) => (prev + 1) % slides.length);
+  }, [slides.length]);
+
+  const goPrev = useCallback(() => {
+    setCurrent((prev) => (prev - 1 + slides.length) % slides.length);
+  }, [slides.length]);
+
+  const handleSwipeEnd = useCallback(
+    (endX: number) => {
+      const start = touchStart.current;
+      touchStart.current = null;
+      isDragging.current = false;
+      if (!start) return;
+      const delta = start.x - endX;
+      if (Math.abs(delta) < SWIPE_THRESHOLD) return;
+      if (delta > 0) goNext();
+      else goPrev();
+    },
+    [goNext, goPrev]
+  );
+
+  const onTouchStart = useCallback((e: React.TouchEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (target && target.closest("a,button")) return;
+    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    isDragging.current = true;
+  }, []);
+
+  const onTouchMove = useCallback(() => {
+    // Touch move: swipe direction is determined on touch end
+  }, []);
+
+  const onTouchEnd = useCallback(
+    (e: React.TouchEvent) => {
+      const target = e.changedTouches[0] ? document.elementFromPoint(e.changedTouches[0].clientX, e.changedTouches[0].clientY) as HTMLElement | null : null;
+      if (target && target.closest("a,button")) return;
+      if (e.changedTouches[0]) handleSwipeEnd(e.changedTouches[0].clientX);
+    },
+    [handleSwipeEnd]
+  );
+
+  const onPointerDown = useCallback((e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement | null;
+    if (target && target.closest("a,button")) return;
+    touchStart.current = { x: e.clientX, y: e.clientY };
+    isDragging.current = true;
+  }, []);
+
+  const onPointerUp = useCallback(
+    (e: React.PointerEvent) => {
+      if (e.button !== 0) return;
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest("a,button")) {
+        touchStart.current = null;
+        isDragging.current = false;
+        return;
+      }
+      if (touchStart.current) handleSwipeEnd(e.clientX);
+    },
+    [handleSwipeEnd]
+  );
 
   return (
-    <div className="relative h-[600px] overflow-hidden">
-      {slides.map((slide, index) => (
-        <div
-          key={index}
-          className={`absolute inset-0 transition-opacity duration-700 ${
-            index === current ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          <img
-            src={slide.image}
-            alt={slide.title}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent" />
-          <div className="absolute inset-0 flex items-center">
-            <div className="container px-4">
-              <div className="max-w-2xl space-y-4 text-white">
-                <h1 className="font-serif text-5xl md:text-6xl font-bold leading-tight">
-                  {slide.title}
-                </h1>
-                <p className="text-xl md:text-2xl text-white/90">
-                  {slide.subtitle}
-                </p>
-                <Link to="/products">
-                  <Button size="lg" className="mt-4 bg-primary hover:bg-primary/90">
-                    Shop Now
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      ))}
+    <div
+      className="relative w-full h-[50vh] min-h-[280px] max-h-[480px] md:h-[85vh] md:min-h-[500px] md:max-h-[90vh] overflow-hidden touch-pan-y select-none"
+      style={{ touchAction: "pan-y" }}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerLeave={(e) => {
+        if (touchStart.current && e.buttons === 0) handleSwipeEnd(e.clientX);
+      }}
+      onPointerCancel={(e) => {
+        if (touchStart.current) handleSwipeEnd(e.clientX);
+      }}
+    >
+      {slides.map((slide, index) => {
+        const settingsLoaded = heroSettings !== null;
+        const hasPerSlide =
+          settingsLoaded &&
+          (Array.isArray(heroSettings?.heroTitles) ||
+            Array.isArray(heroSettings?.heroSubtitles) ||
+            Array.isArray(heroSettings?.heroButtonLabels) ||
+            Array.isArray(heroSettings?.heroButtonLinks) ||
+            Array.isArray(heroSettings?.heroHeadingEnableds) ||
+            Array.isArray(heroSettings?.heroSubtitleEnableds) ||
+            Array.isArray(heroSettings?.heroButtonEnableds));
 
-      <Button
-        variant="ghost"
-        size="icon"
-        className="absolute left-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white"
-        onClick={prev}
-      >
-        <ChevronLeft className="h-6 w-6" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="absolute right-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white"
-        onClick={next}
-      >
-        <ChevronRight className="h-6 w-6" />
-      </Button>
+        const titles = Array.isArray(heroSettings?.heroTitles) ? heroSettings.heroTitles : [];
+        const subtitles = Array.isArray(heroSettings?.heroSubtitles) ? heroSettings.heroSubtitles : [];
+        const buttonLabels = Array.isArray(heroSettings?.heroButtonLabels) ? heroSettings.heroButtonLabels : [];
+        const buttonLinks = Array.isArray(heroSettings?.heroButtonLinks) ? heroSettings.heroButtonLinks : [];
+        const headingEnabledArr = Array.isArray(heroSettings?.heroHeadingEnableds) ? heroSettings.heroHeadingEnableds : [];
+        const subtitleEnabledArr = Array.isArray(heroSettings?.heroSubtitleEnableds) ? heroSettings.heroSubtitleEnableds : [];
+        const buttonEnabledArr = Array.isArray(heroSettings?.heroButtonEnableds) ? heroSettings.heroButtonEnableds : [];
+
+        const headingEnabled = hasPerSlide ? headingEnabledArr[index] !== false : true;
+        const subtitleEnabled = hasPerSlide ? subtitleEnabledArr[index] !== false : true;
+        const buttonEnabled = hasPerSlide ? buttonEnabledArr[index] !== false : true;
+
+        const title = hasPerSlide
+          ? (titles[index] ?? "")
+          : (settingsLoaded ? (heroSettings?.heroTitle || slide.title) : "");
+        const subtitle = hasPerSlide
+          ? (subtitles[index] ?? "")
+          : (settingsLoaded ? (heroSettings?.heroSubtitle || slide.subtitle) : "");
+        const buttonLabel = hasPerSlide
+          ? (buttonLabels[index] ?? "")
+          : (settingsLoaded ? (heroSettings?.heroButtonLabel || "") : "");
+        const rawButtonLink = hasPerSlide
+          ? (buttonLinks[index] ?? "")
+          : (settingsLoaded ? (heroSettings?.heroButtonLink || "/products") : "/products");
+
+        const buttonLink = rawButtonLink && !/^https?:\/\//.test(rawButtonLink)
+          ? (rawButtonLink.startsWith("/") ? rawButtonLink : `/${rawButtonLink}`)
+          : rawButtonLink || "/products";
+
+        return (
+          <div
+            key={index}
+            className={`absolute inset-0 transition-opacity duration-700 ${
+              index === current ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <img
+              src={slide.image}
+              alt={title}
+              className="w-full h-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent pointer-events-none" />
+            {(headingEnabled && title) || (subtitleEnabled && subtitle) || (buttonEnabled && buttonLabel) ? (
+              <div className="absolute inset-0 flex items-center pointer-events-none z-10">
+                <div className="container px-4 pointer-events-none">
+                  <div className="max-w-2xl space-y-4 text-white pointer-events-none">
+                    {headingEnabled && title && (
+                      <h1 className="font-serif text-5xl md:text-6xl font-bold leading-tight pointer-events-none">
+                        {title}
+                      </h1>
+                    )}
+                    {subtitleEnabled && subtitle && (
+                      <p className="text-xl md:text-2xl text-white/90 pointer-events-none">
+                        {subtitle}
+                      </p>
+                    )}
+                    {buttonEnabled && buttonLabel && (
+                      <div className="pointer-events-auto relative z-20">
+                        <Button 
+                          size="lg" 
+                          className="mt-4 bg-primary hover:bg-primary/90 relative z-30"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (/^https?:\/\//.test(buttonLink)) {
+                              window.location.href = buttonLink;
+                            } else {
+                              navigate(buttonLink);
+                            }
+                          }}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            touchStart.current = null;
+                            isDragging.current = false;
+                          }}
+                          onTouchStart={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            touchStart.current = null;
+                            isDragging.current = false;
+                          }}
+                          style={{ pointerEvents: 'auto' }}
+                        >
+                          {buttonLabel}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
 
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
         {slides.map((_, index) => (

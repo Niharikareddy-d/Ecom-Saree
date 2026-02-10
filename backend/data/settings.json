@@ -1,1 +1,65 @@
-{}
+{
+  "socialLinks": [],
+  "shippingCharges": [],
+  "whatsappNumber": "9876543210",
+  "heroTitles": [
+    "Luxury Redefined ",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "heroSubtitles": [
+    "Experience the finest sarees for every occassion",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "heroButtonLabels": [
+    "Shop Now",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "heroButtonLinks": [
+    "product",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "heroTitle": "Luxury Redefined ",
+  "heroSubtitle": "Experience the finest sarees for every occassion",
+  "heroButtonLabel": "Shop Now",
+  "heroButtonLink": "product",
+  "heroEnableds": [
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "heroHeadingEnableds": [
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "heroSubtitleEnableds": [
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "heroButtonEnableds": [
+    true,
+    true,
+    true,
+    true,
+    true
+  ]
+}

@@ -1,13 +1,14 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ShoppingCart, User, Search, Menu } from "lucide-react";
+import { ShoppingCart, User, Search, Menu, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetContent,
   SheetTrigger,
+  SheetClose,
 } from "@/components/ui/sheet";
 import { getRole, getToken, clearAuth, getApiUrl, authFetch } from "@/lib/auth";
 import { toast } from "@/components/ui/sonner";
@@ -27,9 +28,36 @@ const Layout = ({ children }: LayoutProps) => {
   const [authed, setAuthed] = useState<boolean>(!!getToken());
   const [adminOrdersCount, setAdminOrdersCount] = useState<number>(0);
   const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const isUserNavActive = (path: string, category?: string) => {
+    if (path !== "/products") return location.pathname === path;
+    if (category) return location.pathname === "/products" && searchParams.get("category") === category;
+    return location.pathname === "/products" && !searchParams.get("category");
+  };
+  const isAdminNavActive = (path: string) => location.pathname === path;
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [userName, setUserName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!authed && role !== "admin") {
+      setUserName(null);
+      return;
+    }
+    (async () => {
+      try {
+        const res = await authFetch("/api/auth/me");
+        if (res.ok) {
+          const data = await res.json();
+          const name = data.name != null && String(data.name).trim() !== "" ? String(data.name).trim() : null;
+          setUserName(name);
+        }
+      } catch {
+        setUserName(null);
+      }
+    })();
+  }, [authed, role]);
   useEffect(() => {
     setRole(getRole());
     setCartCount(getCount());
@@ -142,33 +170,131 @@ const Layout = ({ children }: LayoutProps) => {
       <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
         <div className="container flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-6">
-            <Sheet>
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="md:hidden">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left">
-                <nav className="flex flex-col gap-4">
-                  <Link to="/" className="text-lg font-medium hover:text-primary">
-                    Home
-                  </Link>
-                  <Link to="/products" className="text-lg font-medium hover:text-primary">
-                    Shop
-                  </Link>
-                  <Link to="/products?category=sale" className="text-lg font-medium hover:text-primary">
-                    Sale
-                  </Link>
-                  <Link to="/products?category=bestsellers" className="text-lg font-medium hover:text-primary">
-                    Best Sellers
-                  </Link>
-                  <Link to="/pages/about-us" className="text-lg font-medium hover:text-primary">
-                    About Us
-                  </Link>
-                  <Link to="/blog" className="text-lg font-medium hover:text-primary">
-                    Blog
-                  </Link>
+              <SheetContent side="left" className="flex w-64 max-w-[70%] flex-col border-r bg-background/60 backdrop-blur-md sm:max-w-[260px]">
+                <nav className="flex flex-1 flex-col divide-y divide-border/40 pt-2">
+                  {role === "admin" ? (
+                    <>
+                      <SheetClose asChild>
+                        <Link to="/admin" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin") ? "text-primary" : ""}`}>
+                          Admin Dashboard
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/admin/lander-assets" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/lander-assets") ? "text-primary" : ""}`}>
+                          Lander Assets
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/admin/products" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/products") ? "text-primary" : ""}`}>
+                          Manage Products
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/admin/orders" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/orders") ? "text-primary" : ""}`}>
+                          Orders
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/admin/support" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/support") ? "text-primary" : ""}`}>
+                          Support
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/admin/blogs" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/blogs") ? "text-primary" : ""}`}>
+                          Blogs
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/admin/gallery" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/gallery") ? "text-primary" : ""}`}>
+                          Gallery
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/admin/settings" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isAdminNavActive("/admin/settings") ? "text-primary" : ""}`}>
+                          Settings
+                        </Link>
+                      </SheetClose>
+                    </>
+                  ) : (
+                    <>
+                      <SheetClose asChild>
+                        <Link to="/" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${location.pathname === "/" ? "text-primary" : ""}`}>
+                          Home
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/products" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isUserNavActive("/products") ? "text-primary" : ""}`}>
+                          Shop
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/products?category=sale" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isUserNavActive("/products", "sale") ? "text-primary" : ""}`}>
+                          Sale
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/products?category=bestsellers" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isUserNavActive("/products", "bestsellers") ? "text-primary" : ""}`}>
+                          Best Sellers
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/pages/about-us" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isUserNavActive("/pages/about-us") ? "text-primary" : ""}`}>
+                          About Us
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link to="/blog" className={`py-3 text-[1.0625rem] font-medium hover:text-primary ${isUserNavActive("/blog") ? "text-primary" : ""}`}>
+                          Blog
+                        </Link>
+                      </SheetClose>
+                    </>
+                  )}
                 </nav>
+                {(authed || role === "admin") && (
+                  <div className="mt-auto border-t border-border/50 pt-4">
+                    <p className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Account</p>
+                    <div className="flex flex-col gap-2">
+                      <SheetClose asChild>
+                        <Link to={role === "admin" ? "/admin" : "/account"}>
+                          <Button
+                            variant="outline"
+                            className="w-full justify-start gap-2 font-medium truncate"
+                            size="sm"
+                            title={role === "admin" ? "Admin Panel" : "My Account"}
+                          >
+                            <User className="h-4 w-4 shrink-0" />
+                            <span className="truncate">
+                              {role === "admin"
+                                ? "Admin"
+                                : userName || (getEmail() ? getEmail()!.split("@")[0] : null) || "My Account"}
+                            </span>
+                          </Button>
+                        </Link>
+                      </SheetClose>
+                      <Button
+                        variant="ghost"
+                        className="w-full justify-start gap-2 text-muted-foreground hover:text-destructive"
+                        size="sm"
+                        onClick={() => {
+                          clearAuth();
+                          clearCart();
+                          clearWishlist();
+                          setMenuOpen(false);
+                          navigate("/login");
+                        }}
+                      >
+                        <LogOut className="h-4 w-4" />
+                        Logout
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </SheetContent>
             </Sheet>
 
@@ -184,19 +310,34 @@ const Layout = ({ children }: LayoutProps) => {
 
             {role !== "admin" && (
               <nav className="hidden md:flex items-center gap-0">
-                <Link to="/products" className="text-sm font-medium hover:text-primary transition-colors px-2">
+                <Link
+                  to="/products"
+                  className={`text-sm font-medium hover:text-primary transition-colors px-2 ${isUserNavActive("/products") ? "text-primary" : ""}`}
+                >
                   Shop
                 </Link>
-                <Link to="/products?category=sale" className="text-sm font-medium hover:text-primary transition-colors px-2">
+                <Link
+                  to="/products?category=sale"
+                  className={`text-sm font-medium hover:text-primary transition-colors px-2 ${isUserNavActive("/products", "sale") ? "text-primary" : ""}`}
+                >
                   Sale
                 </Link>
-                <Link to="/products?category=bestsellers" className="text-sm font-medium hover:text-primary transition-colors px-2">
+                <Link
+                  to="/products?category=bestsellers"
+                  className={`text-sm font-medium hover:text-primary transition-colors px-2 ${isUserNavActive("/products", "bestsellers") ? "text-primary" : ""}`}
+                >
                   Best Sellers
                 </Link>
-                <Link to="/pages/about-us" className="text-sm font-medium hover:text-primary transition-colors px-2">
+                <Link
+                  to="/pages/about-us"
+                  className={`text-sm font-medium hover:text-primary transition-colors px-2 ${isUserNavActive("/pages/about-us") ? "text-primary" : ""}`}
+                >
                   About Us
                 </Link>
-                <Link to="/blog" className="text-sm font-medium hover:text-primary transition-colors px-2">
+                <Link
+                  to="/blog"
+                  className={`text-sm font-medium hover:text-primary transition-colors px-2 ${isUserNavActive("/blog") ? "text-primary" : ""}`}
+                >
                   Blog
                 </Link>
               </nav>
@@ -216,35 +357,61 @@ const Layout = ({ children }: LayoutProps) => {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") navigate(`/products?query=${encodeURIComponent(searchTerm)}`);
                     }}
-                    placeholder="Type to search"
+                    placeholder="Type To Search"
                     className="w-[220px]"
                   />
                 )}
               </div>
             )}
             {role === "admin" && (
-              <>
+              <div className="hidden md:flex items-center gap-2">
                 <Link to="/admin">
-                  <Button variant="ghost">Products</Button>
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin") ? "text-primary" : ""}`}>
+                    Admin Dashboard
+                  </Button>
+                </Link>
+                <Link to="/admin/lander-assets">
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/lander-assets") ? "text-primary" : ""}`}>
+                    Lander Assets
+                  </Button>
+                </Link>
+                <Link to="/admin/products">
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/products") ? "text-primary" : ""}`}>
+                    Manage Products
+                  </Button>
                 </Link>
                 <Link to="/admin/orders">
-                  <Button variant="ghost" className="relative">
+                  <Button variant="ghost" className={`relative hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/orders") ? "text-primary" : ""}`}>
                     Orders
                     {adminOrdersCount > 0 && (
                       <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-red-500 animate-pulse" />
                     )}
                   </Button>
                 </Link>
+<<<<<<< HEAD
+=======
+                <Link to="/admin/support">
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/support") ? "text-primary" : ""}`}>
+                    Support
+                  </Button>
+                </Link>
+>>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
                 <Link to="/admin/blogs">
-                  <Button variant="ghost">Blogs</Button>
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/blogs") ? "text-primary" : ""}`}>
+                    Blogs
+                  </Button>
                 </Link>
                 <Link to="/admin/gallery">
-                  <Button variant="ghost">Gallery</Button>
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/gallery") ? "text-primary" : ""}`}>
+                    Gallery
+                  </Button>
                 </Link>
                 <Link to="/admin/settings">
-                  <Button variant="ghost">Settings</Button>
+                  <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/settings") ? "text-primary" : ""}`}>
+                    Settings
+                  </Button>
                 </Link>
-              </>
+              </div>
             )}
             {role === "admin" ? (
               <DropdownMenu>
@@ -293,63 +460,83 @@ const Layout = ({ children }: LayoutProps) => {
         </div>
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 overflow-x-hidden">{children}</main>
 
+<<<<<<< HEAD
       <WhatsAppWidget />
 
+=======
+      {!location.pathname.startsWith("/admin") && (
+>>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
       <footer className="border-t bg-card">
-        <div className="container px-4 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="container px-4 py-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <div>
-              <h3 className="font-serif text-lg font-semibold mb-4">Saree Elegance</h3>
+              <h3 className="font-serif text-lg font-semibold mb-3">Saree Elegance</h3>
               <p className="text-sm text-muted-foreground">
                 Premium handcrafted sarees for every occasion
               </p>
             </div>
-            <div>
-              <h4 className="font-semibold mb-4">Support</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li>
-                  <Link to="/track-order" className="hover:text-foreground">Track Order</Link>
-                </li>
-                {footerPages
-                  .filter((page) => page.slug !== "about-us" && page.slug !== "blog")
-                  .map((page) => (
-                    <li key={page.slug}>
-                      <Link to={`/pages/${page.slug}`} className="hover:text-foreground">{page.title}</Link>
-                    </li>
-                  ))}
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Follow Us</h4>
-              <div className="flex flex-col gap-2">
-                {settings?.socialLinks && Array.isArray(settings.socialLinks) && settings.socialLinks.length > 0 ? (
-                  settings.socialLinks.map((link, index) => (
-                    <a
-                      key={index}
-                      href={link.url || "#"}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-muted-foreground hover:text-foreground"
-                    >
-                      {link.name}
-                    </a>
-                  ))
-                ) : (
-                  <>
-                    <a href="#" className="text-muted-foreground hover:text-foreground">Instagram</a>
-                    <a href="#" className="text-muted-foreground hover:text-foreground">Facebook</a>
-                  </>
-                )}
+            <div className="grid grid-cols-2 gap-6 md:contents">
+              <div>
+                <h4 className="font-semibold mb-3">Support</h4>
+                <ul className="space-y-2 text-sm text-muted-foreground">
+                  <li>
+                    <Link to="/track-order" className="hover:text-foreground">Track Order</Link>
+                  </li>
+                  {footerPages
+                    .filter((page) => page.slug !== "about-us" && page.slug !== "blog")
+                    .map((page) => (
+                      <li key={page.slug}>
+                        <Link to={`/pages/${page.slug}`} className="hover:text-foreground">{page.title}</Link>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+              <div>
+                <h4 className="font-semibold mb-3">Follow Us</h4>
+                <div className="flex flex-col gap-2">
+                  {settings?.socialLinks && Array.isArray(settings.socialLinks) && settings.socialLinks.length > 0 ? (
+                    settings.socialLinks.map((link, index) => (
+                      <a
+                        key={index}
+                        href={link.url || "#"}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-muted-foreground hover:text-foreground"
+                      >
+                        {link.name}
+                      </a>
+                    ))
+                  ) : (
+                    <>
+                      <a href="#" className="text-muted-foreground hover:text-foreground">Instagram</a>
+                      <a href="#" className="text-muted-foreground hover:text-foreground">Facebook</a>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           </div>
-          <div className="mt-8 pt-8 border-t text-center text-sm text-muted-foreground">
+          <div className="mt-4 pt-4 border-t text-center text-sm text-muted-foreground py-1">
             © 2025 Saree Elegance. All rights reserved By Speshway Solutions.
           </div>
         </div>
       </footer>
+      )}
+
+      {/* Floating WhatsApp Button - Only for non-admin users */}
+      {settings?.whatsappNumber && settings.whatsappNumber.trim() && role !== "admin" && !location.pathname.startsWith("/admin") && (
+        <a
+          href={`https://wa.me/${settings.whatsappNumber.replace(/\D/g, "")}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-50 hover:opacity-80 transition-opacity duration-200"
+          aria-label="Chat on WhatsApp"
+        >
+          <img src="/images/whatsapp-icon.png?v=3" alt="WhatsApp" className="h-10 w-10 md:h-12 md:w-12 object-contain drop-shadow-lg" />
+        </a>
+      )}
     </div>
   );
 };

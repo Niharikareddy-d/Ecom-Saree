@@ -1,9 +1,7 @@
 import { Link } from "react-router-dom";
-import { Heart, ShoppingCart } from "lucide-react";
+import { Heart } from "lucide-react";
 import { Product } from "@/types/product";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { addToCart } from "@/lib/cart";
 import { toggleWishlist, isWishlisted } from "@/lib/wishlist";
 import { useState, useEffect } from "react";
 
@@ -60,33 +58,38 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
           {product.discount && (
-            <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground">
+            <Badge className="absolute top-1.5 left-1.5 sm:top-3 sm:left-3 text-[10px] px-1.5 py-0 sm:text-xs sm:px-2.5 sm:py-0.5 bg-primary text-primary-foreground border-0">
               {product.discount}% OFF
             </Badge>
           )}
-          <div className={`absolute top-3 right-3 flex flex-col gap-2 transition-opacity ${wish ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
-            <Button size="icon" variant="secondary" className="h-9 w-9 rounded-full" onClick={handleWishlistToggle}>
-              <Heart className={`h-4 w-4 ${wish ? "text-red-500 fill-red-500" : "text-muted-foreground"}`} />
-            </Button>
+          <div className="absolute top-3 right-3 flex flex-col gap-2">
+            <button
+              onClick={handleWishlistToggle}
+              className="cursor-pointer p-1 hover:opacity-80 transition-opacity"
+              aria-label="Add to wishlist"
+            >
+              <Heart className={`h-5 w-5 ${wish ? "text-red-500 fill-red-500" : "text-white drop-shadow-lg"}`} />
+            </button>
           </div>
         </div>
       </Link>
 
       <div className="space-y-2">
         <Link to={`/product/${encodeURIComponent(productId)}`}>
-          <h3 className={`font-serif ${compact ? "text-base" : "text-lg"} font-medium hover:text-primary transition-colors`}>
+          <h3 className={`font-serif ${compact ? "text-base" : "text-lg"} font-semibold hover:text-primary transition-colors`}>
             {product.name}
           </h3>
         </Link>
         
         <div className="flex items-center gap-2">
-          <span className={`${compact ? "text-base" : "text-lg"} font-semibold`}>₹{product.price.toLocaleString()}</span>
+          <span className={`${compact ? "text-base" : "text-lg"} font-semibold`}>₹{(Number(product.price) ?? 0).toLocaleString()}</span>
           {product.originalPrice && (
             <span className="text-sm text-muted-foreground line-through">
               ₹{product.originalPrice.toLocaleString()}
             </span>
           )}
         </div>
+<<<<<<< HEAD
 
         <div className="flex items-center gap-1">
           <div className="flex">
@@ -110,6 +113,8 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
           <ShoppingCart className="h-4 w-4 mr-2" />
           Add to Cart
         </Button>
+=======
+>>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
       </div>
     </div>
   );

@@ -7,8 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { authFetch, clearAuth, getRole, getToken, getEmail } from "@/lib/auth";
+import { isValidEmailFormat } from "@/lib/validation";
 import type { Product } from "@/types/product";
-import { addToCart } from "@/lib/cart";
 import { getWishlist, removeFromWishlist, syncWishlistFromServer } from "@/lib/wishlist";
 
 const Account = () => {
@@ -109,9 +109,8 @@ const Account = () => {
             <div className="bg-card rounded-lg p-6">
               <h2 className="font-serif text-2xl font-bold mb-4">Profile Details</h2>
               <div className="space-y-3">
-                <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Full Name</span><span>{profile?.name || "- not added -"}</span></div>
-                <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Email ID</span><span>{profile?.email || getEmail() || "- not added -"}</span></div>
-                <div className="flex justify-between py-2"><span className="text-muted-foreground">Role</span><span>{profile?.role || role || "guest"}</span></div>
+                <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Full Name</span><span>{profile?.name?.trim() || "- not added -"}</span></div>
+                <div className="flex justify-between py-2"><span className="text-muted-foreground">Email ID</span><span>{(() => { const e = profile?.email || getEmail(); return e && isValidEmailFormat(e) ? e : "- not added -"; })()}</span></div>
               </div>
             </div>
           </TabsContent>
@@ -211,7 +210,15 @@ const WishlistContent = () => {
 };
 
 export default Account;
-type OrderItem = { image?: string; name: string; quantity: number };
+const itemStages = ["placed", "dispatched", "in_transit", "out_for_delivery", "delivered"] as const;
+function itemStatusFromProgress(progress?: Record<string, number>): string {
+  if (!progress) return "placed";
+  for (let i = itemStages.length - 1; i >= 0; i--) {
+    if (progress[itemStages[i]]) return itemStages[i];
+  }
+  return "placed";
+}
+type OrderItem = { productId?: string; trackingId?: string; image?: string; name: string; quantity: number; progress?: Record<string, number> };
 type OrderT = { id: string; createdAt?: number; items?: OrderItem[]; status?: string };
 const OrdersContent = () => {
   const [orders, setOrders] = useState<OrderT[]>([]);
@@ -223,20 +230,6 @@ const OrdersContent = () => {
       } catch (e) { void e; }
     })();
   }, []);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const placeOrder = async () => {
-    try {
-      const res = await authFetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
-      if (res.ok) {
-        const list = await authFetch("/api/orders");
-        if (list.ok) setOrders(await list.json());
-        setErrorMsg(null);
-      } else {
-        const data = await res.json().catch(() => ({}));
-        setErrorMsg((data?.error as string) || "Order failed");
-      }
-    } catch (e) { void e; }
-  };
   if (!orders.length) {
     return (
       <div className="bg-card rounded-lg p-6">
@@ -244,17 +237,17 @@ const OrdersContent = () => {
         <div className="text-center py-12">
           <Package className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
           <p className="text-muted-foreground">No orders yet</p>
-          {errorMsg ? <p className="text-destructive mt-2 text-sm">{errorMsg}</p> : null}
-          <Button className="mt-4" onClick={placeOrder}>Place Order From Cart</Button>
+          <Button className="mt-4" asChild>
+            <a href="/cart">Go to Cart</a>
+          </Button>
         </div>
       </div>
     );
   }
   return (
     <div className="bg-card rounded-lg p-6 space-y-4">
-      <div className="flex items-center justify-between">
+      <div>
         <h2 className="font-serif text-2xl font-bold">Order History</h2>
-        <Button variant="secondary" onClick={placeOrder}>Place Order From Cart</Button>
       </div>
           {orders.map((o) => (
             <div key={o.id} className="border rounded-lg p-4">
@@ -263,18 +256,25 @@ const OrdersContent = () => {
                 <div className="text-sm text-muted-foreground">{new Date(o.createdAt || Date.now()).toLocaleDateString()}</div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {(o.items || []).map((it: OrderItem, idx: number) => (
-                  <a href={`/order/${o.id}`} key={String(idx)} className="flex items-center gap-3 border rounded-md p-2">
-                    <img src={it.image || "/placeholder.svg"} alt="p" className="w-16 h-16 rounded object-cover" />
-                    <div>
-                      <div className="font-semibold text-sm">{it.name}</div>
-                      <div className="text-xs text-muted-foreground">Qty: {it.quantity}</div>
-                      
-                    </div>
-                  </a>
-                ))}
+                {(o.items || []).map((it: OrderItem, idx: number) => {
+                  const status = itemStatusFromProgress(it.progress);
+                  const statusLabel = status.replace(/_/g, " ");
+                  return (
+                    <a href={`/order/${o.id}`} key={it.productId ?? String(idx)} className="flex items-center gap-3 border rounded-md p-3 hover:bg-muted/50 transition-colors">
+                      <img src={it.image || "/placeholder.svg"} alt="" className="w-16 h-16 rounded object-cover flex-shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold text-sm">{it.name}</div>
+                        <div className="text-xs text-muted-foreground space-y-0.5">
+                          {it.productId ? <div className="truncate" title={it.productId}>ID: <span className="font-mono">{it.productId.slice(0, 8)}…</span></div> : null}
+                          {it.trackingId ? <div>Tracking: <span className="font-mono font-medium">{it.trackingId}</span></div> : null}
+                          <div>Status: <span className="font-medium capitalize">{statusLabel}</span></div>
+                          <div>Qty: {it.quantity}</div>
+                        </div>
+                      </div>
+                    </a>
+                  );
+                })}
               </div>
-              <div className="mt-2 text-sm">Status: {o.status || "placed"}</div>
               <div className="mt-2"><Button variant="secondary" asChild><a href={`/order/${o.id}`}>View Details</a></Button></div>
             </div>
           ))}

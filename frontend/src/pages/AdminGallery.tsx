@@ -110,12 +110,27 @@ const AdminGallery = () => {
 
   const handleDownload = async (image: GalleryImage) => {
     try {
-      const response = await fetch(image.url);
+      const response = await authFetch(
+        `/api/gallery/download?url=${encodeURIComponent(image.url)}`
+      );
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error || "Download failed");
+      }
       const blob = await response.blob();
+      const disposition = response.headers.get("Content-Disposition");
+      let filename = "image.jpg";
+      if (disposition) {
+        const match = disposition.match(/filename[*]?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+        if (match) filename = match[1].trim();
+      }
+      if (filename === "image.jpg") {
+        const pathPart = image.url.split("/").pop();
+        if (pathPart && /^[a-zA-Z0-9_.-]+$/.test(pathPart)) filename = pathPart;
+      }
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      const filename = image.url.split("/").pop() || "image.jpg";
       a.download = filename;
       document.body.appendChild(a);
       a.click();
@@ -123,7 +138,7 @@ const AdminGallery = () => {
       window.URL.revokeObjectURL(url);
       toast.success("Image downloaded");
     } catch (e) {
-      toast.error("Failed to download image");
+      toast.error(e instanceof Error ? e.message : "Failed to download image");
     }
   };
 
@@ -174,7 +189,7 @@ const AdminGallery = () => {
           <div className="relative max-w-md">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search images by URL or source..."
+              placeholder="Search Images By URL Or Source..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"

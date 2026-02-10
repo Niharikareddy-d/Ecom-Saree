@@ -1,12 +1,12 @@
-import { useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { Filter, X, ChevronDown } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Filter, X, ChevronDown, SearchX, PackageSearch, Search } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import { useQuery } from "@tanstack/react-query";
 import { getProducts } from "@/lib/api";
-import { leninSubcategories } from "@/data/products";
 import type { Product } from "@/types/product";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetContent,
@@ -34,6 +34,7 @@ import { getApiUrl } from "@/lib/auth";
 function FiltersPanel({
   priceRange,
   setPriceRange,
+  maxPrice,
   selectedCategories,
   setSelectedCategories,
   selectedSubcategories,
@@ -41,8 +42,9 @@ function FiltersPanel({
   categoriesData,
   subsByCat,
 }: {
-  priceRange: number[];
-  setPriceRange: (v: number[]) => void;
+  priceRange: [number, number];
+  setPriceRange: (v: [number, number]) => void;
+  maxPrice: number;
   selectedCategories: string[];
   setSelectedCategories: (v: string[]) => void;
   selectedSubcategories: string[];
@@ -72,15 +74,22 @@ function FiltersPanel({
   return (
     <div className="space-y-8">
       <div>
-        <h3 className="font-semibold mb-4">Price Range</h3>
-        <Slider value={priceRange} onValueChange={setPriceRange} max={30000} step={1000} className="mb-4" />
-        <div className="flex justify-between text-sm text-muted-foreground">
+        <h3 className="text-base font-semibold mb-4">Price Range</h3>
+        <Slider
+          value={priceRange}
+          onValueChange={(v) => setPriceRange([v[0] ?? 0, v[1] ?? maxPrice])}
+          min={0}
+          max={maxPrice}
+          step={Math.max(100, Math.floor(maxPrice / 100))}
+          className="mb-4"
+        />
+        <div className="flex justify-between text-base text-muted-foreground">
           <span>₹{priceRange[0].toLocaleString()}</span>
           <span>₹{priceRange[1].toLocaleString()}</span>
         </div>
       </div>
       <div>
-        <h3 className="font-semibold mb-4">Category</h3>
+        <h3 className="text-base font-semibold mb-4">Category</h3>
         <Accordion type="multiple" className="w-full">
           {categoriesData.map((category) => {
             const subcategories = subsByCat[category] || [];
@@ -96,7 +105,7 @@ function FiltersPanel({
                   />
                   <label
                     htmlFor={`cat-${category}`}
-                    className="text-sm font-medium leading-none flex-1 cursor-pointer"
+                    className="text-base font-medium leading-none flex-1 cursor-pointer"
                     onClick={(e) => {
                       e.preventDefault();
                       handleCategoryToggle(category, !selectedCategories.includes(category));
@@ -122,7 +131,7 @@ function FiltersPanel({
                           />
                           <label
                             htmlFor={`sub-${category}-${subcategory}`}
-                            className="text-sm text-muted-foreground leading-none cursor-pointer"
+                            className="text-base text-muted-foreground leading-none cursor-pointer"
                             onClick={(e) => {
                               e.preventDefault();
                               handleSubcategoryToggle(subcategory, !selectedSubcategories.includes(subcategory));
@@ -145,9 +154,28 @@ function FiltersPanel({
 }
 
 const Products = () => {
-  const [priceRange, setPriceRange] = useState([0, 30000]);
+  const { data } = useQuery<Product[]>({ queryKey: ["products"], queryFn: getProducts });
+  const maxPrice = useMemo(() => {
+    const list = Array.isArray(data) ? data : [];
+    const prices = list.map((p) => Number(p?.price) ?? 0).filter((n) => n > 0);
+    return prices.length ? Math.max(...prices) : 10000;
+  }, [data]);
+  const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
+  useEffect(() => {
+    setPriceRange([0, maxPrice]);
+  }, [maxPrice]);
+  const setPriceRangeClamped = (v: [number, number]) => {
+    const [min, max] = v;
+    setPriceRange([
+      Math.max(0, Math.min(min, maxPrice)),
+      Math.max(0, Math.min(max, maxPrice))
+    ]);
+  };
+
+  const [sortBy, setSortBy] = useState<string>("popularity");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>([]);
+<<<<<<< HEAD
   const [sortBy, setSortBy] = useState("popularity");
   
   const { data, isLoading, error } = useQuery<Product[]>({ 
@@ -155,6 +183,17 @@ const Products = () => {
     queryFn: getProducts,
     retry: 2,
   });
+=======
+  const [searchTerm, setSearchTerm] = useState<string>("");
+  const isFirstFilterMount = useRef(true);
+  useEffect(() => {
+    if (isFirstFilterMount.current) {
+      isFirstFilterMount.current = false;
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [selectedCategories, selectedSubcategories]);
+>>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
   const { data: categoriesData = [] } = useQuery<string[]>({
     queryKey: ["categories"],
     queryFn: async () => {
@@ -179,11 +218,111 @@ const Products = () => {
   });
   
   const location = useLocation();
+  const navigate = useNavigate();
   const query = useMemo(() => new URLSearchParams(location.search).get("query")?.toLowerCase() ?? "", [location.search]);
   const categoryParam = useMemo(() => new URLSearchParams(location.search).get("category"), [location.search]);
   const subParam = useMemo(() => new URLSearchParams(location.search).get("sub"), [location.search]);
   
+  // Check if we're on sale/bestsellers page (these should be preserved)
+  const isSalePage = categoryParam?.toLowerCase() === "sale";
+  const isBestsellersPage = categoryParam?.toLowerCase() === "bestsellers";
+  const isSpecialPage = isSalePage || isBestsellersPage;
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [categoryParam, subParam]);
+
+  // When page type changes (sale <-> bestsellers), preserve filters in URL if they exist
+  useEffect(() => {
+    const currentPageType = categoryParam?.toLowerCase();
+    const isSale = currentPageType === "sale";
+    const isBestsellers = currentPageType === "bestsellers";
+    
+    if ((isSale || isBestsellers) && (selectedCategories.length > 0 || selectedSubcategories.length > 0)) {
+      const params = new URLSearchParams(location.search);
+      // Ensure page type is set
+      if (isSale) {
+        params.set("category", "sale");
+      } else if (isBestsellers) {
+        params.set("category", "bestsellers");
+      }
+      // Ensure filterCategory is set if filters exist
+      const firstCat = selectedCategories[0];
+      const firstSub = selectedSubcategories[0];
+      if (firstCat && !params.get("filterCategory")) {
+        params.set("filterCategory", firstCat);
+      } else if (firstSub && !params.get("filterCategory")) {
+        params.set("filterCategory", firstSub);
+      }
+      const newSearch = params.toString();
+      const currentSearch = location.search.replace(/^\?/, "");
+      if (newSearch !== currentSearch) {
+        navigate({ search: newSearch ? `?${newSearch}` : "" }, { replace: true });
+      }
+    }
+  }, [categoryParam, selectedCategories, selectedSubcategories, location.search, navigate]);
+
+  // Initialize filters from URL
+  useEffect(() => {
+    const filterCategoryParam = new URLSearchParams(location.search).get("filterCategory");
+    
+    // If filterCategory param exists, use it (for sale/bestsellers pages with filters)
+    if (filterCategoryParam && categoriesData.length > 0) {
+      const match = categoriesData.find((c) => c.toLowerCase().trim() === filterCategoryParam.toLowerCase().trim());
+      if (match && !selectedCategories.includes(match)) {
+        setSelectedCategories([match]);
+        return;
+      }
+    }
+    
+    // Otherwise, initialize from category param (for regular shop pages, not sale/bestsellers)
+    if (!categoryParam || !categoriesData.length || selectedCategories.length > 0) return;
+    const lower = categoryParam.toLowerCase();
+    if (lower === "sale" || lower === "bestsellers") return;
+    const match = categoriesData.find((c) => c.toLowerCase().trim() === lower.trim());
+    if (match) setSelectedCategories([match]);
+  }, [categoryParam, categoriesData, location.search]);
+
+  // Update URL when filters change or page type changes - preserve sale/bestsellers page type
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const currentPageType = categoryParam?.toLowerCase();
+    const isSale = currentPageType === "sale";
+    const isBestsellers = currentPageType === "bestsellers";
+    const isSpecial = isSale || isBestsellers;
+    
+    // Preserve sale/bestsellers page type
+    if (isSale) {
+      params.set("category", "sale");
+    } else if (isBestsellers) {
+      params.set("category", "bestsellers");
+    }
+    
+    // Update filterCategory param for filter selections (not page type)
+    const firstCat = selectedCategories[0];
+    const firstSub = selectedSubcategories[0];
+    if (firstCat) {
+      params.set("filterCategory", firstCat);
+    } else if (firstSub) {
+      params.set("filterCategory", firstSub);
+    } else {
+      // Only delete filterCategory if we're not on a special page
+      // On special pages, keep the page type but remove filterCategory
+      if (!isSpecial) {
+        params.delete("category");
+      }
+      params.delete("filterCategory");
+    }
+    
+    const newSearch = params.toString();
+    const currentSearch = location.search.replace(/^\?/, "");
+    if (newSearch !== currentSearch) {
+      navigate({ search: newSearch ? `?${newSearch}` : "" }, { replace: true });
+    }
+  }, [selectedCategories, selectedSubcategories, categoryParam, location.search, navigate]);
+
   const products = useMemo(() => {
+<<<<<<< HEAD
     let list = (data || []).filter((p) => {
       const matchesQuery = query ? (p.name.toLowerCase().includes(query) || (p.brand && p.brand.toLowerCase().includes(query)) || p.category.toLowerCase().includes(query)) : true;
       const matchesCategoryParam = (() => {
@@ -198,30 +337,84 @@ const Products = () => {
             return p.isBestseller === true;
           }
           return p.category.toLowerCase().includes(categoryParam.toLowerCase());
+=======
+    const list = Array.isArray(data) ? data : [];
+    const name = (p: Product) => (p?.name ?? "").toString();
+    const brand = (p: Product) => (p?.brand ?? "").toString();
+    const category = (p: Product) => (p?.category ?? "").toString();
+    const price = (p: Product) => Number(p?.price) ?? 0;
+    
+    // Get filterCategory from URL (for filter selections, separate from page type)
+    const filterCategoryParam = new URLSearchParams(location.search).get("filterCategory");
+    
+    // Determine page type directly from categoryParam (more reliable than computed values)
+    const pageType = categoryParam?.toLowerCase();
+    const isSale = pageType === "sale";
+    const isBestsellers = pageType === "bestsellers";
+    const isSpecial = isSale || isBestsellers;
+    
+    const filtered = list.filter((p) => {
+      if (!p || (p.id == null && !p.name)) return false;
+      
+      // 1. First check query match
+      const matchesQuery = query
+        ? (name(p).toLowerCase().includes(query) || brand(p).toLowerCase().includes(query) || category(p).toLowerCase().includes(query))
+        : true;
+      if (!matchesQuery) return false;
+      
+      // 2. Then check page type (sale/bestsellers) - this should ALWAYS be checked first
+      const matchesPageType = (() => {
+        if (isSale) return p.isSale === true;
+        if (isBestsellers) return p.isBestseller === true;
+        // For regular shop page, check if categoryParam matches product category
+        if (categoryParam && !isSpecial) {
+          if (subParam) return category(p).toLowerCase().includes(subParam.toLowerCase());
+          return category(p).toLowerCase().includes(categoryParam.toLowerCase());
+>>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
         }
         return true;
       })();
+      if (!matchesPageType) return false;
       
-      // Match selected categories or subcategories
+      // 3. Then apply category/subcategory filters (from filterCategory param or selected filters)
       const matchesCategorySelection = (() => {
-        if (selectedCategories.length === 0 && selectedSubcategories.length === 0) return true;
+        // If no filters selected, show all
+        if (!filterCategoryParam && selectedCategories.length === 0 && selectedSubcategories.length === 0) {
+          return true;
+        }
         
-        // Check if product matches any selected category
-        const matchesCategory = selectedCategories.some((c) => 
-          p.category.toLowerCase().includes(c.toLowerCase())
-        );
+        // Build list of filters to check (from URL param and selected filters)
+        const filtersToCheck: string[] = [];
+        if (filterCategoryParam) {
+          filtersToCheck.push(filterCategoryParam);
+        }
+        selectedCategories.forEach(c => {
+          if (!filtersToCheck.includes(c)) filtersToCheck.push(c);
+        });
+        selectedSubcategories.forEach(s => {
+          if (!filtersToCheck.includes(s)) filtersToCheck.push(s);
+        });
         
-        // Check if product matches any selected subcategory
-        const matchesSubcategory = selectedSubcategories.some((s) => 
-          p.category.toLowerCase() === s.toLowerCase()
-        );
+        // Product matches if its category matches ANY of the selected filters
+        if (filtersToCheck.length > 0) {
+          return filtersToCheck.some((filter) => {
+            const filterLower = filter.toLowerCase();
+            const productCatLower = category(p).toLowerCase();
+            // Check if product category includes filter (for categories) or exactly matches (for subcategories)
+            return productCatLower.includes(filterLower) || productCatLower === filterLower;
+          });
+        }
         
-        return matchesCategory || matchesSubcategory;
+        return true;
       })();
+      if (!matchesCategorySelection) return false;
       
-      const matchesPrice = p.price >= priceRange[0] && p.price <= priceRange[1];
-      return matchesQuery && matchesCategoryParam && matchesCategorySelection && matchesPrice;
+      // 4. Finally check price range
+      const prodPrice = price(p);
+      const matchesPrice = prodPrice >= priceRange[0] && prodPrice <= priceRange[1];
+      return matchesPrice;
     });
+<<<<<<< HEAD
     
     // Apply sorting
     switch (sortBy) {
@@ -296,17 +489,112 @@ const Products = () => {
                 </div>
               </SheetContent>
             </Sheet>
+=======
+    if (sortBy === "price-low") return [...filtered].sort((a, b) => price(a) - price(b));
+    if (sortBy === "price-high") return [...filtered].sort((a, b) => price(b) - price(a));
+    if (sortBy === "new") {
+      const withCreated = filtered as (Product & { createdAt?: number })[];
+      return [...withCreated].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+    }
+    return filtered;
+  }, [data, query, categoryParam, subParam, selectedCategories, selectedSubcategories, priceRange, sortBy, location.search]);
+
+  return (
+    <div className="container px-0 md:px-4 py-8">
+      <div className="mb-6 px-4 md:px-0">
+        <h1 className="font-serif text-3xl md:text-4xl font-bold mb-4">Shop Sarees</h1>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          {/* Mobile: Search on top */}
+          <div className="lg:hidden w-full">
+            {/* Search input - full width on top */}
+            <div className="relative w-full mb-2">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    const params = new URLSearchParams(location.search);
+                    if (searchTerm.trim()) {
+                      params.set("query", searchTerm.trim());
+                    } else {
+                      params.delete("query");
+                    }
+                    navigate({ search: params.toString() ? `?${params.toString()}` : "" });
+                  }
+                }}
+                placeholder="Search..."
+                className="pl-9 h-9"
+              />
+            </div>
+            {/* Popularity and Filters in one line */}
+            <div className="flex items-center gap-2 w-full">
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger className="flex-1">
+                  <SelectValue placeholder="Sort By" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="popularity">Popularity</SelectItem>
+                  <SelectItem value="new">New Arrivals</SelectItem>
+                  <SelectItem value="price-low">Price: Low to High</SelectItem>
+                  <SelectItem value="price-high">Price: High to Low</SelectItem>
+                </SelectContent>
+              </Select>
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="outline" className="h-9 whitespace-nowrap">
+                    <Filter className="h-4 w-4 mr-2" />
+                    Filters
+                  </Button>
+                </SheetTrigger>
+                <SheetContent className="bg-background/80 backdrop-blur-md">
+                  <SheetHeader>
+                    <SheetTitle className="text-xl">Filter Products</SheetTitle>
+                  </SheetHeader>
+                  <div className="mt-8">
+                    <FiltersPanel
+                      priceRange={priceRange}
+                      setPriceRange={setPriceRangeClamped}
+                      maxPrice={maxPrice}
+                      selectedCategories={selectedCategories}
+                      setSelectedCategories={setSelectedCategories}
+                      selectedSubcategories={selectedSubcategories}
+                      setSelectedSubcategories={setSelectedSubcategories}
+                      categoriesData={categoriesData}
+                      subsByCat={subsByCat}
+                    />
+                  </div>
+                </SheetContent>
+              </Sheet>
+            </div>
+          </div>
+          {/* Desktop: Sort dropdown on top right */}
+          <div className="hidden lg:flex items-center gap-4">
+            <Select value={sortBy} onValueChange={setSortBy}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Sort By" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="popularity">Popularity</SelectItem>
+                <SelectItem value="new">New Arrivals</SelectItem>
+                <SelectItem value="price-low">Price: Low to High</SelectItem>
+                <SelectItem value="price-high">Price: High to Low</SelectItem>
+              </SelectContent>
+            </Select>
+>>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-8">
         <aside className="hidden lg:block">
-          <div className="rounded-lg border bg-card p-4 sticky top-24">
+          <div className="rounded-lg border bg-card p-4 sticky top-24 self-start">
             <h2 className="text-sm font-semibold mb-4">Filters</h2>
             <FiltersPanel
               priceRange={priceRange}
-              setPriceRange={setPriceRange}
+              setPriceRange={setPriceRangeClamped}
+              maxPrice={maxPrice}
               selectedCategories={selectedCategories}
               setSelectedCategories={setSelectedCategories}
               selectedSubcategories={selectedSubcategories}
@@ -314,10 +602,9 @@ const Products = () => {
               categoriesData={categoriesData}
               subsByCat={subsByCat}
             />
-            <Button className="w-full mt-6" variant="secondary">Apply Filters</Button>
           </div>
         </aside>
-        <div>
+        <div className="min-w-0 px-4 md:px-0">
 
       {(selectedCategories.length > 0 || selectedSubcategories.length > 0) && (
         <div className="flex flex-wrap gap-2 mb-6">
@@ -360,23 +647,73 @@ const Products = () => {
         </div>
       )}
 
-      {categoryParam?.toLowerCase() === "lenin" && (
-        <div className="mb-8">
-          <h2 className="font-serif text-2xl font-bold mb-4">Explore Lenin Collections</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {leninSubcategories.map((sub) => (
-              <a key={sub.name} href={`/products?category=lenin&sub=${encodeURIComponent(sub.name.toLowerCase())}`} className="group">
-                <div className="rounded-lg bg-card p-3 flex items-center gap-3 hover:bg-accent/10 transition-colors border">
-                  {sub.image ? (
-                    <img src={sub.image} alt={sub.name} className="w-12 h-12 rounded object-cover" />
-                  ) : null}
-                  <span className="font-medium text-sm truncate">{sub.name}</span>
-                </div>
-              </a>
-            ))}
+      {products.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
+          <div className="relative mb-6">
+            <PackageSearch className="h-24 w-24 text-muted-foreground/40 mx-auto" />
+            <SearchX className="h-12 w-12 text-muted-foreground absolute -bottom-2 -right-2" />
+          </div>
+          <h2 className="text-2xl md:text-3xl font-serif font-bold mb-3 text-foreground">
+            Oops! No Products Found
+          </h2>
+          <p className="text-muted-foreground text-base md:text-lg max-w-md mb-6">
+            {query ? (
+              <>
+                We couldn't find any products matching <span className="font-semibold text-foreground">"{query}"</span>. 
+                Try adjusting your search or filters to discover our beautiful collection.
+              </>
+            ) : (
+              <>
+                No products match your current filters. Try adjusting the price range or selecting different categories.
+              </>
+            )}
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3">
+            {query && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  navigate({ search: "" });
+                  const searchInput = document.querySelector('input[type="search"]') as HTMLInputElement;
+                  if (searchInput) searchInput.value = "";
+                }}
+              >
+                Clear Search
+              </Button>
+            )}
+            {(selectedCategories.length > 0 || selectedSubcategories.length > 0) && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSelectedCategories([]);
+                  setSelectedSubcategories([]);
+                }}
+              >
+                Clear Filters
+              </Button>
+            )}
+            <Button
+              onClick={() => {
+                navigate("/products");
+                setSelectedCategories([]);
+                setSelectedSubcategories([]);
+                setPriceRange([0, maxPrice]);
+                const searchInput = document.querySelector('input[type="search"]') as HTMLInputElement;
+                if (searchInput) searchInput.value = "";
+              }}
+            >
+              View All Products
+            </Button>
           </div>
         </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4 -mx-2 sm:mx-0 px-2 sm:px-0">
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} compact />
+          ))}
+        </div>
       )}
+<<<<<<< HEAD
 
       {isLoading && (
         <div className="flex items-center justify-center py-12">
@@ -416,6 +753,8 @@ const Products = () => {
           ))}
         </div>
       )}
+=======
+>>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
         </div>
       </div>
     </div>

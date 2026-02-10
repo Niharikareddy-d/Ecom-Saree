@@ -83,6 +83,7 @@ export async function register(payload: { email: string; password: string; name?
     try { msg = (await res.json()).error || ""; } catch (err) { void err; }
     if (res.status === 409) throw new Error("EMAIL_EXISTS");
     if (res.status === 503) throw new Error("BACKEND_UNAVAILABLE");
+    if (res.status === 400 && msg) throw new Error(msg); // e.g. name/email/password validation
     throw new Error("REGISTRATION_FAILED");
   }
   const data = await res.json();
@@ -121,6 +122,7 @@ export async function login(payload: { email: string; password: string }) {
     try { msg = (await res.json()).error || ""; } catch (err) { void err; }
     if (res.status === 401) throw new Error("INVALID_CREDENTIALS");
     if (res.status === 503) throw new Error("BACKEND_UNAVAILABLE");
+    if (res.status === 400 && msg) throw new Error(msg);
     throw new Error("LOGIN_FAILED");
   }
   const data = await res.json();

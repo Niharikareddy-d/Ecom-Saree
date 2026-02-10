@@ -62,7 +62,7 @@ export function addToCart(product: Product, quantity = 1) {
   }
 }
 
-export function updateQuantity(productId: string, quantity: number): { success: boolean; message?: string } {
+export async function updateQuantity(productId: string, quantity: number): Promise<{ success: boolean; message?: string }> {
   const token = getToken();
   if (!token) {
     const dest = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
@@ -83,26 +83,51 @@ export function updateQuantity(productId: string, quantity: number): { success: 
     
     const newQuantity = Math.max(1, Math.min(quantity, product.stock || 999999));
     items[idx].quantity = newQuantity;
+    
+    // Update localStorage first for immediate UI feedback
     write(items);
     
+    // Mark that we have a pending update (with timestamp) to prevent sync from overwriting
+    localStorage.setItem(`${currentKey()}_pending_update`, Date.now().toString());
+    
     if (token) {
-      authFetch("/api/cart", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId, quantity: newQuantity }),
-      }).then(() => {
-        // Don't sync immediately - let the local state handle it
-        // The cart:update event will trigger UI refresh
-      }).catch(() => {
-        // If server update fails, still keep local changes
-      });
+      try {
+        // Update server and wait for it to complete
+        const res = await authFetch("/api/cart", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ productId, quantity: newQuantity }),
+        });
+        
+        if (res.ok) {
+          // Server updated successfully, clear pending flag
+          localStorage.removeItem(`${currentKey()}_pending_update`);
+          return { success: true };
+        } else {
+          // Server update failed, but keep local changes
+          console.error("Failed to update cart on server:", await res.text());
+          // Clear pending flag after a delay to allow retry
+          setTimeout(() => {
+            localStorage.removeItem(`${currentKey()}_pending_update`);
+          }, 5000);
+          return { success: true }; // Still return success since local update worked
+        }
+      } catch (error) {
+        // If server update fails, log but keep local changes
+        console.error("Failed to update cart on server:", error);
+        // Clear pending flag after a delay to allow retry
+        setTimeout(() => {
+          localStorage.removeItem(`${currentKey()}_pending_update`);
+        }, 5000);
+        return { success: true }; // Still return success since local update worked
+      }
     }
     return { success: true };
   }
   return { success: false, message: "Product not found in cart" };
 }
 
-export function removeFromCart(productId: string) {
+export async function removeFromCart(productId: string) {
   const token = getToken();
   if (!token) {
     const dest = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
@@ -111,18 +136,36 @@ export function removeFromCart(productId: string) {
   }
   const items = read();
   const filteredItems = items.filter((i) => i.product.id !== productId);
+  
+  // Update localStorage first for immediate UI feedback
   write(filteredItems);
   
+  // Mark that we have a pending update (with timestamp) to prevent sync from overwriting
+  localStorage.setItem(`${currentKey()}_pending_update`, Date.now().toString());
+  
   if (token) {
-    // Use path parameter instead of query parameter
-    authFetch(`/api/cart/${encodeURIComponent(productId)}`, { method: "DELETE" })
-      .then(() => {
-        // Don't sync immediately - let the local state handle it
-        // The cart:update event will trigger UI refresh
-      })
-      .catch(() => {
-        // If server delete fails, still keep local changes
-      });
+    try {
+      // Use path parameter instead of query parameter
+      const res = await authFetch(`/api/cart/${encodeURIComponent(productId)}`, { method: "DELETE" });
+      if (res.ok) {
+        // Server delete successful, clear pending flag
+        localStorage.removeItem(`${currentKey()}_pending_update`);
+      } else {
+        // Server delete failed, but keep local changes
+        console.error("Failed to remove item from cart on server");
+        // Clear pending flag after a delay to allow retry
+        setTimeout(() => {
+          localStorage.removeItem(`${currentKey()}_pending_update`);
+        }, 5000);
+      }
+    } catch (error) {
+      // If server delete fails, still keep local changes
+      console.error("Failed to remove item from cart on server:", error);
+      // Clear pending flag after a delay to allow retry
+      setTimeout(() => {
+        localStorage.removeItem(`${currentKey()}_pending_update`);
+      }, 5000);
+    }
   }
 }
 
@@ -144,6 +187,21 @@ export function clearCart() {
 export async function syncCartFromServer() {
   const token = getToken();
   if (!token) return;
+  
+  // Don't sync if there's a recent pending update (within last 10 seconds) to prevent overwriting local changes
+  const pendingUpdate = localStorage.getItem(`${currentKey()}_pending_update`);
+  if (pendingUpdate) {
+    const pendingTime = parseInt(pendingUpdate, 10);
+    const now = Date.now();
+    // If update was started less than 10 seconds ago, skip sync
+    if (!isNaN(pendingTime) && (now - pendingTime) < 10000) {
+      return; // Skip sync if there's a recent pending update
+    } else {
+      // Pending update is old, clear it
+      localStorage.removeItem(`${currentKey()}_pending_update`);
+    }
+  }
+  
   const res = await authFetch("/api/cart");
   if (!res.ok) return;
   const data = (await res.json()) as CartItem[];

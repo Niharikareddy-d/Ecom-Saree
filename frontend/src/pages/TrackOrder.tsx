@@ -6,12 +6,12 @@ import { Label } from "@/components/ui/label";
 import { getApiUrl } from "@/lib/auth";
 import { Package, Search } from "lucide-react";
 
-type ProgressT = { placed?: number; dispatched?: number; in_transit?: number; shipped?: number; out_for_delivery?: number; delivered?: number };
-type Item = { productId: string; name: string; image?: string; quantity: number; price?: number; progress?: ProgressT };
+type ProgressT = { placed?: number; dispatched?: number; in_transit?: number; out_for_delivery?: number; delivered?: number };
+type Item = { productId: string; trackingId?: string; name: string; image?: string; quantity: number; price?: number; progress?: ProgressT };
 type Shipping = { first?: string; last?: string; email?: string; phone?: string; address?: string | { line1?: string; line2?: string }; city?: string; state?: string; pincode?: string; postalCode?: string } | null;
 type Order = { id: string; trackingId?: string; items: Item[]; status: string; createdAt: number; shipping?: Shipping };
 
-const stages = ["placed", "dispatched", "in_transit", "shipped", "out_for_delivery", "delivered"] as const;
+const stages = ["placed", "dispatched", "in_transit", "out_for_delivery", "delivered"] as const;
 
 const TrackOrder = () => {
   const navigate = useNavigate();
@@ -60,7 +60,6 @@ const TrackOrder = () => {
     switch (status) {
       case "delivered": return "text-green-600";
       case "out_for_delivery": return "text-blue-600";
-      case "shipped":
       case "in_transit": return "text-blue-500";
       case "dispatched": return "text-yellow-600";
       default: return "text-gray-600";
@@ -83,7 +82,7 @@ const TrackOrder = () => {
                 <Input
                   id="trackingId"
                   type="text"
-                  placeholder="Enter 12-digit tracking ID"
+                  placeholder="Enter 12-Digit Tracking ID"
                   value={trackingId}
                   onChange={(e) => {
                     const value = e.target.value.replace(/\D/g, "").slice(0, 12);
@@ -117,9 +116,7 @@ const TrackOrder = () => {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="font-serif text-2xl font-bold">Order Details</h2>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Tracking ID: <span className="font-mono font-semibold">{order.trackingId}</span>
-                  </p>
+                  <p className="text-sm text-muted-foreground mt-1">Order #{order.id} — each item has its own tracking ID below.</p>
                 </div>
                 <div className="text-right">
                   <div className={`text-lg font-semibold ${getStatusColor(order.status)}`}>
@@ -165,6 +162,12 @@ const TrackOrder = () => {
                   return 0;
                 })();
 
+                const itemStatus = (() => {
+                  for (let i = stages.length - 1; i >= 0; i--) {
+                    if (progress[stages[i]]) return stages[i];
+                  }
+                  return "placed";
+                })();
                 return (
                   <div key={item.productId} className="border rounded-lg p-4">
                     <div className="flex items-center gap-3 mb-4">
@@ -175,8 +178,11 @@ const TrackOrder = () => {
                       />
                       <div className="flex-1">
                         <div className="font-medium">{item.name}</div>
-                        <div className="text-sm text-muted-foreground">
-                          Quantity: {item.quantity} × ₹{Number(item.price || 0).toLocaleString()}
+                        <div className="text-sm text-muted-foreground space-y-0.5">
+                          {item.productId ? <div>Product ID: <span className="font-mono">{item.productId}</span></div> : null}
+                          {item.trackingId ? <div>Tracking ID: <span className="font-mono font-semibold">{item.trackingId}</span></div> : null}
+                          <div>Status: <span className="font-medium capitalize">{itemStatus.replace(/_/g, " ")}</span></div>
+                          <div>Quantity: {item.quantity} × ₹{Number(item.price || 0).toLocaleString()}</div>
                         </div>
                       </div>
                       <div className="font-semibold">

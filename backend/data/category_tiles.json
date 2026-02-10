@@ -1,26 +1,26 @@
 {
   "0": {
     "category": "Silk Sarees",
-    "image": "/uploads/1763544856005_product-4.jpg"
+    "image": "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770274803900_tile-1770274801353.jpg"
   },
   "1": {
     "category": "Lenin",
-    "image": "/uploads/1763544879584_product-3.jpg"
+    "image": "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770274545833_tile-1770274542391.jpg"
   },
   "2": {
     "category": "Banarasi",
-    "image": "/uploads/1763544902829_product-4.jpg"
+    "image": "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770274947974_tile-1770274942235.jpg"
   },
   "3": {
-    "category": "pattu",
-    "image": "/uploads/1763544920717_hero-saree-2.jpg"
+    "category": "Silk Sarees",
+    "image": "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770275109639_tile-1770275105895.jpg"
   },
   "4": {
     "category": "Kanjeevaram Sarees",
-    "image": "/uploads/1763544934686_hero-saree-3.jpg"
+    "image": "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770274363990_tile-1770274350241.jpg"
   },
   "5": {
     "category": "Banarasi Sarees",
-    "image": "/uploads/1765279125371_3.webp"
+    "image": "https://new-sarees-bucket-speshway.s3.ap-south-1.amazonaws.com/uploads/1770275021926_tile-1770275007614.jpg"
   }
 }

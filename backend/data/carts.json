@@ -16,23 +16,36 @@
   "user1@gmail.com": [],
   "user3@gmail.com": [
     {
-      "productId": "1",
+      "productId": "715c9bf2-acf3-418e-a648-eff6ead2c5af",
+      "quantity": 1
+    },
+    {
+      "productId": "3",
       "quantity": 1
     }
   ],
-  "admin@example.com": [],
-  "user2@gmail.com": [
+  "admin@example.com": [
     {
       "productId": "2",
-      "quantity": 1
-    },
-    {
-      "productId": "e939f54a-0953-4450-aaef-cdfa4043615b",
-      "quantity": 1
+      "quantity": 2
     },
     {
       "productId": "1",
+      "quantity": 2
+    }
+  ],
+  "user2@gmail.com": [
+    {
+      "productId": "2",
       "quantity": 3
+    },
+    {
+      "productId": "1",
+      "quantity": 14
+    },
+    {
+      "productId": "4",
+      "quantity": 1
     }
   ],
   "dev@ecom.test": [
@@ -43,6 +56,47 @@
     {
       "productId": "22484bfe-8241-4a85-8750-9f318d85de71",
       "quantity": 2
+    }
+  ],
+  "vishnumatamala@gmail.com": [
+    {
+      "productId": "2",
+      "quantity": 1
+    }
+  ],
+  "megha@gmail.com": [
+    {
+      "productId": "1770027478756",
+      "quantity": 4
+    }
+  ],
+  "ramspeshway@gmail.com": [],
+  "mani@gmail.com": [
+    {
+      "productId": "2",
+      "quantity": 4
+    }
+  ],
+  "saikiran4085@gmail.com": [],
+  "vishnumatamala10@gmail.com": [],
+  "naveenkumarnaveen97311@gmail.com": [
+    {
+      "productId": "1770027478756",
+      "quantity": 2
+    },
+    {
+      "productId": "1",
+      "quantity": 2
+    },
+    {
+      "productId": "2",
+      "quantity": 2
+    }
+  ],
+  "jayanthyeswanth9@gmail.com": [
+    {
+      "productId": "2",
+      "quantity": 1
     }
   ]
 }

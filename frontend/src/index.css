@@ -126,4 +126,34 @@ All colors MUST be HSL.
   .font-sans {
     font-family: 'Inter', sans-serif;
   }
+
+  /* Hide number input increment/decrement arrows */
+  .input-no-spinner::-webkit-outer-spin-button,
+  .input-no-spinner::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .input-no-spinner {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  /* Prevent scroll increment/decrement on all number inputs */
+  input[type="number"]:focus {
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* Hide scrollbar but keep element scrollable */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
 }

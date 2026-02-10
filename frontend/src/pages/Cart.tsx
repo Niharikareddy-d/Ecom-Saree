@@ -23,6 +23,7 @@ const Cart = () => {
     };
     window.addEventListener("cart:update", handler as EventListener);
     window.addEventListener("storage", handler);
+    // Also listen for custom events from cart updates
     return () => {
       window.removeEventListener("cart:update", handler as EventListener);
       window.removeEventListener("storage", handler);
@@ -55,7 +56,7 @@ const Cart = () => {
           {cartItems.map(({ product, quantity }) => (
             <div key={product.id} className="border rounded-lg p-4">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
+                <Link to={`/product/${encodeURIComponent(product.id)}`} className="flex items-center gap-4 hover:opacity-80 transition-opacity">
                   <img src={product.images?.[0] ?? "/placeholder.svg"} alt={product.name} className="w-16 h-16 rounded-md object-cover" />
                   <div>
                     <p className="font-semibold">{product.name}</p>
@@ -66,24 +67,27 @@ const Cart = () => {
                       </p>
                     )}
                   </div>
-                </div>
+                </Link>
                 <div className="flex items-center gap-4">
                   <div className="flex items-center border rounded-lg">
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        const newQty = Math.max(1, quantity - 1);
-                        const result = updateQuantity(product.id, newQty);
-                        if (!result.success && result.message) {
-                          toast.error(result.message);
+                        if (quantity === 1) {
+                          // Remove product when quantity is 1 and user clicks minus
+                          await removeFromCart(product.id);
+                          setCartItems(getCart());
                         } else {
-                          // Force update state immediately
-                          setTimeout(() => {
+                          const newQty = quantity - 1;
+                          const result = await updateQuantity(product.id, newQty);
+                          if (!result.success && result.message) {
+                            toast.error(result.message);
+                          } else {
                             setCartItems(getCart());
-                          }, 100);
+                          }
                         }
                       }}
                     >
@@ -93,7 +97,7 @@ const Cart = () => {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.preventDefault();
                         e.stopPropagation();
                         const newQty = quantity + 1;
@@ -101,14 +105,11 @@ const Cart = () => {
                           toast.error(`Only ${product.stock} items available in stock. Cannot exceed available quantity.`);
                           return;
                         }
-                        const result = updateQuantity(product.id, newQty);
+                        const result = await updateQuantity(product.id, newQty);
                         if (!result.success && result.message) {
                           toast.error(result.message);
                         } else {
-                          // Force update state immediately
-                          setTimeout(() => {
-                            setCartItems(getCart());
-                          }, 100);
+                          setCartItems(getCart());
                         }
                       }}
                       disabled={quantity >= (product.stock || 0)}
@@ -119,14 +120,11 @@ const Cart = () => {
                   <Button 
                     variant="destructive" 
                     size="icon" 
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      removeFromCart(product.id);
-                      // Force update state immediately
-                      setTimeout(() => {
-                        setCartItems(getCart());
-                      }, 100);
+                      await removeFromCart(product.id);
+                      setCartItems(getCart());
                     }}
                   >
                     <Trash2 className="h-4 w-4" />

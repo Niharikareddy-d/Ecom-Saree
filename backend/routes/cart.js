@@ -11,25 +11,62 @@ export default function register({ app, getDb, authMiddleware, getProducts, getC
         const productIds = items.map((i) => i.productId);
         const products = await db.collection("products").find({ id: { $in: productIds } }).toArray();
         const pmap = new Map(products.map((p) => [p.id, p]));
-        const enriched = items.map((i) => ({
-          productId: i.productId,
-          quantity: Number(i.quantity || 1),
-          product: pmap.get(i.productId) || null,
-        }));
+        const enriched = items
+          .map((i) => ({
+            product: pmap.get(i.productId),
+            quantity: Number(i.quantity || 1),
+          }))
+          .filter((item) => item.product !== undefined && item.product !== null);
         return res.json(enriched);
       }
       const carts = getCarts();
       const items = Array.isArray(carts[req.user.email]) ? carts[req.user.email] : [];
       const products = getProducts();
       const pmap = new Map(products.map((p) => [p.id, p]));
-      const enriched = items.map((i) => ({
-        productId: i.productId,
-        quantity: Number(i.quantity || 1),
-        product: pmap.get(i.productId) || null,
-      }));
+      const enriched = items
+        .map((i) => ({
+          product: pmap.get(i.productId),
+          quantity: Number(i.quantity || 1),
+        }))
+        .filter((item) => item.product !== undefined && item.product !== null);
       res.json(enriched);
     } catch (e) {
       res.status(500).json({ error: "Failed" });
+    }
+  });
+
+  router.put("/", authMiddleware, async (req, res) => {
+    try {
+      const { productId, quantity } = req.body || {};
+      if (!productId) return res.status(400).json({ success: false, message: "Product ID required" });
+      const qty = Number(quantity || 1);
+      if (qty < 1) return res.status(400).json({ success: false, message: "Quantity must be at least 1" });
+      
+      const db = getDb();
+      if (db) {
+        const exists = await db.collection("cart").findOne({ user: req.user.email, productId });
+        if (exists) {
+          await db.collection("cart").updateOne({ user: req.user.email, productId }, { $set: { quantity: qty } });
+          return res.json({ success: true });
+        } else {
+          return res.status(404).json({ success: false, message: "Product not found in cart" });
+        }
+      }
+      const carts = getCarts();
+      if (!carts[req.user.email]) {
+        return res.status(404).json({ success: false, message: "Product not found in cart" });
+      }
+      const idx = carts[req.user.email].findIndex((i) => i.productId === productId);
+      if (idx >= 0) {
+        carts[req.user.email][idx].quantity = qty;
+        setCarts(carts);
+        saveCarts();
+        res.json({ success: true });
+      } else {
+        res.status(404).json({ success: false, message: "Product not found in cart" });
+      }
+    } catch (e) {
+      res.status(500).json({ success: false, message: "Failed to update cart" });
     }
   });
 

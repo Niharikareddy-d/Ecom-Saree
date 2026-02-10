@@ -1,11 +1,9 @@
 import { Link } from "react-router-dom";
-import { Heart, ShoppingCart } from "lucide-react";
+import { Heart } from "lucide-react";
 import { Product } from "@/types/product";
 import { Badge } from "@/components/ui/badge";
 import { toggleWishlist, isWishlisted } from "@/lib/wishlist";
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { addToCart } from "@/lib/cart";
 
 interface ProductCardProps {
   product: Product;
@@ -14,7 +12,7 @@ interface ProductCardProps {
 
 const ProductCard = ({ product, compact }: ProductCardProps) => {
   const [wish, setWish] = useState(false);
-
+  
   const updateWishState = () => {
     if (product && product.id) {
       setWish(isWishlisted(String(product.id)));
@@ -22,11 +20,11 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
       setWish(false);
     }
   };
-
+  
   useEffect(() => {
     updateWishState();
   }, [product?.id]);
-
+  
   useEffect(() => {
     const handler = () => {
       updateWishState();
@@ -36,12 +34,12 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
       window.removeEventListener("wishlist:update", handler as EventListener);
     };
   }, [product?.id]);
-
+  
   // Ensure product ID is valid and properly encoded
   if (!product || !product.id) return null;
-
+  
   const productId = String(product.id);
-
+  
   const handleWishlistToggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -49,7 +47,7 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
     // Update state immediately - the write() function already updated localStorage
     updateWishState();
   };
-
+  
   return (
     <div className="group relative">
       <Link to={`/product/${encodeURIComponent(productId)}`}>
@@ -82,7 +80,7 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
             {product.name}
           </h3>
         </Link>
-
+        
         <div className="flex items-center gap-2">
           <span className={`${compact ? "text-base" : "text-lg"} font-semibold`}>₹{(Number(product.price) ?? 0).toLocaleString()}</span>
           {product.originalPrice && (
@@ -91,11 +89,6 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
             </span>
           )}
         </div>
-
-        <Button className="w-full mt-2" variant="outline" size={compact ? "sm" : "default"} onClick={() => addToCart(product, 1)}>
-          <ShoppingCart className="h-4 w-4 mr-2" />
-          Add to Cart
-        </Button>
       </div>
     </div>
   );

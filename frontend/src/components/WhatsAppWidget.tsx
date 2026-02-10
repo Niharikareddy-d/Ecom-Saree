@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { getApiUrl, getRole } from "@/lib/auth";
+import { apiBase, getRole } from "@/lib/auth";
 
 const WhatsAppWidget = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -12,7 +12,7 @@ const WhatsAppWidget = () => {
   const { data: settings } = useQuery({
     queryKey: ["settings"],
     queryFn: async () => {
-      const res = await fetch(getApiUrl("/api/settings"));
+      const res = await fetch(`${apiBase}/api/settings`);
       if (!res.ok) return null;
       return res.json();
     },

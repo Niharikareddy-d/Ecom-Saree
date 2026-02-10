@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
-import { Heart } from "lucide-react";
+import { Heart, ShoppingCart } from "lucide-react";
 import { Product } from "@/types/product";
 import { Badge } from "@/components/ui/badge";
 import { toggleWishlist, isWishlisted } from "@/lib/wishlist";
 import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { addToCart } from "@/lib/cart";
 
 interface ProductCardProps {
   product: Product;
@@ -89,8 +91,6 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
             </span>
           )}
         </div>
-<<<<<<< HEAD
-
         <div className="flex items-center gap-1">
           <div className="flex">
             {[...Array(5)].map((_, i) => (
@@ -113,8 +113,6 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
           <ShoppingCart className="h-4 w-4 mr-2" />
           Add to Cart
         </Button>
-=======
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
       </div>
     </div>
   );

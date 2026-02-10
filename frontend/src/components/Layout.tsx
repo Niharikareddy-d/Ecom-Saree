@@ -16,7 +16,6 @@ import { clearCart, getCount, syncCartFromServer } from "@/lib/cart";
 import { clearWishlist, syncWishlistFromServer } from "@/lib/wishlist";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { getEmail } from "@/lib/auth";
-import WhatsAppWidget from "./WhatsAppWidget";
 
 interface LayoutProps {
   children: ReactNode;
@@ -388,14 +387,11 @@ const Layout = ({ children }: LayoutProps) => {
                     )}
                   </Button>
                 </Link>
-<<<<<<< HEAD
-=======
                 <Link to="/admin/support">
                   <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/support") ? "text-primary" : ""}`}>
                     Support
                   </Button>
                 </Link>
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
                 <Link to="/admin/blogs">
                   <Button variant="ghost" className={`hover:bg-transparent hover:text-primary ${isAdminNavActive("/admin/blogs") ? "text-primary" : ""}`}>
                     Blogs
@@ -462,67 +458,62 @@ const Layout = ({ children }: LayoutProps) => {
 
       <main className="flex-1 overflow-x-hidden">{children}</main>
 
-<<<<<<< HEAD
-      <WhatsAppWidget />
-
-=======
       {!location.pathname.startsWith("/admin") && (
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
-      <footer className="border-t bg-card">
-        <div className="container px-4 py-6">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <div>
-              <h3 className="font-serif text-lg font-semibold mb-3">Saree Elegance</h3>
-              <p className="text-sm text-muted-foreground">
-                Premium handcrafted sarees for every occasion
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-6 md:contents">
+        <footer className="border-t bg-card">
+          <div className="container px-4 py-6">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
               <div>
-                <h4 className="font-semibold mb-3">Support</h4>
-                <ul className="space-y-2 text-sm text-muted-foreground">
-                  <li>
-                    <Link to="/track-order" className="hover:text-foreground">Track Order</Link>
-                  </li>
-                  {footerPages
-                    .filter((page) => page.slug !== "about-us" && page.slug !== "blog")
-                    .map((page) => (
-                      <li key={page.slug}>
-                        <Link to={`/pages/${page.slug}`} className="hover:text-foreground">{page.title}</Link>
-                      </li>
-                    ))}
-                </ul>
+                <h3 className="font-serif text-lg font-semibold mb-3">Saree Elegance</h3>
+                <p className="text-sm text-muted-foreground">
+                  Premium handcrafted sarees for every occasion
+                </p>
               </div>
-              <div>
-                <h4 className="font-semibold mb-3">Follow Us</h4>
-                <div className="flex flex-col gap-2">
-                  {settings?.socialLinks && Array.isArray(settings.socialLinks) && settings.socialLinks.length > 0 ? (
-                    settings.socialLinks.map((link, index) => (
-                      <a
-                        key={index}
-                        href={link.url || "#"}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-muted-foreground hover:text-foreground"
-                      >
-                        {link.name}
-                      </a>
-                    ))
-                  ) : (
-                    <>
-                      <a href="#" className="text-muted-foreground hover:text-foreground">Instagram</a>
-                      <a href="#" className="text-muted-foreground hover:text-foreground">Facebook</a>
-                    </>
-                  )}
+              <div className="grid grid-cols-2 gap-6 md:contents">
+                <div>
+                  <h4 className="font-semibold mb-3">Support</h4>
+                  <ul className="space-y-2 text-sm text-muted-foreground">
+                    <li>
+                      <Link to="/track-order" className="hover:text-foreground">Track Order</Link>
+                    </li>
+                    {footerPages
+                      .filter((page) => page.slug !== "about-us" && page.slug !== "blog")
+                      .map((page) => (
+                        <li key={page.slug}>
+                          <Link to={`/pages/${page.slug}`} className="hover:text-foreground">{page.title}</Link>
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+                <div>
+                  <h4 className="font-semibold mb-3">Follow Us</h4>
+                  <div className="flex flex-col gap-2">
+                    {settings?.socialLinks && Array.isArray(settings.socialLinks) && settings.socialLinks.length > 0 ? (
+                      settings.socialLinks.map((link, index) => (
+                        <a
+                          key={index}
+                          href={link.url || "#"}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-muted-foreground hover:text-foreground"
+                        >
+                          {link.name}
+                        </a>
+                      ))
+                    ) : (
+                      <>
+                        <a href="#" className="text-muted-foreground hover:text-foreground">Instagram</a>
+                        <a href="#" className="text-muted-foreground hover:text-foreground">Facebook</a>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
+            <div className="mt-4 pt-4 border-t text-center text-sm text-muted-foreground py-1">
+              © 2025 Saree Elegance. All rights reserved By Speshway Solutions.
+            </div>
           </div>
-          <div className="mt-4 pt-4 border-t text-center text-sm text-muted-foreground py-1">
-            © 2025 Saree Elegance. All rights reserved By Speshway Solutions.
-          </div>
-        </div>
-      </footer>
+        </footer>
       )}
 
       {/* Floating WhatsApp Button - Only for non-admin users */}

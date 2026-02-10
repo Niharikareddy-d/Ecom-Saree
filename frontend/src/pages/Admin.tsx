@@ -7,15 +7,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { authFetch, getRole, getToken, getApiUrl, syncRoleFromBackend } from "@/lib/auth";
- 
+import { authFetch, getRole, getToken, getApiUrl, syncRoleFromBackend, apiBase } from "@/lib/auth";
 import type { Product } from "@/types/product";
-import { ImagePlus, FileUp } from "lucide-react";
-import { Trash, X, Pencil, Plus } from "lucide-react";
+import { ImagePlus, FileUp, Trash, X, Pencil, Plus } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
@@ -390,7 +396,7 @@ const Admin = () => {
     },
     enabled: !!form.category,
   });
-<<<<<<< HEAD
+
   const { data: banners = [] } = useQuery<string[]>({
     queryKey: ["banners"],
     queryFn: async () => {
@@ -634,8 +640,6 @@ const Admin = () => {
       toast.error(error.message || "Failed to delete banner");
     },
   });
-=======
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
 
   const [adminSearchTerm, setAdminSearchTerm] = useState("");
   const adminPageRef = useRef<HTMLDivElement>(null);

@@ -3,12 +3,8 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-<<<<<<< HEAD
 import { getApiUrl } from "@/lib/auth";
-=======
-import { apiBase } from "@/lib/auth";
 import { normalizeEmail, isValidEmailFormat, filterEmailInput } from "@/lib/validation";
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
 import { toast } from "@/components/ui/sonner";
 
 const ForgotPassword = () => {

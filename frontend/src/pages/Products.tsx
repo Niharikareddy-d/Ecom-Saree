@@ -154,7 +154,11 @@ function FiltersPanel({
 }
 
 const Products = () => {
-  const { data } = useQuery<Product[]>({ queryKey: ["products"], queryFn: getProducts });
+  const { data } = useQuery<Product[]>({
+    queryKey: ["products"],
+    queryFn: getProducts,
+    retry: 2,
+  });
   const maxPrice = useMemo(() => {
     const list = Array.isArray(data) ? data : [];
     const prices = list.map((p) => Number(p?.price) ?? 0).filter((n) => n > 0);
@@ -168,22 +172,13 @@ const Products = () => {
     const [min, max] = v;
     setPriceRange([
       Math.max(0, Math.min(min, maxPrice)),
-      Math.max(0, Math.min(max, maxPrice))
+      Math.max(0, Math.min(max, maxPrice)),
     ]);
   };
 
   const [sortBy, setSortBy] = useState<string>("popularity");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>([]);
-<<<<<<< HEAD
-  const [sortBy, setSortBy] = useState("popularity");
-  
-  const { data, isLoading, error } = useQuery<Product[]>({ 
-    queryKey: ["products"], 
-    queryFn: getProducts,
-    retry: 2,
-  });
-=======
   const [searchTerm, setSearchTerm] = useState<string>("");
   const isFirstFilterMount = useRef(true);
   useEffect(() => {
@@ -193,7 +188,6 @@ const Products = () => {
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [selectedCategories, selectedSubcategories]);
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
   const { data: categoriesData = [] } = useQuery<string[]>({
     queryKey: ["categories"],
     queryFn: async () => {
@@ -322,47 +316,33 @@ const Products = () => {
   }, [selectedCategories, selectedSubcategories, categoryParam, location.search, navigate]);
 
   const products = useMemo(() => {
-<<<<<<< HEAD
-    let list = (data || []).filter((p) => {
-      const matchesQuery = query ? (p.name.toLowerCase().includes(query) || (p.brand && p.brand.toLowerCase().includes(query)) || p.category.toLowerCase().includes(query)) : true;
-      const matchesCategoryParam = (() => {
-        if (subParam) return p.category.toLowerCase().includes(subParam.toLowerCase());
-        if (categoryParam) {
-          // Special handling for "sale" category - filter by isSale flag
-          if (categoryParam.toLowerCase() === "sale") {
-            return p.isSale === true;
-          }
-          // Special handling for "bestsellers" category - filter by isBestseller flag
-          if (categoryParam.toLowerCase() === "bestsellers") {
-            return p.isBestseller === true;
-          }
-          return p.category.toLowerCase().includes(categoryParam.toLowerCase());
-=======
     const list = Array.isArray(data) ? data : [];
     const name = (p: Product) => (p?.name ?? "").toString();
     const brand = (p: Product) => (p?.brand ?? "").toString();
     const category = (p: Product) => (p?.category ?? "").toString();
     const price = (p: Product) => Number(p?.price) ?? 0;
-    
+
     // Get filterCategory from URL (for filter selections, separate from page type)
     const filterCategoryParam = new URLSearchParams(location.search).get("filterCategory");
-    
+
     // Determine page type directly from categoryParam (more reliable than computed values)
     const pageType = categoryParam?.toLowerCase();
     const isSale = pageType === "sale";
     const isBestsellers = pageType === "bestsellers";
     const isSpecial = isSale || isBestsellers;
-    
+
     const filtered = list.filter((p) => {
       if (!p || (p.id == null && !p.name)) return false;
-      
+
       // 1. First check query match
       const matchesQuery = query
-        ? (name(p).toLowerCase().includes(query) || brand(p).toLowerCase().includes(query) || category(p).toLowerCase().includes(query))
+        ? (name(p).toLowerCase().includes(query) ||
+           brand(p).toLowerCase().includes(query) ||
+           category(p).toLowerCase().includes(query))
         : true;
       if (!matchesQuery) return false;
-      
-      // 2. Then check page type (sale/bestsellers) - this should ALWAYS be checked first
+
+      // 2. Then check page type (sale/bestsellers)
       const matchesPageType = (() => {
         if (isSale) return p.isSale === true;
         if (isBestsellers) return p.isBestseller === true;
@@ -370,31 +350,30 @@ const Products = () => {
         if (categoryParam && !isSpecial) {
           if (subParam) return category(p).toLowerCase().includes(subParam.toLowerCase());
           return category(p).toLowerCase().includes(categoryParam.toLowerCase());
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
         }
         return true;
       })();
       if (!matchesPageType) return false;
-      
+
       // 3. Then apply category/subcategory filters (from filterCategory param or selected filters)
       const matchesCategorySelection = (() => {
         // If no filters selected, show all
         if (!filterCategoryParam && selectedCategories.length === 0 && selectedSubcategories.length === 0) {
           return true;
         }
-        
+
         // Build list of filters to check (from URL param and selected filters)
         const filtersToCheck: string[] = [];
         if (filterCategoryParam) {
           filtersToCheck.push(filterCategoryParam);
         }
-        selectedCategories.forEach(c => {
+        selectedCategories.forEach((c) => {
           if (!filtersToCheck.includes(c)) filtersToCheck.push(c);
         });
-        selectedSubcategories.forEach(s => {
+        selectedSubcategories.forEach((s) => {
           if (!filtersToCheck.includes(s)) filtersToCheck.push(s);
         });
-        
+
         // Product matches if its category matches ANY of the selected filters
         if (filtersToCheck.length > 0) {
           return filtersToCheck.some((filter) => {
@@ -404,92 +383,18 @@ const Products = () => {
             return productCatLower.includes(filterLower) || productCatLower === filterLower;
           });
         }
-        
+
         return true;
       })();
       if (!matchesCategorySelection) return false;
-      
+
       // 4. Finally check price range
       const prodPrice = price(p);
       const matchesPrice = prodPrice >= priceRange[0] && prodPrice <= priceRange[1];
       return matchesPrice;
     });
-<<<<<<< HEAD
-    
-    // Apply sorting
-    switch (sortBy) {
-      case "price-low":
-        list = [...list].sort((a, b) => (a.price || 0) - (b.price || 0));
-        break;
-      case "price-high":
-        list = [...list].sort((a, b) => (b.price || 0) - (a.price || 0));
-        break;
-      case "new":
-        list = [...list].sort((a, b) => {
-          const aDate = a.createdAt || a.id || 0;
-          const bDate = b.createdAt || b.id || 0;
-          return Number(bDate) - Number(aDate);
-        });
-        break;
-      case "popularity":
-      default:
-        // Keep original order or sort by bestseller/sale flags
-        list = [...list].sort((a, b) => {
-          if (a.isBestseller && !b.isBestseller) return -1;
-          if (!a.isBestseller && b.isBestseller) return 1;
-          if (a.isSale && !b.isSale) return -1;
-          if (!a.isSale && b.isSale) return 1;
-          return 0;
-        });
-        break;
-    }
-    
-    return list;
-  }, [data, query, categoryParam, subParam, selectedCategories, selectedSubcategories, priceRange, sortBy]);
 
-  return (
-    <div className="container px-4 py-8">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="font-serif text-3xl md:text-4xl font-bold">Shop Sarees</h1>
-        <div className="flex items-center gap-4">
-          <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Sort by" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="popularity">Popularity</SelectItem>
-              <SelectItem value="new">New Arrivals</SelectItem>
-              <SelectItem value="price-low">Price: Low to High</SelectItem>
-              <SelectItem value="price-high">Price: High to Low</SelectItem>
-            </SelectContent>
-          </Select>
-          <div className="lg:hidden">
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button variant="outline">
-                  <Filter className="h-4 w-4 mr-2" />
-                  Filters
-                </Button>
-              </SheetTrigger>
-              <SheetContent>
-                <SheetHeader>
-                  <SheetTitle>Filter Products</SheetTitle>
-                </SheetHeader>
-                <div className="mt-8">
-                  <FiltersPanel
-                    priceRange={priceRange}
-                    setPriceRange={setPriceRange}
-                    selectedCategories={selectedCategories}
-                    setSelectedCategories={setSelectedCategories}
-                    selectedSubcategories={selectedSubcategories}
-                    setSelectedSubcategories={setSelectedSubcategories}
-                    categoriesData={categoriesData}
-                    subsByCat={subsByCat}
-                  />
-                </div>
-              </SheetContent>
-            </Sheet>
-=======
+    // Apply sorting
     if (sortBy === "price-low") return [...filtered].sort((a, b) => price(a) - price(b));
     if (sortBy === "price-high") return [...filtered].sort((a, b) => price(b) - price(a));
     if (sortBy === "new") {
@@ -504,9 +409,7 @@ const Products = () => {
       <div className="mb-6 px-4 md:px-0">
         <h1 className="font-serif text-3xl md:text-4xl font-bold mb-4">Shop Sarees</h1>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Mobile: Search on top */}
           <div className="lg:hidden w-full">
-            {/* Search input - full width on top */}
             <div className="relative w-full mb-2">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -516,11 +419,8 @@ const Products = () => {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     const params = new URLSearchParams(location.search);
-                    if (searchTerm.trim()) {
-                      params.set("query", searchTerm.trim());
-                    } else {
-                      params.delete("query");
-                    }
+                    if (searchTerm.trim()) params.set("query", searchTerm.trim());
+                    else params.delete("query");
                     navigate({ search: params.toString() ? `?${params.toString()}` : "" });
                   }
                 }}
@@ -528,7 +428,6 @@ const Products = () => {
                 className="pl-9 h-9"
               />
             </div>
-            {/* Popularity and Filters in one line */}
             <div className="flex items-center gap-2 w-full">
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="flex-1">
@@ -569,7 +468,6 @@ const Products = () => {
               </Sheet>
             </div>
           </div>
-          {/* Desktop: Sort dropdown on top right */}
           <div className="hidden lg:flex items-center gap-4">
             <Select value={sortBy} onValueChange={setSortBy}>
               <SelectTrigger className="w-[180px]">
@@ -582,7 +480,6 @@ const Products = () => {
                 <SelectItem value="price-high">Price: High to Low</SelectItem>
               </SelectContent>
             </Select>
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
           </div>
         </div>
       </div>
@@ -713,48 +610,6 @@ const Products = () => {
           ))}
         </div>
       )}
-<<<<<<< HEAD
-
-      {isLoading && (
-        <div className="flex items-center justify-center py-12">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-muted-foreground">Loading products...</p>
-          </div>
-        </div>
-      )}
-
-      {error && (
-        <div className="flex items-center justify-center py-12">
-          <div className="text-center">
-            <p className="text-destructive text-lg font-semibold mb-2">Failed to load products</p>
-            <p className="text-muted-foreground">Please try refreshing the page.</p>
-          </div>
-        </div>
-      )}
-
-      {!isLoading && !error && products.length === 0 && (
-        <div className="flex items-center justify-center py-12">
-          <div className="text-center">
-            <p className="text-lg font-semibold mb-2">No products found</p>
-            <p className="text-muted-foreground">
-              {selectedCategories.length > 0 || selectedSubcategories.length > 0 || priceRange[0] > 0 || priceRange[1] < 30000
-                ? "Try adjusting your filters to see more products."
-                : "No products are available at the moment."}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {!isLoading && !error && products.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} compact />
-          ))}
-        </div>
-      )}
-=======
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
         </div>
       </div>
     </div>

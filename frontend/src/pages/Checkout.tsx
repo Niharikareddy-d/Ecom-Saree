@@ -6,12 +6,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-<<<<<<< HEAD
 import { authFetch, getToken, getApiUrl } from "@/lib/auth";
-=======
-import { authFetch, getToken, apiBase } from "@/lib/auth";
 import { isValidEmailFormat, filterEmailInput } from "@/lib/validation";
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
 import { toast } from "@/components/ui/sonner";
 import { indianStates, stateCities } from "@/data/indianStatesCities";
 

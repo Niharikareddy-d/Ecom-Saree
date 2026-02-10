@@ -20,11 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { Product } from "@/types/product";
-<<<<<<< HEAD
-import { authFetch, getRole, getToken, getApiUrl } from "@/lib/auth";
-import { Plus, Trash2 } from "lucide-react";
-=======
-import { authFetch, getRole, getToken, apiBase } from "@/lib/auth";
+import { authFetch, getRole, getToken, getApiUrl, apiBase } from "@/lib/auth";
 import { Plus, Trash2, ImagePlus, Pencil } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import Cropper from "react-easy-crop";
@@ -61,7 +57,6 @@ const getProductCroppedImg = async (imageSrc: string, pixelCrop: Area): Promise<
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Failed to create blob"))), "image/jpeg", 0.95);
   });
 };
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
 
 const AdminProducts = () => {
   const navigate = useNavigate();
@@ -157,12 +152,8 @@ const AdminProducts = () => {
   const { data: manageSubcats = [] } = useQuery<string[]>({
     queryKey: ["subcategories", selectedCategory],
     queryFn: async () => {
-<<<<<<< HEAD
-      const res = await fetch(getApiUrl(`/api/subcategories?category=${encodeURIComponent(manageCategory)}`));
-=======
       if (!selectedCategory) return [];
-      const res = await fetch(`${apiBase}/api/subcategories?category=${encodeURIComponent(selectedCategory)}`);
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
+      const res = await fetch(getApiUrl(`/api/subcategories?category=${encodeURIComponent(selectedCategory)}`));
       return res.json();
     },
     enabled: !!selectedCategory,
@@ -171,7 +162,7 @@ const AdminProducts = () => {
   const { data: allSubcatsMap = {} } = useQuery<Record<string, string[]>>({
     queryKey: ["subcategories-all-map"],
     queryFn: async () => {
-      const res = await fetch(`${apiBase}/api/subcategories`);
+      const res = await fetch(getApiUrl("/api/subcategories"));
       return res.json();
     },
     enabled: !!editingId,
@@ -181,7 +172,7 @@ const AdminProducts = () => {
     queryKey: ["subcategories", "edit", editCategory],
     queryFn: async () => {
       if (!editCategory) return [];
-      const res = await fetch(`${apiBase}/api/subcategories?category=${encodeURIComponent(editCategory)}`);
+      const res = await fetch(getApiUrl(`/api/subcategories?category=${encodeURIComponent(editCategory)}`));
       return res.json();
     },
     enabled: !!editingId && !!editCategory,

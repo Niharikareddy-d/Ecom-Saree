@@ -28,6 +28,7 @@ PORT=3001
 FRONTEND_URL=https://ecom.speshwayhrms.com
 
 # Allowed CORS Origins (comma-separated, no spaces)
+# Include your Vercel URL if using Vercel: https://your-project.vercel.app
 ALLOWED_ORIGINS=https://ecom.speshwayhrms.com,https://www.ecom.speshwayhrms.com
 
 # Public Base URL (for file uploads)
@@ -56,7 +57,47 @@ RAZORPAY_KEY_SECRET=your-live-key-secret
 
 ## Deployment Steps
 
-### 1. Frontend Deployment
+### 1. Frontend Deployment (Vercel)
+
+**Option A: Deploy via Vercel Dashboard**
+
+1. Push your code to GitHub/GitLab/Bitbucket.
+2. Go to [vercel.com](https://vercel.com) → **Add New Project** → Import your repository.
+3. Configure:
+   - **Root Directory:** `frontend`
+   - **Framework Preset:** Vite (auto-detected)
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+4. Add **Environment Variables** (Settings → Environment Variables):
+   - `VITE_API_BASE_URL` = `https://ecomb.speshwayhrms.com` (or your backend URL)
+   - `VITE_APP_NAME` = `Saree Elegance`
+   - `VITE_API_BASE` = `/api`
+   - `VITE_BASE_URL` = `/`
+5. Deploy. Vercel will assign a URL (e.g. `your-project.vercel.app`).
+
+**Option B: Deploy via Vercel CLI**
+
+```bash
+cd frontend
+npm i -g vercel
+vercel
+
+# When prompted:
+# - Set up and deploy? Yes
+# - Which scope? (your account)
+# - Link to existing project? No
+# - Project name? (e.g. ecom-frontend)
+# - In which directory is your code? ./
+```
+
+Then add env vars in the dashboard:
+`VITE_API_BASE_URL` = `https://ecomb.speshwayhrms.com`
+
+**Important:** Add your Vercel deployment URL to backend CORS (`ALLOWED_ORIGINS`) so the API accepts requests from the new frontend domain.
+
+---
+
+**Option C: S3/CloudFront or custom hosting**
 
 ```bash
 cd frontend
@@ -114,8 +155,8 @@ curl https://ecomb.speshwayhrms.com/api/products
 - Clear browser cache
 
 ### CORS Errors
-- Verify `FRONTEND_URL=https://ecom.speshwayhrms.com` in backend `.env`
-- Verify `ALLOWED_ORIGINS` includes frontend domain
+- Verify `FRONTEND_URL` and `ALLOWED_ORIGINS` in backend `.env` include your frontend URL
+- If using Vercel, add `https://your-project.vercel.app` (and `https://*.vercel.app` if needed) to `ALLOWED_ORIGINS`
 - Restart backend after changing CORS settings
 
 ### 405 Method Not Allowed

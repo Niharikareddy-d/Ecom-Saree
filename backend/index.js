@@ -47,43 +47,24 @@ const defaultOrigins = [
 ];
 
 const allowedOrigins = process.env.ALLOWED_ORIGINS
-<<<<<<< HEAD
   ? [
       ...process.env.ALLOWED_ORIGINS.split(",").map((origin) => origin.trim()),
       ...defaultOrigins,
     ]
-  : defaultOrigins;
+  : [
+      ...defaultOrigins,
+      "http://192.168.1.20:8080", // Allow network IP for mobile testing
+      /^http:\/\/192\.168\.\d+\.\d+:8080$/, // Allow any 192.168.x.x:8080 for local network
+    ];
 
 // Remove duplicates
 const uniqueOrigins = [...new Set(allowedOrigins)];
-=======
-  ? process.env.ALLOWED_ORIGINS.split(",").map((origin) => origin.trim())
-  : [
-      process.env.FRONTEND_URL || "http://localhost:8080",
-      "http://localhost:8080",
-      "http://localhost:5173",
-      "http://192.168.1.20:8080", // Allow network IP for mobile testing
-      /^http:\/\/192\.168\.\d+\.\d+:8080$/, // Allow any 192.168.x.x:8080 for local network
-      "https://ecom.speshwayhrms.com",
-      "https://ecomb.speshwayhrms.com",
-      "https://www.ecomb.speshwayhrms.com",
-    ];
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
 
 app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (mobile apps, Postman, etc.)
     if (!origin) return callback(null, true);
     
-<<<<<<< HEAD
-    // In development, allow all origins
-    if (process.env.NODE_ENV !== "production") {
-      return callback(null, true);
-    }
-    
-    // In production, check against allowed origins
-    if (uniqueOrigins.includes(origin)) {
-=======
     // In development, allow all local network IPs
     if (process.env.NODE_ENV !== "production") {
       // Allow localhost and local network IPs (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
@@ -97,7 +78,7 @@ app.use(cors({
     }
     
     // Check against allowed origins list (including regex patterns)
-    const isAllowed = allowedOrigins.some(allowed => {
+    const isAllowed = uniqueOrigins.some(allowed => {
       if (typeof allowed === "string") {
         return allowed === origin;
       } else if (allowed instanceof RegExp) {
@@ -107,7 +88,6 @@ app.use(cors({
     });
     
     if (isAllowed) {
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
       callback(null, true);
     } else {
       console.warn(`CORS blocked origin: ${origin}. Allowed origins:`, uniqueOrigins);

@@ -31,24 +31,6 @@ export default defineConfig(async ({ mode }) => {
     server: {
       host: "0.0.0.0", // Listen on all network interfaces (IPv4)
       port: 8080,
-<<<<<<< HEAD
-      // Allowed hosts for development and production
-      allowedHosts: [
-        "localhost",
-        "127.0.0.1",
-        "7114a8347d47.ngrok-free.app",
-        "ecom.speshwayhrms.com",
-        "www.ecom.speshwayhrms.com",
-        "ecomb.speshwayhrms.com",
-        "www.ecomb.speshwayhrms.com",
-      ],
-      hmr: false,
-      proxy: {
-        "/api": {
-          // Development: localhost, Production: https://ecomb.speshwayhrms.com
-          target: "https://ecomb.speshwayhrms.com",
-          changeOrigin: true,
-=======
       strictPort: false,
       hmr: {
         host: "localhost", // HMR only on localhost to avoid issues
@@ -57,7 +39,6 @@ export default defineConfig(async ({ mode }) => {
         "/api": {
           target: "http://127.0.0.1:3001",
           changeOrigin: false,
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
           secure: false,
           timeout: 10000,
           ws: true,
@@ -73,14 +54,8 @@ export default defineConfig(async ({ mode }) => {
           },
         },
         "/uploads": {
-<<<<<<< HEAD
-          // Development: localhost, Production: https://ecomb.speshwayhrms.com
-          target: "https://ecomb.speshwayhrms.com",
-          changeOrigin: true,
-=======
           target: "http://127.0.0.1:3001",
           changeOrigin: false,
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
           secure: false,
           timeout: 10000,
           configure: (proxy: any, _options: any) => {
@@ -98,25 +73,10 @@ export default defineConfig(async ({ mode }) => {
     preview: {
       host: "::",
       port: 8080,
-<<<<<<< HEAD
-      // Allowed hosts for preview mode (production domains)
-      allowedHosts: [
-        "localhost",
-        "127.0.0.1",
-        "7114a8347d47.ngrok-free.app",
-        "ecom.speshwayhrms.com",
-        "www.ecom.speshwayhrms.com",
-        "ecomb.speshwayhrms.com",
-        "www.ecomb.speshwayhrms.com",
-        "https://ecomb.speshwayhrms.com"
-      ],
-=======
       allowedHosts: ["localhost", "127.0.0.1"],
->>>>>>> 723bcc050aecce6702216b7fdb9fd377d534da14
       proxy: {
         "/api": {
-          // Development: localhost, Production: https://ecomb.speshwayhrms.com
-          target: "https://ecomb.speshwayhrms.com",
+          target: "http://localhost:3001",
           changeOrigin: true,
           secure: false,
           timeout: 10000,
@@ -129,8 +89,7 @@ export default defineConfig(async ({ mode }) => {
           },
         },
         "/uploads": {
-          // Development: localhost, Production: https://ecomb.speshwayhrms.com
-          target: "https://ecomb.speshwayhrms.com",
+          target: "http://localhost:3001",
           changeOrigin: true,
           secure: false,
           timeout: 10000,

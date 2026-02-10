@@ -37,7 +37,7 @@ dotenv.config({ path: path.join(__dirname, ".env") });
 const app = express();
 // CORS Configuration
 const defaultOrigins = [
-  process.env.FRONTEND_URL || "http://localhost:8080",
+  (process.env.FRONTEND_URL || "http://localhost:8080").replace(/\/+$/, ""),
   "http://localhost:8080",
   "http://localhost:5173",
   "https://ecom.speshwayhrms.com",
@@ -46,10 +46,11 @@ const defaultOrigins = [
   "https://www.ecomb.speshwayhrms.com",
 ];
 
+const normalizeOrigin = (o) => (o || "").replace(/\/+$/, "");
 const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? [
-      ...process.env.ALLOWED_ORIGINS.split(",").map((origin) => origin.trim()),
-      ...defaultOrigins,
+      ...process.env.ALLOWED_ORIGINS.split(",").map((o) => normalizeOrigin(o.trim())),
+      ...defaultOrigins.map(normalizeOrigin),
     ]
   : [
       ...defaultOrigins,
@@ -78,9 +79,10 @@ app.use(cors({
     }
     
     // Check against allowed origins list (including regex patterns)
+    const normOrigin = normalizeOrigin(origin);
     const isAllowed = uniqueOrigins.some(allowed => {
       if (typeof allowed === "string") {
-        return allowed === origin;
+        return normalizeOrigin(allowed) === normOrigin;
       } else if (allowed instanceof RegExp) {
         return allowed.test(origin);
       }

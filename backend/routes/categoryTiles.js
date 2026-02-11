@@ -50,7 +50,8 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getCat
         return res.status(400).json({ error: "category, image, position required" });
       }
       const db = getDb();
-      if (db) {
+      const useDb = db && (await db.collection("category_tiles").countDocuments()) > 0;
+      if (useDb) {
         await db.collection("category_tiles").updateOne({ position: Number(position) }, { $set: { category, image, position: Number(position) } }, { upsert: true });
         console.log("DB Update success");
         return res.json({ success: true });
@@ -72,7 +73,8 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getCat
       const category = (req.query.category || "").toString();
       const position = req.query.position !== undefined ? Number(req.query.position) : undefined;
       const db = getDb();
-      if (db) {
+      const useDb = db && (await db.collection("category_tiles").countDocuments()) > 0;
+      if (useDb) {
         if (position !== undefined && !Number.isNaN(position)) {
           const result = await db.collection("category_tiles").deleteOne({ position });
           if (result.deletedCount === 0) return res.status(404).json({ error: "Tile not found" });

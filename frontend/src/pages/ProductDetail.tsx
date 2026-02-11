@@ -189,7 +189,7 @@ const ProductDetail = () => {
             <span className="text-sm font-medium">Back to Shop</span>
           </Link>
         </div>
-        <div className="grid md:grid-cols-[calc(0.5in+66px)_minmax(0,491px)_1fr] gap-x-0 gap-y-2 md:gap-y-4 mb-16 px-4 md:px-0">
+        <div className="grid md:grid-cols-[calc(0.5in+66px)_minmax(320px,491px)_minmax(0,1fr)] gap-x-0 gap-y-2 md:gap-y-4 mb-16 px-4 md:px-0 md:items-start">
           {/* Desktop: thumbnails column — 0.5in from left, then tight gap to main image */}
           <div className="hidden md:flex md:flex-col gap-1 shrink-0 md:ml-[0.5in]">
             {images.length > 0 && images.map((image, index) => (
@@ -210,7 +210,7 @@ const ProductDetail = () => {
             ))}
           </div>
 
-          {/* Main image — container shrinks to fit image (no white space, no zoom) */}
+          {/* Main image — original size, does not shrink (grid column has min width) */}
           <div className="min-w-0 relative z-10 flex flex-col items-center">
             <div className="relative inline-block max-w-[491px] max-h-[calc(100vh-8rem)] rounded-lg overflow-hidden">
               <img
@@ -247,8 +247,8 @@ const ProductDetail = () => {
             )}
           </div>
 
-          {/* Product Info — reference: kalyansilks.com (title, price, Add to Cart, Buy It Now, stock, delivery, accordions) */}
-          <div className="space-y-5">
+          {/* Product Info — fixed width, text wraps to next line */}
+          <div className="space-y-5 min-w-0 overflow-hidden">
             <div>
               <h1 className="font-serif text-2xl md:text-3xl font-bold mb-1">
                 {product.name}
@@ -437,7 +437,7 @@ const ProductDetail = () => {
                 <AccordionTrigger className="py-4 font-semibold text-left">Product Details</AccordionTrigger>
                 <AccordionContent className="text-muted-foreground text-sm pb-4">
                   {product?.description ? (
-                    <p className="leading-relaxed whitespace-pre-wrap mb-4">{product.description}</p>
+                    <p className="leading-relaxed whitespace-pre-wrap break-words mb-4">{product.description}</p>
                   ) : null}
                   <ul className="space-y-1.5 mb-4">
                     {product?.category && <li><strong className="text-foreground">Category</strong>: {product.category}</li>}
@@ -449,7 +449,7 @@ const ProductDetail = () => {
                     {product?.occasion && <li><strong className="text-foreground">Occasion</strong>: {product.occasion}</li>}
                     <li><strong className="text-foreground">Product Code</strong>: {product.id}</li>
                   </ul>
-                  {product?.details && <div className="whitespace-pre-wrap border-t pt-3 mt-3">{product.details}</div>}
+                  {product?.details && <div className="whitespace-pre-wrap break-words border-t pt-3 mt-3">{product.details}</div>}
                   <p className="text-xs mt-3">Note: Product color may slightly vary due to lighting or monitor settings.</p>
                 </AccordionContent>
               </AccordionItem>
@@ -457,7 +457,7 @@ const ProductDetail = () => {
                 <AccordionTrigger className="py-4 font-semibold text-left">Care Instructions</AccordionTrigger>
                 <AccordionContent className="text-muted-foreground text-sm pb-4">
                   {product?.care ? (
-                    <div className="leading-relaxed whitespace-pre-wrap">{product.care}</div>
+                    <div className="leading-relaxed whitespace-pre-wrap break-words">{product.care}</div>
                   ) : (
                     <p>Dry clean recommended for silk and embellished sarees. Store in a cool, dry place; fold in muslin or cotton. Avoid direct sunlight and plastic covers.</p>
                   )}

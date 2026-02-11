@@ -861,6 +861,7 @@ const Admin = () => {
                 images: imagesArray,
                 stock: Number(form.stock || 0),
                 category: selectedSub || form.category,
+                parentCategory: selectedSub ? form.category : undefined,
                 originalPrice: form.originalPrice ? Number(form.originalPrice) : undefined,
                 saveAmount: form.saveAmount ? Number(form.saveAmount) : undefined,
                 discount: form.discount ? Number(form.discount) : undefined,

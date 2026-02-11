@@ -163,17 +163,17 @@ const ProductDetail = () => {
   const stock = Number(product?.stock) ?? 0;
   const measurements = product?.measurements && typeof product.measurements === "object" ? product.measurements : { length: "—", width: "—" };
   
-  // Determine category display: if product.category is a subcategory, show "Parent Category > Subcategory", else just "Category"
+  // Determine category display: use parentCategory when set, else infer from subsByCat
   const categoryDisplay = (() => {
     if (!product?.category) return "";
+    const parentCat = (product as Product & { parentCategory?: string })?.parentCategory;
+    if (parentCat) return `${parentCat} > ${product.category}`;
     const category = product.category;
-    // Check if this category is a subcategory (exists in any subcategory list)
-    for (const [parentCat, subs] of Object.entries(subsByCat)) {
+    for (const [par, subs] of Object.entries(subsByCat)) {
       if (Array.isArray(subs) && subs.includes(category)) {
-        return `${parentCat} > ${category}`;
+        return `${par} > ${category}`;
       }
     }
-    // Not a subcategory, just return the category
     return category;
   })();
 

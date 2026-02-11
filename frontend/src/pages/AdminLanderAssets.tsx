@@ -487,20 +487,41 @@ const AdminLanderAssets = () => {
   function ProductSelectionDialog({ open, onOpenChange, onSelect, products, categoriesData }: { open: boolean; onOpenChange: (open: boolean) => void; onSelect: (productId: string) => void; products: Product[]; categoriesData: string[] }) {
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
+    const { data: allSubcatsMap = {} } = useQuery<Record<string, string[]>>({
+      queryKey: ["subcategories-all-map"],
+      queryFn: async () => {
+        const res = await fetch(`${apiBase}/api/subcategories`);
+        return res.json();
+      },
+    });
+    const productBelongsToParent = (p: Product, parent: string): boolean => {
+      const pc = (p as Product & { parentCategory?: string }).parentCategory;
+      if (pc && (pc || "").toLowerCase() === parent.toLowerCase()) return true;
+      if (!pc && (p.category || "").toLowerCase() === parent.toLowerCase()) return true;
+      if (!pc && p.category) {
+        const lc = (p.category || "").toLowerCase();
+        for (const [par, subs] of Object.entries(allSubcatsMap)) {
+          if (Array.isArray(subs) && subs.some((s) => (s || "").toLowerCase() === lc)) {
+            return par.toLowerCase() === parent.toLowerCase();
+          }
+        }
+      }
+      return false;
+    };
     const filteredProducts = useMemo(() => {
       let filtered = products;
-      if (selectedCategory) filtered = filtered.filter((p) => (p.category || "").toLowerCase().includes(selectedCategory.toLowerCase()));
+      if (selectedCategory) filtered = filtered.filter((p) => productBelongsToParent(p, selectedCategory));
       if (searchTerm.trim()) {
         const term = searchTerm.toLowerCase();
-        filtered = filtered.filter((p) => [p.name, p.brand, p.category].some((v) => (v || "").toLowerCase().includes(term)));
+        filtered = filtered.filter((p) => [p.name, p.brand, p.category, (p as Product & { parentCategory?: string }).parentCategory].some((v) => (v || "").toLowerCase().includes(term)));
       }
       return filtered;
-    }, [products, selectedCategory, searchTerm]);
+    }, [products, selectedCategory, searchTerm, allSubcatsMap]);
     const catCounts = useMemo(() => {
       const counts: Record<string, number> = {};
-      (categoriesData || []).forEach((c) => { counts[c] = (products || []).filter((p) => (p.category || "").toLowerCase().includes(c.toLowerCase())).length; });
+      (categoriesData || []).forEach((c) => { counts[c] = (products || []).filter((p) => productBelongsToParent(p, c)).length; });
       return counts;
-    }, [products, categoriesData]);
+    }, [products, categoriesData, allSubcatsMap]);
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
@@ -813,14 +834,29 @@ const AdminLanderAssets = () => {
     const delMutation = useMutation({
       mutationFn: async (position: number) => {
         const res = await authFetch(`/api/category-tiles?position=${position}`, { method: "DELETE" });
-        if (!res.ok) throw new Error("Delete failed");
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err?.error || "Delete failed");
+        }
         return res.json();
       },
-      onSuccess: () => { qc.invalidateQueries({ queryKey: ["category-tiles"] }); qc.refetchQueries({ queryKey: ["category-tiles"] }); },
+      onSuccess: (_data, pos) => {
+        qc.invalidateQueries({ queryKey: ["category-tiles"] });
+        qc.refetchQueries({ queryKey: ["category-tiles"] });
+        setValues((v) => { const nv = [...v]; nv[pos] = ""; return nv; });
+        setFiles((f) => { const nf = [...f]; nf[pos] = null; return nf; });
+        setConfirmRemovePos(null);
+        toast.success("Category tile removed");
+      },
+      onError: (e: Error) => toast.error(e.message || "Failed to remove tile"),
     });
     const tileByPos: Record<number, { category: string; image: string } | undefined> = {};
     for (const t of tiles) tileByPos[t.position] = { category: t.category, image: t.image };
-    useEffect(() => { if (tiles.length > 0) { const newValues = [...values]; tiles.forEach((t) => { if (t.position >= 0 && t.position < 6) newValues[t.position] = t.category; }); setValues(newValues); } }, []);
+    useEffect(() => {
+      const next = ["", "", "", "", "", ""];
+      tiles.forEach((t) => { if (t.position >= 0 && t.position < 6) next[t.position] = t.category || ""; });
+      setValues(next);
+    }, [tiles]);
     return (
       <div className="space-y-6">
         <AlertDialog open={confirmRemovePos !== null} onOpenChange={(open) => !open && setConfirmRemovePos(null)}>
@@ -837,10 +873,10 @@ const AdminLanderAssets = () => {
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 onClick={() => {
                   if (confirmRemovePos !== null) delMutation.mutate(confirmRemovePos);
-                  setConfirmRemovePos(null);
                 }}
+                disabled={delMutation.isPending}
               >
-                Remove
+                {delMutation.isPending ? "Removing..." : "Remove"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

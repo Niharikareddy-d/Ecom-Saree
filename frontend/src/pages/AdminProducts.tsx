@@ -37,6 +37,51 @@ const createProductImage = (url: string): Promise<HTMLImageElement> =>
     image.src = url;
   });
 
+/** Infer parent category when product has only subcategory stored in category field (legacy). */
+function inferParentFromSubcategory(
+  categoryValue: string,
+  subcatsMap: Record<string, string[]>
+): string | null {
+  if (!categoryValue || !subcatsMap) return null;
+  const lc = categoryValue.toLowerCase();
+  for (const [parent, subs] of Object.entries(subcatsMap)) {
+    if (Array.isArray(subs) && subs.some((s) => (s || "").toLowerCase() === lc)) return parent;
+  }
+  return null;
+}
+
+/** Product belongs to parent: has parentCategory match, or category is parent, or category is a sub of parent (legacy). */
+function productBelongsToParent(
+  p: Product,
+  parent: string,
+  subcatsMap: Record<string, string[]>
+): boolean {
+  const pl = (p.parentCategory || p.category || "").toLowerCase();
+  const par = parent.toLowerCase();
+  if (pl === par) return true;
+  if (p.parentCategory) return (p.parentCategory || "").toLowerCase() === par;
+  const inferred = inferParentFromSubcategory(p.category, subcatsMap);
+  return inferred !== null && inferred.toLowerCase() === par;
+}
+
+/** Product belongs to this subcategory under this parent. */
+function productBelongsToSub(
+  p: Product,
+  parent: string,
+  sub: string,
+  subcatsMap: Record<string, string[]>
+): boolean {
+  const subLc = sub.toLowerCase();
+  if (p.parentCategory && (p.parentCategory || "").toLowerCase() === parent.toLowerCase()) {
+    return (p.category || "").toLowerCase() === subLc;
+  }
+  if (!p.parentCategory && (p.category || "").toLowerCase() === subLc) {
+    const inferred = inferParentFromSubcategory(p.category, subcatsMap);
+    return inferred !== null && inferred.toLowerCase() === parent.toLowerCase();
+  }
+  return false;
+}
+
 const getProductCroppedImg = async (imageSrc: string, pixelCrop: Area): Promise<Blob> => {
   const image = await createProductImage(imageSrc);
   const canvas = document.createElement("canvas");
@@ -165,7 +210,6 @@ const AdminProducts = () => {
       const res = await fetch(`${apiBase}/api/subcategories`);
       return res.json();
     },
-    enabled: !!editingId,
   });
 
   const { data: editSubcats = [] } = useQuery<string[]>({
@@ -182,19 +226,20 @@ const AdminProducts = () => {
     const q = searchTerm.trim().toLowerCase();
     const base = !q
       ? products
-      : products.filter((p) => [p.name, p.brand, p.category].some((v) => (v || "").toLowerCase().includes(q)));
-    const cat = selectedCategory?.toLowerCase();
+      : products.filter((p) => [p.name, p.brand, p.category, p.parentCategory].some((v) => (v || "").toLowerCase().includes(q)));
+    const cat = selectedCategory;
+    const map = allSubcatsMap || {};
     const afterCat = cat
-      ? base.filter((p) => (p.category || "").toLowerCase().includes(cat))
+      ? base.filter((p) => productBelongsToParent(p, cat, map))
       : base;
     const afterSub = selectedCategory && selectedSub
-      ? afterCat.filter((p) => (p.category || "").toLowerCase() === selectedSub.toLowerCase())
+      ? afterCat.filter((p) => productBelongsToSub(p, selectedCategory, selectedSub, map))
       : afterCat;
     const loc = localSearch.trim().toLowerCase();
     return loc && cat
       ? afterSub.filter((p) => (p.name || "").toLowerCase().includes(loc))
       : afterSub;
-  }, [products, searchTerm, selectedCategory, selectedSub, localSearch]);
+  }, [products, searchTerm, selectedCategory, selectedSub, localSearch, allSubcatsMap]);
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: Partial<Product> }) => {
@@ -230,24 +275,24 @@ const AdminProducts = () => {
 
   const catCounts = useMemo(() => {
     const counts: Record<string, number> = {};
+    const map = allSubcatsMap || {};
     (categoriesData || []).forEach((c) => {
-      const lc = c.toLowerCase();
-      counts[c] = (products || []).filter((p) => (p.category || "").toLowerCase().includes(lc)).length;
+      counts[c] = (products || []).filter((p) => productBelongsToParent(p, c, map)).length;
     });
     return counts;
-  }, [products, categoriesData]);
+  }, [products, categoriesData, allSubcatsMap]);
 
   const subCounts = useMemo(() => {
     const counts: Record<string, number> = {};
+    const map = allSubcatsMap || {};
     (manageSubcats || []).forEach((s) => {
-      const lc = s.toLowerCase();
-      counts[s] = (products || []).filter((p) => (p.category || "").toLowerCase() === lc).length;
+      counts[s] = (products || []).filter((p) => productBelongsToSub(p, selectedCategory || "", s, map)).length;
     });
     if (selectedCategory) {
       counts["__ALL__"] = (catCounts[selectedCategory] ?? 0);
     }
     return counts;
-  }, [products, manageSubcats, selectedCategory, catCounts]);
+  }, [products, manageSubcats, selectedCategory, catCounts, allSubcatsMap]);
 
   useEffect(() => {
     setSelectedSub(null);
@@ -636,8 +681,8 @@ const AdminProducts = () => {
                       setEditingId(p.id);
                       setEdit({ price: String(p.price), stock: String(p.stock), discount: String(p.discount ?? "") });
                       setEditName(p.name);
-                      setEditCategory(p.category);
-                      setEditSubcategory("");
+                      setEditCategory(p.parentCategory || p.category);
+                      setEditSubcategory(p.parentCategory ? p.category : "");
                       setEditImages((p.images || []).filter((u) => typeof u === "string" && u && !String(u).startsWith("blob:")));
                       setEditOriginalPrice(p.originalPrice ? String(p.originalPrice) : "");
                       setEditSaveAmount(p.saveAmount ? String(p.saveAmount) : "");
@@ -897,6 +942,7 @@ const AdminProducts = () => {
                             discount: edit.discount ? Number(edit.discount) : undefined,
                             name: editName,
                             category: (editSubcats || []).length > 0 && editSubcategory ? editSubcategory : editCategory,
+                            parentCategory: (editSubcats || []).length > 0 && editSubcategory ? editCategory : undefined,
                             images: editImages,
                             originalPrice: editOriginalPrice ? Number(editOriginalPrice) : undefined,
                             saveAmount: editSaveAmount ? Number(editSaveAmount) : undefined,

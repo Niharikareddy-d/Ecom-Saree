@@ -241,8 +241,11 @@ function loadData() {
   } catch (e) {
     // Initialize with default pages if file doesn't exist
     pages = [
-      { slug: "about-us", title: "About Us", content: "<h1>About Us</h1><p>Welcome to Saree Elegance. We are dedicated to providing premium handcrafted sarees.</p>", updatedAt: Date.now() },
-      { slug: "contact-us", title: "Contact Us", content: "<h1>Contact Us</h1><p>Get in touch with us for any queries or support.</p>", updatedAt: Date.now() },
+      { slug: "about-us", title: "About Us", content: "<h1>About Us</h1><p>Welcome to Savitri Saree Mandir. We are dedicated to providing premium handcrafted sarees.</p>", updatedAt: Date.now() },
+      { slug: "contact-us", title: "Contact Us", content: "<h1>Contact Us</h1><p>Get in touch with Savitri Saree Mandir for any queries or support.</p>", updatedAt: Date.now() },
+      { slug: "returns-policy", title: "Returns Policy", content: "<h1>Returns Policy</h1><p>Returns and exchange policy for Savitri Saree Mandir.</p>", updatedAt: Date.now() },
+      { slug: "privacy-policy", title: "Privacy Policy", content: "<h1>Privacy Policy</h1><p>Privacy policy for Savitri Saree Mandir.</p>", updatedAt: Date.now() },
+      { slug: "terms-conditions", title: "Terms & Conditions", content: "<h1>Terms & Conditions</h1><p>Terms and conditions for Savitri Saree Mandir.</p>", updatedAt: Date.now() },
     ];
     try { fs.mkdirSync(path.dirname(pagesPath), { recursive: true }); } catch {}
     try { fs.writeFileSync(pagesPath, JSON.stringify(pages, null, 2)); } catch {}
@@ -408,8 +411,15 @@ async function initDb() {
       }
       
       const pagesColl = db.collection("pages");
-      const pagesCount = await pagesColl.countDocuments();
-      if (pagesCount === 0 && Array.isArray(pages) && pages.length) {
+      const requiredSlugs = ["about-us", "contact-us", "returns-policy", "terms-conditions", "privacy-policy"];
+      const existingPages = await pagesColl.find({ slug: { $in: requiredSlugs } }).toArray();
+      const existingSlugs = new Set(existingPages.map((p) => p.slug));
+      const toRestore = Array.isArray(pages) ? pages.filter((p) => requiredSlugs.includes(p.slug) && !existingSlugs.has(p.slug)) : [];
+      if (toRestore.length) {
+        console.log(`📦 Restoring ${toRestore.length} missing pages (about-us, contact-us, returns-policy, terms-conditions, privacy-policy)...`);
+        await pagesColl.insertMany(toRestore.map((p) => ({ ...p, updatedAt: Date.now() })));
+        console.log("✅ Pages restored successfully!");
+      } else if ((await pagesColl.countDocuments()) === 0 && Array.isArray(pages) && pages.length) {
         console.log(`📦 Migrating ${pages.length} pages from JSON to MongoDB...`);
         await pagesColl.insertMany(pages);
         console.log("✅ Pages migrated successfully!");

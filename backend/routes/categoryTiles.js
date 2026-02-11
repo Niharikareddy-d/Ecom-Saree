@@ -73,17 +73,34 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getCat
       const position = req.query.position !== undefined ? Number(req.query.position) : undefined;
       const db = getDb();
       if (db) {
-        if (position !== undefined && !Number.isNaN(position)) await db.collection("category_tiles").deleteOne({ position }); else await db.collection("category_tiles").deleteOne({ category });
+        if (position !== undefined && !Number.isNaN(position)) {
+          const result = await db.collection("category_tiles").deleteOne({ position });
+          if (result.deletedCount === 0) return res.status(404).json({ error: "Tile not found" });
+        } else if (category) {
+          const result = await db.collection("category_tiles").deleteOne({ category });
+          if (result.deletedCount === 0) return res.status(404).json({ error: "Tile not found" });
+        } else {
+          return res.status(400).json({ error: "Position or category required" });
+        }
         return res.json({ success: true });
       }
-      if (position !== undefined && !Number.isNaN(position)) delete getCategoryTiles()[String(position)]; else {
-        const key = Object.entries(getCategoryTiles()).find(([_, v]) => v?.category === category)?.[0];
-        if (key) delete getCategoryTiles()[key];
+      const tiles = getCategoryTiles();
+      if (position !== undefined && !Number.isNaN(position)) {
+        if (!(String(position) in tiles)) return res.status(404).json({ error: "Tile not found" });
+        delete tiles[String(position)];
+      } else if (category) {
+        const key = Object.entries(tiles).find(([_, v]) => v?.category === category)?.[0];
+        if (!key) return res.status(404).json({ error: "Tile not found" });
+        delete tiles[key];
+      } else {
+        return res.status(400).json({ error: "Position or category required" });
       }
+      setCategoryTiles(tiles);
       saveCategoryTiles();
       res.json({ success: true });
     } catch (e) {
-      res.status(500).json({ error: "Failed" });
+      console.error("CategoryTiles DELETE Error", e);
+      res.status(500).json({ error: "Failed to remove tile" });
     }
   });
 

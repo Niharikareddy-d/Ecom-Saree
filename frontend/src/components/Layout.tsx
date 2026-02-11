@@ -475,13 +475,19 @@ const Layout = ({ children }: LayoutProps) => {
                   <li>
                     <Link to="/track-order" className="hover:text-foreground">Track Order</Link>
                   </li>
-                  {footerPages
-                    .filter((page) => page.slug !== "about-us" && page.slug !== "blog")
-                    .map((page) => (
-                      <li key={page.slug}>
-                        <Link to={`/pages/${page.slug}`} className="hover:text-foreground">{page.title}</Link>
-                      </li>
-                    ))}
+                  {(footerPages?.length
+                    ? footerPages.filter((page) => page.slug !== "about-us" && page.slug !== "blog")
+                    : [
+                        { slug: "contact-us", title: "Contact Us" },
+                        { slug: "returns-policy", title: "Returns Policy" },
+                        { slug: "terms-conditions", title: "Terms & Conditions" },
+                        { slug: "privacy-policy", title: "Privacy Policy" },
+                      ]
+                  ).map((page) => (
+                    <li key={page.slug}>
+                      <Link to={`/pages/${page.slug}`} className="hover:text-foreground">{page.title}</Link>
+                    </li>
+                  ))}
                 </ul>
               </div>
               <div>

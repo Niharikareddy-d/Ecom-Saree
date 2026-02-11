@@ -29,6 +29,8 @@ export interface Product {
   rating: number;
   reviews: Review[];
   category: string;
+  /** When product has a subcategory, this is the parent category. Omitted when category itself is the parent. */
+  parentCategory?: string;
   occasion?: string;
   isSale?: boolean;
   isBestseller?: boolean;

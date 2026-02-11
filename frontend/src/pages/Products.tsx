@@ -316,6 +316,16 @@ const Products = () => {
     const name = (p: Product) => (p?.name ?? "").toString();
     const brand = (p: Product) => (p?.brand ?? "").toString();
     const category = (p: Product) => (p?.category ?? "").toString();
+    const parentCategory = (p: Product) => (p as Product & { parentCategory?: string })?.parentCategory ?? "";
+    const effectiveParent = (p: Product): string => {
+      const pc = parentCategory(p);
+      if (pc) return pc;
+      const cat = category(p);
+      for (const [par, subs] of Object.entries(subsByCat)) {
+        if (Array.isArray(subs) && subs.some((s) => (s || "").toLowerCase() === cat.toLowerCase())) return par;
+      }
+      return cat;
+    };
     const price = (p: Product) => Number(p?.price) ?? 0;
     
     // Get filterCategory from URL (for filter selections, separate from page type)
@@ -340,10 +350,15 @@ const Products = () => {
       const matchesPageType = (() => {
         if (isSale) return p.isSale === true;
         if (isBestsellers) return p.isBestseller === true;
-        // For regular shop page, check if categoryParam matches product category
+        // For regular shop page, check if categoryParam matches product (parent or subcategory)
         if (categoryParam && !isSpecial) {
-          if (subParam) return category(p).toLowerCase().includes(subParam.toLowerCase());
-          return category(p).toLowerCase().includes(categoryParam.toLowerCase());
+          if (subParam) {
+            const subLc = subParam.toLowerCase();
+            const catLc = category(p).toLowerCase();
+            const effParent = effectiveParent(p);
+            return catLc === subLc && effParent.toLowerCase().includes(categoryParam.toLowerCase());
+          }
+          return effectiveParent(p).toLowerCase().includes(categoryParam.toLowerCase());
         }
         return true;
       })();
@@ -368,13 +383,14 @@ const Products = () => {
           if (!filtersToCheck.includes(s)) filtersToCheck.push(s);
         });
         
-        // Product matches if its category matches ANY of the selected filters
+        // Product matches if its category or parent category matches ANY of the selected filters
         if (filtersToCheck.length > 0) {
           return filtersToCheck.some((filter) => {
             const filterLower = filter.toLowerCase();
             const productCatLower = category(p).toLowerCase();
-            // Check if product category includes filter (for categories) or exactly matches (for subcategories)
-            return productCatLower.includes(filterLower) || productCatLower === filterLower;
+            const effParentLower = effectiveParent(p).toLowerCase();
+            return productCatLower.includes(filterLower) || productCatLower === filterLower
+              || effParentLower.includes(filterLower) || effParentLower === filterLower;
           });
         }
         
@@ -394,7 +410,7 @@ const Products = () => {
       return [...withCreated].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
     }
     return filtered;
-  }, [data, query, categoryParam, subParam, selectedCategories, selectedSubcategories, priceRange, sortBy, location.search]);
+  }, [data, query, categoryParam, subParam, selectedCategories, selectedSubcategories, priceRange, sortBy, location.search, subsByCat]);
 
   return (
     <div className="container px-0 md:px-4 py-8">

@@ -730,7 +730,13 @@ const AdminLanderAssets = () => {
   function CategoryTilesManager({ categories }: { categories: string[] }) {
     const qc = useQueryClient();
     type CategoryTile = { category: string; image: string; position: number };
-    const { data: tiles = [] } = useQuery<CategoryTile[]>({ queryKey: ["category-tiles"], queryFn: async () => { const res = await authFetch("/api/category-tiles"); return res.json(); } });
+    const { data: tiles = [] } = useQuery<CategoryTile[]>({
+      queryKey: ["category-tiles"],
+      queryFn: async () => {
+        const res = await authFetch("/api/category-tiles", { cache: "no-store" });
+        return res.json();
+      },
+    });
     const [files, setFiles] = useState<(File | null)[]>([null, null, null, null, null, null]);
     const [values, setValues] = useState<string[]>(["", "", "", "", "", ""]);
     const [cropImage, setCropImage] = useState<string | null>(null);
@@ -841,8 +847,9 @@ const AdminLanderAssets = () => {
         return res.json();
       },
       onSuccess: (_data, pos) => {
-        qc.invalidateQueries({ queryKey: ["category-tiles"] });
-        qc.refetchQueries({ queryKey: ["category-tiles"] });
+        qc.setQueryData<CategoryTile[]>(["category-tiles"], (old) =>
+          (old || []).filter((t) => t.position !== pos)
+        );
         setValues((v) => { const nv = [...v]; nv[pos] = ""; return nv; });
         setFiles((f) => { const nf = [...f]; nf[pos] = null; return nf; });
         setConfirmRemovePos(null);

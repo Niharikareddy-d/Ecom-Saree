@@ -525,8 +525,8 @@ const Admin = () => {
                 inputMode="numeric"
                 value={form.discount}
                 onChange={(e) => {
-                  const raw = e.target.value.replace(/\D/g, "").slice(0, 3);
-                  const num = raw === "" ? "" : Math.min(Number(raw), 100).toString();
+                  const raw = e.target.value.replace(/\D/g, "").slice(0, 2);
+                  const num = raw === "" ? "" : Math.min(Number(raw), 99).toString();
                   setForm((f) => ({ ...f, discount: num }));
                 }}
                 onWheel={(e) => e.currentTarget.blur()}
@@ -959,7 +959,7 @@ const Admin = () => {
           </div>
           {addingCategoryOpen && (
             <div className="flex gap-2">
-              <Input placeholder="Category Name" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} />
+              <Input placeholder="Category Name" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} maxLength={50} />
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -978,7 +978,7 @@ const Admin = () => {
                     <div className="flex w-full items-center justify-between">
                       {editingCategory === c ? (
                         <div className="flex items-center gap-2">
-                          <Input value={editingCategoryValue} onChange={(e) => setEditingCategoryValue(e.target.value)} className="h-8 w-48" />
+                          <Input value={editingCategoryValue} onChange={(e) => setEditingCategoryValue(e.target.value)} className="h-8 w-48" maxLength={50} />
                           <Button
                             size="sm"
                             onClick={(e) => {
@@ -1051,8 +1051,8 @@ const Admin = () => {
                           id={`new-sub-input-${c}`}
                           placeholder="New Subcategory"
                           value={newSubName}
-                          onChange={(e) => setNewSubName(e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 40))}
-                          maxLength={40}
+                          onChange={(e) => setNewSubName(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))}
+                          maxLength={50}
                           className="h-9 min-w-0 flex-1"
                         />
                         <Button
@@ -1072,7 +1072,7 @@ const Admin = () => {
                         <span key={s} className="text-xs rounded-md border px-2 py-1 flex items-center gap-1">
                           {editingSub && editingSub.category === c && editingSub.name === s ? (
                             <>
-                              <Input value={editingSubValue} onChange={(e) => setEditingSubValue(e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 40))} maxLength={40} className="h-7 w-40 text-xs" />
+                              <Input value={editingSubValue} onChange={(e) => setEditingSubValue(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))} maxLength={50} className="h-7 w-40 text-xs" />
                               <Button
                                 size="sm"
                                 className="h-7 px-2"

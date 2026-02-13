@@ -149,9 +149,7 @@ const ProductDetail = () => {
     return (
       <div className="container px-0 md:px-4 py-16 text-center">
         <h1 className="text-2xl font-bold mb-4">Product not found</h1>
-        <Link to="/products">
-          <Button>Back to Shop</Button>
-        </Link>
+        <Button variant="outline" onClick={() => navigate(-1)}>Back</Button>
       </div>
     );
   }
@@ -181,13 +179,14 @@ const ProductDetail = () => {
     <div>
       <div className="container px-0 md:px-4 py-8">
         <div className="px-4 md:px-0">
-          <Link 
-            to="/products" 
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
             className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-6 group"
           >
             <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-            <span className="text-sm font-medium">Back to Shop</span>
-          </Link>
+            <span className="text-sm font-medium">Back</span>
+          </button>
         </div>
         <div className="grid md:grid-cols-[calc(0.5in+66px)_minmax(320px,491px)_minmax(0,1fr)] gap-x-0 gap-y-2 md:gap-y-4 mb-16 px-4 md:px-0 md:items-start">
           {/* Desktop: thumbnails column — 0.5in from left, then tight gap to main image */}

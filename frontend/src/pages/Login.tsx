@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { login, getRole } from "@/lib/auth";
-import { normalizeEmail, isValidEmailFormat, filterEmailInput } from "@/lib/validation";
+import { normalizeEmail, isValidEmailFormat, filterEmailInput, filterPasswordInput } from "@/lib/validation";
 import { Eye, EyeOff } from "lucide-react";
 
 const Login = () => {
@@ -87,11 +87,12 @@ const Login = () => {
                 id="password"
                 type={showPassword ? "text" : "password"}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => setPassword(filterPasswordInput(e.target.value))}
+                maxLength={18}
                 onKeyDown={handleKeyDown}
                 className="pr-10"
                 autoComplete="current-password"
-                placeholder="Password"
+                placeholder="Password (8–18 characters, no spaces)"
               />
               <button
                 type="button"

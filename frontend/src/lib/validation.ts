@@ -10,6 +10,7 @@ export const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const EMAIL_ALLOWED_REGEX = /^[a-zA-Z0-9@.]*$/;
 
 export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 18;
 
 export function normalizeEmail(email: string): string {
   return typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -31,7 +32,17 @@ export function filterEmailInput(value: string): string {
 }
 
 export function isValidPassword(password: string): boolean {
-  return typeof password === "string" && password.length >= PASSWORD_MIN_LENGTH;
+  if (typeof password !== "string") return false;
+  if (password.includes(" ")) return false;
+  if (password.length < PASSWORD_MIN_LENGTH) return false;
+  if (password.length > PASSWORD_MAX_LENGTH) return false;
+  return true;
+}
+
+/** Filter password input: remove spaces, limit to PASSWORD_MAX_LENGTH. */
+export function filterPasswordInput(value: string): string {
+  const noSpaces = value.replace(/\s/g, "");
+  return noSpaces.slice(0, PASSWORD_MAX_LENGTH);
 }
 
 // Name: 3–30 characters, up to 5 digits, only letters and numbers (no spaces or special characters)

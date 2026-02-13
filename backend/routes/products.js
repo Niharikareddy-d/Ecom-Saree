@@ -11,7 +11,7 @@ function isValidProductName(name) {
 
 // Numeric fields: digits only, max digits. Values may come as string or number.
 const MAX_PRICE = 99999999;       // 8 digits
-const MAX_DISCOUNT = 100;         // 0-100%
+const MAX_DISCOUNT = 99;         // 0-99%
 const MAX_CUTOFF = 9999999;       // 7 digits
 const MAX_SAVE_AMOUNT = 9999999;  // 7 digits
 const MAX_STOCK = 99999;          // 5 digits
@@ -196,7 +196,7 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getPro
       if (!Array.isArray(product.images) || product.images.length === 0) return res.status(400).json({ error: "At least one image (main image) is required" });
       if (product.stock == null || product.stock === "") return res.status(400).json({ error: "Stock is required" });
       if (!isValidStock(product.stock)) return res.status(400).json({ error: "Stock must be numbers only, max 5 digits" });
-      if (product.discount != null && !isValidDiscount(product.discount)) return res.status(400).json({ error: "Discount must be 0–100" });
+      if (product.discount != null && !isValidDiscount(product.discount)) return res.status(400).json({ error: "Discount must be 0–99" });
       if (product.originalPrice != null && !isValidCutoff(product.originalPrice)) return res.status(400).json({ error: "Cutoff must be numbers only, max 7 digits" });
       if (product.saveAmount != null && !isValidSaveAmount(product.saveAmount)) return res.status(400).json({ error: "Save amount must be numbers only, max 7 digits" });
       const db = getDb();
@@ -233,7 +233,7 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getPro
       const updates = req.body || {};
       if (updates.name != null && !isValidProductName(updates.name)) return res.status(400).json({ error: "Product name must be letters, numbers and spaces only, max 50 characters" });
       if (updates.price != null && !isValidPrice(updates.price)) return res.status(400).json({ error: "Price must be numbers only, max 8 digits" });
-      if (updates.discount != null && !isValidDiscount(updates.discount)) return res.status(400).json({ error: "Discount must be 0–100" });
+      if (updates.discount != null && !isValidDiscount(updates.discount)) return res.status(400).json({ error: "Discount must be 0–99" });
       if (updates.originalPrice != null && !isValidCutoff(updates.originalPrice)) return res.status(400).json({ error: "Cutoff must be numbers only, max 7 digits" });
       if (updates.saveAmount != null && !isValidSaveAmount(updates.saveAmount)) return res.status(400).json({ error: "Save amount must be numbers only, max 7 digits" });
       if (updates.stock != null && !isValidStock(updates.stock)) return res.status(400).json({ error: "Stock must be numbers only, max 5 digits" });

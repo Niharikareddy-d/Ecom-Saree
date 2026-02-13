@@ -156,12 +156,17 @@ const Layout = ({ children }: LayoutProps) => {
     }
   }, [settings]);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchTerm.trim()) {
-      navigate(`/products?query=${encodeURIComponent(searchTerm)}`);
-      setSearchOpen(false);
+  const handleSearch = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!searchTerm.trim()) return;
+    const params = new URLSearchParams();
+    const currentCategory = new URLSearchParams(location.search).get("category");
+    if (location.pathname === "/products" && (currentCategory === "sale" || currentCategory === "bestsellers")) {
+      params.set("category", currentCategory);
     }
+    params.set("query", searchTerm.trim());
+    navigate(`/products?${params.toString()}`);
+    setSearchOpen(false);
   };
 
   return (
@@ -344,7 +349,7 @@ const Layout = ({ children }: LayoutProps) => {
           </div>
 
           <div className="flex items-center gap-2">
-            {role !== "admin" && (
+            {role !== "admin" && !["/blog", "/pages/about-us"].includes(location.pathname) && (
               <div className="hidden md:flex items-center gap-2">
                 <Button variant="ghost" size="icon" onClick={() => setSearchOpen((s) => !s)}>
                   <Search className="h-5 w-5" />
@@ -354,7 +359,7 @@ const Layout = ({ children }: LayoutProps) => {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") navigate(`/products?query=${encodeURIComponent(searchTerm)}`);
+                      if (e.key === "Enter") handleSearch();
                     }}
                     placeholder="Type To Search"
                     className="w-[220px]"

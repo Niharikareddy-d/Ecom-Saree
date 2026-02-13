@@ -124,6 +124,9 @@ const AdminOrders = () => {
       qc.refetchQueries({ queryKey: ["admin-orders"] });
     },
   });
+  const PER_PAGE = 100;
+  const [currentPage, setCurrentPage] = useState(1);
+
   const filtered = useMemo(() => {
     return (orders || []).filter((o) => {
       const q = search?.trim().toLowerCase() || "";
@@ -134,6 +137,34 @@ const AdminOrders = () => {
       );
     });
   }, [orders, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const paginatedOrders = useMemo(() => {
+    const start = (currentPage - 1) * PER_PAGE;
+    return filtered.slice(start, start + PER_PAGE);
+  }, [filtered, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(1);
+  }, [currentPage, totalPages]);
+
+  // Google-style page numbers: 1 ... 4 5 [6] 7 8 ... 20
+  const pageNumbers = useMemo(() => {
+    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    const pages: (number | "ellipsis")[] = [];
+    pages.push(1);
+    const left = Math.max(2, currentPage - 2);
+    const right = Math.min(totalPages - 1, currentPage + 2);
+    if (left > 2) pages.push("ellipsis");
+    for (let i = left; i <= right; i++) pages.push(i);
+    if (right < totalPages - 1) pages.push("ellipsis");
+    if (totalPages > 1) pages.push(totalPages);
+    return pages;
+  }, [currentPage, totalPages]);
 
   return (
     <div className="container px-4 py-8">
@@ -168,11 +199,50 @@ const AdminOrders = () => {
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="text-sm text-muted-foreground">Showing {filtered.length} order(s)</div>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="text-sm text-muted-foreground">
+              Showing {filtered.length === 0 ? 0 : (currentPage - 1) * PER_PAGE + 1}–{Math.min(currentPage * PER_PAGE, filtered.length)} of {filtered.length} order(s)
+            </div>
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1 flex-wrap">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage <= 1}
+                >
+                  Previous
+                </Button>
+                {pageNumbers.map((p, i) =>
+                  p === "ellipsis" ? (
+                    <span key={`ellipsis-${i}`} className="px-2 text-muted-foreground">…</span>
+                  ) : (
+                    <Button
+                      key={p}
+                      variant={currentPage === p ? "default" : "outline"}
+                      size="sm"
+                      className="min-w-[36px]"
+                      onClick={() => setCurrentPage(p)}
+                    >
+                      {p}
+                    </Button>
+                  )
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage >= totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            )}
+          </div>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Order ID</TableHead>
+                <TableHead className="min-w-[220px]">Order ID</TableHead>
                 <TableHead>Tracking ID</TableHead>
                 <TableHead>User</TableHead>
                 <TableHead>Date</TableHead>
@@ -182,11 +252,11 @@ const AdminOrders = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((o) => {
+              {paginatedOrders.map((o) => {
                 const total = (o.items || []).reduce((sum, it) => sum + (Number(it.price || 0) * Number(it.quantity || 0)), 0);
                 return (
                   <TableRow key={o.id}>
-                    <TableCell className="font-mono text-xs">{o.id}</TableCell>
+                    <TableCell className="font-mono text-sm min-w-[220px] break-all">{o.id}</TableCell>
                     <TableCell>
                       {o.trackingId ? (
                         <span className="font-mono font-semibold">{o.trackingId}</span>

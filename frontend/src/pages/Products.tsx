@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Filter, X, ChevronDown, SearchX, PackageSearch, Search } from "lucide-react";
+import { Filter, X, SearchX, PackageSearch, Search } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import { useQuery } from "@tanstack/react-query";
 import { getProducts } from "@/lib/api";
@@ -114,9 +114,7 @@ function FiltersPanel({
                     {category}
                   </label>
                   {hasSubcategories && (
-                    <AccordionTrigger className="py-0 h-auto [&[data-state=open]>svg]:rotate-180">
-                      <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
-                    </AccordionTrigger>
+                    <AccordionTrigger className="py-0 h-auto [&[data-state=open]>svg]:rotate-180" />
                   )}
                 </div>
                 {hasSubcategories && (

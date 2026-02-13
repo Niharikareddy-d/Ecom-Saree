@@ -116,6 +116,7 @@ const AdminProducts = () => {
   const [searchTerm, setSearchTerm] = useState(searchParam);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedSub, setSelectedSub] = useState<string | null>(null);
+  const [promoFilter, setPromoFilter] = useState<"all" | "sale" | "bestsellers" | "sale-bestsellers">("all");
   const [localSearch, setLocalSearch] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [edit, setEdit] = useState<{ price: string; stock: string; discount: string }>({ price: "", stock: "", discount: "" });
@@ -235,11 +236,19 @@ const AdminProducts = () => {
     const afterSub = selectedCategory && selectedSub
       ? afterCat.filter((p) => productBelongsToSub(p, selectedCategory, selectedSub, map))
       : afterCat;
+    const afterPromo =
+      promoFilter === "sale"
+        ? afterSub.filter((p) => p.isSale === true)
+        : promoFilter === "bestsellers"
+          ? afterSub.filter((p) => p.isBestseller === true)
+          : promoFilter === "sale-bestsellers"
+            ? afterSub.filter((p) => p.isSale === true || p.isBestseller === true)
+            : afterSub;
     const loc = localSearch.trim().toLowerCase();
     return loc && cat
-      ? afterSub.filter((p) => (p.name || "").toLowerCase().includes(loc))
-      : afterSub;
-  }, [products, searchTerm, selectedCategory, selectedSub, localSearch, allSubcatsMap]);
+      ? afterPromo.filter((p) => (p.name || "").toLowerCase().includes(loc))
+      : afterPromo;
+  }, [products, searchTerm, selectedCategory, selectedSub, promoFilter, localSearch, allSubcatsMap]);
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: Partial<Product> }) => {
@@ -293,6 +302,22 @@ const AdminProducts = () => {
     }
     return counts;
   }, [products, manageSubcats, selectedCategory, catCounts, allSubcatsMap]);
+
+  const promoCounts = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    const base = !q ? products : products.filter((p) => [p.name, p.brand, p.category, p.parentCategory].some((v) => (v || "").toLowerCase().includes(q)));
+    const map = allSubcatsMap || {};
+    const afterCat = selectedCategory ? base.filter((p) => productBelongsToParent(p, selectedCategory, map)) : base;
+    const afterSub = selectedCategory && selectedSub ? afterCat.filter((p) => productBelongsToSub(p, selectedCategory, selectedSub, map)) : afterCat;
+    const loc = localSearch.trim().toLowerCase();
+    const list = loc && selectedCategory ? afterSub.filter((p) => (p.name || "").toLowerCase().includes(loc)) : afterSub;
+    return {
+      all: list.length,
+      sale: list.filter((p) => p.isSale === true).length,
+      bestsellers: list.filter((p) => p.isBestseller === true).length,
+      "sale-bestsellers": list.filter((p) => p.isSale === true || p.isBestseller === true).length,
+    };
+  }, [products, searchTerm, selectedCategory, selectedSub, localSearch, allSubcatsMap]);
 
   useEffect(() => {
     setSelectedSub(null);
@@ -524,7 +549,18 @@ const AdminProducts = () => {
             <span className="mx-2">›</span>
             <span>{localSearch ? localSearch : "All Products"}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Select value={promoFilter} onValueChange={(v) => setPromoFilter(v as typeof promoFilter)}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Filter by promotion" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All [{promoCounts.all}]</SelectItem>
+                <SelectItem value="sale">Sale [{promoCounts.sale}]</SelectItem>
+                <SelectItem value="bestsellers">Bestsellers [{promoCounts.bestsellers}]</SelectItem>
+                <SelectItem value="sale-bestsellers">Sale & Bestsellers [{promoCounts["sale-bestsellers"]}]</SelectItem>
+              </SelectContent>
+            </Select>
             <Input
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
@@ -547,8 +583,9 @@ const AdminProducts = () => {
                         <div className="flex items-center gap-2 flex-wrap">
                           <Input 
                             value={editingProductNameValue} 
-                            onChange={(e) => setEditingProductNameValue(e.target.value)} 
+                            onChange={(e) => setEditingProductNameValue(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))} 
                             className="h-8 w-48" 
+                            maxLength={50}
                             onKeyDown={(e) => {
                               if (e.key === "Enter") {
                                 const v = editingProductNameValue.trim();
@@ -713,56 +750,87 @@ const AdminProducts = () => {
                     <div className="flex-1 min-w-[120px]">
                       <Label className="text-xs block mb-1">Price</Label>
                       <Input 
-                        type="number" 
+                        type="text"
+                        inputMode="numeric"
                         className="input-no-spinner h-8 text-sm" 
-                        value={edit.price} 
-                        onChange={(e) => setEdit({ ...edit, price: e.target.value })}
+                        value={edit.price ? Number(edit.price).toLocaleString() : ""}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/[^\d]/g, "").slice(0, 8);
+                          setEdit({ ...edit, price: raw });
+                        }}
+                        onBlur={() => {
+                          if (edit.price && Number(edit.price) < 1000) {
+                            toast.error("Price must be at least ₹1000");
+                          }
+                        }}
                         onWheel={(e) => e.currentTarget.blur()}
                       />
                     </div>
                     <div className="flex-1 min-w-[100px]">
                       <Label className="text-xs block mb-1">Stock</Label>
                       <Input 
-                        type="number" 
+                        type="text"
+                        inputMode="numeric"
                         className="input-no-spinner h-8 text-sm" 
                         value={edit.stock} 
-                        onChange={(e) => setEdit({ ...edit, stock: e.target.value })}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/\D/g, "").slice(0, 5);
+                          setEdit({ ...edit, stock: raw });
+                        }}
                         onWheel={(e) => e.currentTarget.blur()}
                       />
                     </div>
                     <div className="flex-1 min-w-[110px]">
                       <Label className="text-xs block mb-1">Discount (%)</Label>
                       <Input 
-                        type="number" 
+                        type="text"
+                        inputMode="numeric"
                         className="input-no-spinner h-8 text-sm" 
                         value={edit.discount} 
-                        onChange={(e) => setEdit({ ...edit, discount: e.target.value })}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/\D/g, "").slice(0, 2);
+                          const num = raw === "" ? "" : Math.min(Number(raw), 99).toString();
+                          setEdit({ ...edit, discount: num });
+                        }}
                         onWheel={(e) => e.currentTarget.blur()}
                       />
                     </div>
                     <div className="flex-1 min-w-[120px]">
                       <Label className="text-xs block mb-1">Cutoff</Label>
                       <Input 
-                        type="number" 
+                        type="text"
+                        inputMode="numeric"
                         className="input-no-spinner h-8 text-sm" 
                         value={editOriginalPrice} 
-                        onChange={(e) => setEditOriginalPrice(e.target.value)}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/\D/g, "").slice(0, 7);
+                          setEditOriginalPrice(raw);
+                        }}
                         onWheel={(e) => e.currentTarget.blur()}
                       />
                     </div>
                     <div className="flex-1 min-w-[120px]">
                       <Label className="text-xs block mb-1">Save Amount</Label>
                       <Input 
-                        type="number" 
+                        type="text"
+                        inputMode="numeric"
                         className="input-no-spinner h-8 text-sm" 
-                        value={editSaveAmount} 
-                        onChange={(e) => setEditSaveAmount(e.target.value)}
+                        value={editSaveAmount ? Number(editSaveAmount).toLocaleString() : ""}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/[^\d]/g, "").slice(0, 7);
+                          setEditSaveAmount(raw);
+                        }}
                         onWheel={(e) => e.currentTarget.blur()}
                       />
                     </div>
                     <div className="flex-1 min-w-[140px]">
                       <Label className="text-xs block mb-1">Name</Label>
-                      <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="h-8 text-sm" />
+                      <Input 
+                        value={editName} 
+                        onChange={(e) => setEditName(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))} 
+                        className="h-8 text-sm" 
+                        maxLength={50}
+                      />
                     </div>
                   </div>
                   <div className="flex items-center gap-6">

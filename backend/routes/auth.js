@@ -11,6 +11,7 @@ const getSmtpPass = () => process.env.SMTP_PASS || process.env.SMTP_PASSWORD || 
 const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_ALLOWED_REGEX = /^[a-zA-Z0-9@.]*$/;
 const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 18;
 
 function normalizeEmail(email) {
   return typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -24,7 +25,11 @@ function isValidEmailFormat(email) {
 }
 
 function isValidPassword(password) {
-  return typeof password === "string" && password.length >= PASSWORD_MIN_LENGTH;
+  if (typeof password !== "string") return false;
+  if (password.includes(" ")) return false;
+  if (password.length < PASSWORD_MIN_LENGTH) return false;
+  if (password.length > PASSWORD_MAX_LENGTH) return false;
+  return true;
 }
 
 // Name: 3–30 characters, up to 5 digits, letters/numbers and optionally one space (for "First Last")
@@ -54,7 +59,7 @@ export default function register({ app, getDb, signToken, getFileUsers, setFileU
       const normalizedEmail = normalizeEmail(email);
       if (!normalizedEmail) return res.status(400).json({ error: "Please enter a valid email (letters, numbers, @ and . only)" });
       if (!isValidEmailFormat(normalizedEmail)) return res.status(400).json({ error: "Please enter a valid email (letters, numbers, @ and . only)" });
-      if (!isValidPassword(password)) return res.status(400).json({ error: "Password must be at least 8 characters" });
+      if (!isValidPassword(password)) return res.status(400).json({ error: "Password must be 8–18 characters with no spaces" });
       const nameResult = validateName(name);
       if (name && !nameResult.valid) return res.status(400).json({ error: nameResult.error || "Invalid name" });
       const safeName = nameResult.value;
@@ -250,7 +255,7 @@ export default function register({ app, getDb, signToken, getFileUsers, setFileU
     try {
       const { token, password } = req.body || {};
       if (!token || !password) return res.status(400).json({ error: "Token and password required" });
-      if (!isValidPassword(password)) return res.status(400).json({ error: "Password must be at least 8 characters" });
+      if (!isValidPassword(password)) return res.status(400).json({ error: "Password must be 8–18 characters with no spaces" });
 
       const resetPasswordToken = crypto.createHash("sha256").update(token).digest("hex");
 

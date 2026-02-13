@@ -28,24 +28,25 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getSub
     }
   });
 
-  const validSubcategoryName = (n) => typeof n === "string" && n.length > 0 && n.length <= 40 && /^[a-zA-Z0-9]+$/.test(n);
+  const validSubcategoryName = (n) => typeof n === "string" && n.trim().length > 0 && n.trim().length <= 50 && /^[a-zA-Z0-9 ]+$/.test(n.trim());
 
   router.post("/", authMiddleware, adminOnly, async (req, res) => {
     try {
       const { category, name } = req.body || {};
       if (!category || !name) return res.status(400).json({ error: "Category and name required" });
-      if (!validSubcategoryName(name)) return res.status(400).json({ error: "Subcategory name must be letters and numbers only, max 40 characters" });
+      if (!validSubcategoryName(name)) return res.status(400).json({ error: "Subcategory name must be letters, numbers and spaces only, max 50 characters" });
+      const trimmedName = name.trim();
       const db = getDb();
       if (db) {
-        const exists = await db.collection("subcategories").findOne({ category, name });
+        const exists = await db.collection("subcategories").findOne({ category, name: trimmedName });
         if (exists) return res.json({ success: true });
-        await db.collection("subcategories").insertOne({ category, name });
+        await db.collection("subcategories").insertOne({ category, name: trimmedName });
         return res.json({ success: true });
       }
       const subs = getSubcategories();
       if (!subs[category]) subs[category] = [];
-      if (!subs[category].includes(name)) {
-        subs[category].push(name);
+      if (!subs[category].includes(trimmedName)) {
+        subs[category].push(trimmedName);
         saveSubcategories();
       }
       res.json({ success: true });
@@ -58,18 +59,19 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getSub
     try {
       const { category, oldName, newName } = req.body || {};
       if (!category || !oldName || !newName) return res.status(400).json({ error: "Category, oldName and newName required" });
-      if (!validSubcategoryName(newName)) return res.status(400).json({ error: "Subcategory name must be letters and numbers only, max 40 characters" });
+      if (!validSubcategoryName(newName)) return res.status(400).json({ error: "Subcategory name must be letters, numbers and spaces only, max 50 characters" });
+      const trimmedNewName = newName.trim();
       const db = getDb();
       if (db) {
         const exists = await db.collection("subcategories").findOne({ category, name: oldName });
         if (!exists) return res.status(404).json({ error: "Not found" });
-        await db.collection("subcategories").updateOne({ category, name: oldName }, { $set: { name: newName } });
+        await db.collection("subcategories").updateOne({ category, name: oldName }, { $set: { name: trimmedNewName } });
         return res.json({ success: true });
       }
       const subs = getSubcategories();
       if (!subs[category] || !subs[category].includes(oldName)) return res.status(404).json({ error: "Not found" });
       const idx = subs[category].indexOf(oldName);
-      subs[category][idx] = newName;
+      subs[category][idx] = trimmedNewName;
       saveSubcategories();
       res.json({ success: true });
     } catch (e) {

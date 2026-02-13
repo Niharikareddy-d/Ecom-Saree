@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiBase } from "@/lib/auth";
-import { isValidPassword } from "@/lib/validation";
+import { isValidPassword, filterPasswordInput } from "@/lib/validation";
 import { toast } from "@/components/ui/sonner";
 import { Eye, EyeOff } from "lucide-react";
 
@@ -35,7 +35,7 @@ const ResetPassword = () => {
     }
 
     if (!isValidPassword(password)) {
-      setError("Password must be at least 8 characters");
+      setError("Password must be 8–18 characters with no spaces");
       return;
     }
 
@@ -95,9 +95,10 @@ const ResetPassword = () => {
                 id="password"
                 type={showPassword ? "text" : "password"}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => setPassword(filterPasswordInput(e.target.value))}
+                maxLength={18}
                 className="pr-10"
-                placeholder="Enter New Password (min 8 characters)"
+                placeholder="Enter New Password (8–18 characters, no spaces)"
                 required
                 minLength={8}
               />
@@ -117,7 +118,8 @@ const ResetPassword = () => {
                 id="confirmPassword"
                 type={showConfirmPassword ? "text" : "password"}
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={(e) => setConfirmPassword(filterPasswordInput(e.target.value))}
+                maxLength={18}
                 className="pr-10"
                 placeholder="Confirm New Password"
                 required

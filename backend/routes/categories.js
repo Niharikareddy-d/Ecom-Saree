@@ -24,20 +24,25 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getCat
     }
   });
 
+  const MAX_CATEGORY_LEN = 50;
+  const validCategoryName = (n) => typeof n === "string" && n.trim().length > 0 && n.trim().length <= MAX_CATEGORY_LEN;
+
   router.post("/", authMiddleware, adminOnly, async (req, res) => {
     try {
       const { name } = req.body || {};
       if (!name) return res.status(400).json({ error: "Name required" });
+      if (!validCategoryName(name)) return res.status(400).json({ error: "Category name max 50 characters" });
+      const trimmedName = name.trim();
       const db = getDb();
       if (db) {
-        const exists = await db.collection("categories").findOne({ name });
+        const exists = await db.collection("categories").findOne({ name: trimmedName });
         if (exists) return res.json({ success: true });
-        await db.collection("categories").insertOne({ name });
+        await db.collection("categories").insertOne({ name: trimmedName });
         return res.json({ success: true });
       }
       const cats = getCategories();
-      if (!cats.includes(name)) {
-        setCategories([...cats, name]);
+      if (!cats.includes(trimmedName)) {
+        setCategories([...cats, trimmedName]);
         saveCategories();
       }
       res.json({ success: true });
@@ -50,21 +55,23 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getCat
     try {
       const { oldName, newName } = req.body || {};
       if (!oldName || !newName) return res.status(400).json({ error: "oldName and newName required" });
+      if (!validCategoryName(newName)) return res.status(400).json({ error: "Category name max 50 characters" });
+      const trimmedNewName = newName.trim();
       const db = getDb();
       if (db) {
         const exists = await db.collection("categories").findOne({ name: oldName });
         if (!exists) return res.status(404).json({ error: "Not found" });
-        await db.collection("categories").updateOne({ name: oldName }, { $set: { name: newName } });
-        await db.collection("subcategories").updateMany({ category: oldName }, { $set: { category: newName } });
+        await db.collection("categories").updateOne({ name: oldName }, { $set: { name: trimmedNewName } });
+        await db.collection("subcategories").updateMany({ category: oldName }, { $set: { category: trimmedNewName } });
         return res.json({ success: true });
       }
       const cats = getCategories();
       const idx = cats.findIndex((c) => c === oldName);
       if (idx === -1) return res.status(404).json({ error: "Not found" });
-      cats[idx] = newName;
+      cats[idx] = trimmedNewName;
       const subs = getSubcategories();
       if (subs[oldName]) {
-        subs[newName] = subs[oldName];
+        subs[trimmedNewName] = subs[oldName];
         delete subs[oldName];
       }
       setCategories(cats);

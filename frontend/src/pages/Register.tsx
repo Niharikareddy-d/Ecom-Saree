@@ -4,50 +4,62 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { register, clearAuth } from "@/lib/auth";
-import { normalizeEmail, isValidEmailFormat, isValidPassword, validateNameField, filterNameFieldInput, filterEmailInput } from "@/lib/validation";
+import { normalizeEmail, isValidEmailFormat, isValidPassword, validateNameField, filterNameFieldInput, filterEmailInput, filterPasswordInput } from "@/lib/validation";
 import { Eye, EyeOff } from "lucide-react";
 
 const Register = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [firstName, setFirstName] = useState("");
-  const [secondName, setSecondName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{ firstName?: string; secondName?: string; email?: string; password?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ firstName?: string; lastName?: string; email?: string; password?: string }>({});
 
   const handleSubmit = async () => {
     setError(null);
     setFieldErrors({});
     const normalizedEmail = normalizeEmail(email);
     const firstNameResult = validateNameField(firstName);
-    const secondNameResult = validateNameField(secondName);
+    const lastNameResult = validateNameField(lastName);
 
-    if (firstName && !firstNameResult.valid) {
+    if (!firstName.trim()) {
+      setFieldErrors((e) => ({ ...e, firstName: "First name is required" }));
+      return;
+    }
+    if (!firstNameResult.valid) {
       setFieldErrors((e) => ({ ...e, firstName: firstNameResult.error ?? "Invalid first name" }));
       return;
     }
-    if (secondName && !secondNameResult.valid) {
-      setFieldErrors((e) => ({ ...e, secondName: secondNameResult.error ?? "Invalid second name" }));
+    if (!lastName.trim()) {
+      setFieldErrors((e) => ({ ...e, lastName: "Last name is required" }));
+      return;
+    }
+    if (!lastNameResult.valid) {
+      setFieldErrors((e) => ({ ...e, lastName: lastNameResult.error ?? "Invalid last name" }));
       return;
     }
     if (!normalizedEmail) {
-      setFieldErrors((e) => ({ ...e, email: "Please enter a valid email address" }));
+      setFieldErrors((e) => ({ ...e, email: "Email is required" }));
       return;
     }
     if (!isValidEmailFormat(normalizedEmail)) {
       setFieldErrors((e) => ({ ...e, email: "Please enter a valid email (letters, numbers, @ and . only)" }));
       return;
     }
+    if (!password) {
+      setFieldErrors((e) => ({ ...e, password: "Password is required" }));
+      return;
+    }
     if (!isValidPassword(password)) {
-      setFieldErrors((e) => ({ ...e, password: "Password must be at least 8 characters" }));
+      setFieldErrors((e) => ({ ...e, password: "Password must be 8–18 characters with no spaces" }));
       return;
     }
 
-    // Combine first name and second name with a space
-    const fullName = [firstNameResult.value, secondNameResult.value].filter(Boolean).join(" ").trim() || undefined;
+    // Combine first name and last name with a space
+    const fullName = [firstNameResult.value, lastNameResult.value].filter(Boolean).join(" ").trim() || undefined;
 
     try {
       await register({ name: fullName, email: normalizedEmail, password });
@@ -72,7 +84,7 @@ const Register = () => {
         <h1 className="font-serif text-3xl font-bold">Register</h1>
         {error && <p className="text-destructive">{error}</p>}
         <div>
-          <Label htmlFor="firstName">First Name</Label>
+          <Label htmlFor="firstName">First Name <span className="text-destructive">*</span></Label>
           <Input
             id="firstName"
             value={firstName}
@@ -86,21 +98,21 @@ const Register = () => {
           {fieldErrors.firstName && <p className="text-sm text-destructive mt-1">{fieldErrors.firstName}</p>}
         </div>
         <div>
-          <Label htmlFor="secondName">Second Name</Label>
+          <Label htmlFor="lastName">Last Name <span className="text-destructive">*</span></Label>
           <Input
-            id="secondName"
-            value={secondName}
+            id="lastName"
+            value={lastName}
             onChange={(e) => {
               const filtered = filterNameFieldInput(e.target.value);
-              setSecondName(filtered);
+              setLastName(filtered);
             }}
-            placeholder="Second Name"
-            className={fieldErrors.secondName ? "border-red-500" : ""}
+            placeholder="Last Name"
+            className={fieldErrors.lastName ? "border-red-500" : ""}
           />
-          {fieldErrors.secondName && <p className="text-sm text-destructive mt-1">{fieldErrors.secondName}</p>}
+          {fieldErrors.lastName && <p className="text-sm text-destructive mt-1">{fieldErrors.lastName}</p>}
         </div>
         <div>
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">Email <span className="text-destructive">*</span></Label>
           <Input
             id="email"
             type="email"
@@ -112,15 +124,16 @@ const Register = () => {
           {fieldErrors.email && <p className="text-sm text-destructive mt-1">{fieldErrors.email}</p>}
         </div>
         <div>
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">Password <span className="text-destructive">*</span></Label>
           <div className="relative">
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => setPassword(filterPasswordInput(e.target.value))}
+              maxLength={18}
               className={`pr-10 ${fieldErrors.password ? "border-red-500" : ""}`}
-              placeholder="Password"
+              placeholder="Password (8–18 characters, no spaces)"
             />
             <button
               type="button"

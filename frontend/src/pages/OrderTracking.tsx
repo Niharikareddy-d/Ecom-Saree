@@ -3,7 +3,6 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ImagePlus, Star, CheckCircle2, Circle, ChevronDown, ChevronUp } from "lucide-react";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/components/ui/sonner";
 import { authFetch, getRole } from "@/lib/auth";
@@ -401,11 +400,6 @@ const OrderTracking = () => {
         <div className="flex justify-between text-sm"><span className="text-muted-foreground">Shipping</span><span className="font-medium">{shippingCharge === 0 ? "FREE" : `₹${shippingCharge.toLocaleString()}`}</span></div>
         <div className="flex justify-between text-sm"><span className="text-muted-foreground">Tax</span><span className="font-medium">₹{(taxAmount || 0).toLocaleString()}</span></div>
         <div className="flex justify-between text-base font-semibold pt-2 border-t"><span>Total</span><span>₹{total.toLocaleString()}</span></div>
-      </div>
-
-      <div className="mt-6 flex items-center justify-between">
-        <Label>Overall Status</Label>
-        <div className="text-sm capitalize">{order.status.replace(/_/g, " ")}</div>
       </div>
 
       <div className="mt-6 flex items-center gap-2">

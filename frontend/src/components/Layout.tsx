@@ -521,7 +521,7 @@ const Layout = ({ children }: LayoutProps) => {
             </div>
           </div>
           <div className="mt-4 pt-4 border-t text-center text-sm text-muted-foreground py-1">
-            © 2025 Saree Elegance. All rights reserved By Speshway Solutions.
+            © 2026 Saree Elegance. All rights reserved By Speshway Solutions.
           </div>
         </div>
       </footer>

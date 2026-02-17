@@ -8,7 +8,7 @@ import { Package, Search } from "lucide-react";
 
 type ProgressT = { placed?: number; dispatched?: number; in_transit?: number; out_for_delivery?: number; delivered?: number };
 type Item = { productId: string; trackingId?: string; name: string; image?: string; quantity: number; price?: number; progress?: ProgressT };
-type Shipping = { first?: string; last?: string; email?: string; phone?: string; address?: string | { line1?: string; line2?: string }; city?: string; state?: string; pincode?: string; postalCode?: string } | null;
+type Shipping = { first?: string; last?: string; email?: string; phone?: string; address?: string | { line1?: string; line2?: string } | Record<string, unknown>; city?: string; state?: string; pincode?: string; postalCode?: string } | null;
 type Order = { id: string; trackingId?: string; items: Item[]; status: string; createdAt: number; shipping?: Shipping };
 
 const stages = ["placed", "dispatched", "in_transit", "out_for_delivery", "delivered"] as const;
@@ -133,15 +133,24 @@ const TrackOrder = () => {
                   <h3 className="font-medium mb-2">Shipping Address</h3>
                   <div className="text-sm text-muted-foreground space-y-1">
                     {(() => {
-                      const s = order.shipping as NonNullable<Shipping>;
-                      const name = [s.first, s.last].filter(Boolean).join(" ");
-                      const addr = typeof s.address === "string" ? s.address : [s.address?.line1, s.address?.line2].filter(Boolean).join(", ");
-                      const cityState = [s.city, s.state].filter(Boolean).join(", ");
-                      const pin = s.pincode ? String(s.pincode) : s.postalCode ? String(s.postalCode) : "";
+                      const s = order.shipping as NonNullable<Shipping> & { address?: Record<string, unknown> };
+                      const nested = s.address && typeof s.address === "object" && !Array.isArray(s.address) && ("first" in s.address || "address" in s.address);
+                      const addr = nested ? (s.address as Record<string, unknown>) : (s as Record<string, unknown>);
+                      const name = [addr?.first, addr?.last].filter(Boolean).join(" ") as string;
+                      const addrVal = addr?.address;
+                      const streetAddr = typeof addrVal === "string" ? addrVal : (addrVal && typeof addrVal === "object" && "line1" in (addrVal as object))
+                        ? [(addrVal as { line1?: string }).line1, (addrVal as { line2?: string }).line2].filter(Boolean).join(", ")
+                        : "";
+                      const cityState = [addr?.city, addr?.state].filter(Boolean).join(", ") as string;
+                      const pin = addr?.pincode ? String(addr.pincode) : addr?.postalCode ? String(addr.postalCode) : "";
+                      const phone = addr?.phone ? String(addr.phone) : "";
+                      const email = addr?.email ? String(addr.email) : "";
                       return (
                         <>
                           {name && <div>{name}</div>}
-                          {addr && <div>{addr}</div>}
+                          {email && <div>{email}</div>}
+                          {phone && <div>{phone}</div>}
+                          {streetAddr && <div>{streetAddr}</div>}
                           {(cityState || pin) && <div>{[cityState, pin].filter(Boolean).join(" • ")}</div>}
                         </>
                       );

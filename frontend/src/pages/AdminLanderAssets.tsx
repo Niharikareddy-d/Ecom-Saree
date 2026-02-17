@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { authFetch, getRole, getToken, apiBase } from "@/lib/auth";
 import type { Product } from "@/types/product";
-import { ImagePlus, Trash, X, Pencil, Plus } from "lucide-react";
+import { ImagePlus, Trash, X, Pencil, Plus, ArrowLeft } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -625,7 +625,7 @@ const AdminLanderAssets = () => {
                   {p ? (
                     <div className="relative overflow-hidden rounded-lg bg-card aspect-[2/3] border">
                       <img src={(p.images?.[0] && !String(p.images[0]).startsWith("blob:")) ? p.images[0] : "/placeholder.svg"} alt={p.name} className="w-full h-full object-cover" />
-                      <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-8 w-8 rounded-full" onClick={(e) => { e.stopPropagation(); setConfirmRemoveIndex(idx); }}><X className="h-4 w-4" /></Button>
+                      <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-6 w-6 md:h-8 md:w-8 rounded-full" onClick={(e) => { e.stopPropagation(); setConfirmRemoveIndex(idx); }}><X className="h-3 w-3 md:h-4 md:w-4" /></Button>
                     </div>
                   ) : (
                     <div className="relative overflow-hidden rounded-lg bg-card aspect-[2/3] border-2 border-dashed flex items-center justify-center cursor-pointer hover:bg-accent transition-colors" onClick={() => { setSelectedSlotIndex(idx); setDialogOpen(true); }}>
@@ -710,7 +710,7 @@ const AdminLanderAssets = () => {
                   {p ? (
                     <div className="relative overflow-hidden rounded-lg bg-card aspect-[2/3] border">
                       <img src={(p.images?.[0] && !String(p.images[0]).startsWith("blob:")) ? p.images[0] : "/placeholder.svg"} alt={p.name} className="w-full h-full object-cover" />
-                      <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-8 w-8 rounded-full" onClick={(e) => { e.stopPropagation(); setConfirmRemoveIndex(idx); }}><X className="h-4 w-4" /></Button>
+                      <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-6 w-6 md:h-8 md:w-8 rounded-full" onClick={(e) => { e.stopPropagation(); setConfirmRemoveIndex(idx); }}><X className="h-3 w-3 md:h-4 md:w-4" /></Button>
                     </div>
                   ) : (
                     <div className="relative overflow-hidden rounded-lg bg-card aspect-[2/3] border-2 border-dashed flex items-center justify-center cursor-pointer hover:bg-accent transition-colors" onClick={() => { setSelectedSlotIndex(idx); setDialogOpen(true); }}>
@@ -936,16 +936,16 @@ const AdminLanderAssets = () => {
                     ))}
                   </select>
 
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <Button
-                      className="flex-1"
+                      className="flex-1 min-w-0"
                       onClick={() => addMutation.mutate(pos)}
                       disabled={!canSave || addMutation.isPending}
                     >
                       {addMutation.isPending ? "Saving..." : (existing?.image ? "Update" : "Add")}
                     </Button>
                     <Button
-                      className="flex-1"
+                      className="flex-1 min-w-0"
                       variant="destructive"
                       onClick={() => setConfirmRemovePos(pos)}
                       disabled={!existing?.image}
@@ -1006,9 +1006,11 @@ const AdminLanderAssets = () => {
 
   return (
     <div className="container max-w-[1400px] px-4 md:px-8 py-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
+      <div className="flex items-center justify-between gap-3 mb-6">
         <h1 className="font-serif text-2xl md:text-3xl font-bold">Lander Assets</h1>
-        <Button variant="outline" size="sm" onClick={() => navigate("/admin")}>Back to Admin</Button>
+        <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/admin")} title="Back to Admin" aria-label="Back to Admin">
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
       </div>
 
       <div className="space-y-8">
@@ -1306,17 +1308,17 @@ const AdminLanderAssets = () => {
         </div>
 
         <div className="bg-card rounded-lg p-6 space-y-4">
-          <div className="flex items-baseline justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
             <h2 className="font-serif text-2xl font-bold">Banner Container</h2>
-            <span className="text-sm text-muted-foreground whitespace-nowrap">
+            <span className="text-sm text-muted-foreground">
               Ideal image ratio: <span className="font-medium text-foreground">16:5 (landscape)</span>
             </span>
           </div>
           {banners.length > 0 ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h3 className="text-lg font-semibold">Current Banner</h3>
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                   <input id="banner-file-edit" type="file" accept="image/*" className="hidden" onChange={handleBannerFileSelect} />
                   <Button variant="outline" onClick={() => (document.getElementById("banner-file-edit") as HTMLInputElement | null)?.click()}>
                     <Pencil className="h-4 w-4 mr-2" />Edit Banner
@@ -1326,8 +1328,8 @@ const AdminLanderAssets = () => {
                   </Button>
                 </div>
               </div>
-              <div className="rounded-lg overflow-hidden border bg-card w-full aspect-[16/5] min-h-[200px]">
-                <img src={banners[0]} alt="Banner" className="w-full h-full object-cover object-center" />
+              <div className="rounded-lg overflow-hidden border bg-card w-full aspect-[16/5] min-h-[140px] md:min-h-[200px] flex items-center justify-center bg-muted/30">
+                <img src={banners[0]} alt="Banner" className="w-full h-full md:object-cover object-contain object-center" />
               </div>
             </div>
           ) : (

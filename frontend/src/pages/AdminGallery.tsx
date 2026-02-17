@@ -217,11 +217,15 @@ const AdminGallery = () => {
           </div>
         ) : (
           <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-5 mb-6">
+            <TabsList className="flex md:grid md:grid-cols-3 lg:grid-cols-5 w-full overflow-x-auto md:overflow-visible gap-1 md:gap-0 p-1 mb-6 h-auto min-h-10 border border-border rounded-lg bg-card">
               {categories.map((category) => {
                 const count = filteredGallery[category]?.length || 0;
                 return (
-                  <TabsTrigger key={category} value={category}>
+                  <TabsTrigger
+                    key={category}
+                    value={category}
+                    className="shrink-0 md:shrink border border-border rounded-md px-3 py-2"
+                  >
                     {category} ({count})
                   </TabsTrigger>
                 );
@@ -241,7 +245,7 @@ const AdminGallery = () => {
                     {filteredGallery[category].map((image) => (
                       <div
                         key={image.id}
-                        className="group relative border rounded-lg overflow-hidden bg-card hover:shadow-lg transition-shadow cursor-pointer"
+                        className="group relative rounded-lg overflow-hidden bg-card hover:shadow-lg transition-shadow cursor-pointer ring-2 ring-gray-300 dark:ring-gray-600"
                         onClick={() => setSelectedImage(image)}
                       >
                         <div className="aspect-square relative bg-muted">

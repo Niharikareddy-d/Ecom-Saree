@@ -121,6 +121,29 @@ const OrderTracking = () => {
           </div>
       </div>
 
+      {order.shipping && (() => {
+        const s = order.shipping;
+        const addr = (s as { address?: ShippingAddr }).address || (s as ShippingAddr);
+        const name = [addr?.first, addr?.last].filter(Boolean).join(" ");
+        const streetAddr = addr?.address;
+        const cityState = [addr?.city, addr?.state].filter(Boolean).join(", ");
+        const pin = addr?.pincode || (addr as { postalCode?: string })?.postalCode || "";
+        const hasAny = name || addr?.email || addr?.phone || (typeof streetAddr === "string" && streetAddr) || cityState || pin;
+        if (!hasAny) return null;
+        return (
+          <div className="mb-6 rounded-lg border bg-card p-4">
+            <h3 className="font-medium mb-2">Shipping Address</h3>
+            <div className="text-sm text-muted-foreground space-y-1">
+              {name && <div>{name}</div>}
+              {addr?.email && <div>{addr.email}</div>}
+              {addr?.phone && <div>{addr.phone}</div>}
+              {typeof streetAddr === "string" && streetAddr && <div>{streetAddr}</div>}
+              {(cityState || pin) && <div>{[cityState, pin].filter(Boolean).join(", ")}</div>}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Per-item details (expanded via arrow) show full customer & shipping info; no separate top summary */}
       <div className="space-y-4">
         {(order.items || []).map((it) => {

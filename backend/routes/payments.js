@@ -5,12 +5,15 @@ import crypto from "crypto";
 export default function register({ app, authMiddleware }) {
   const router = express.Router();
 
-  // Create Razorpay instance only when keys are configured
-  const hasRazorpay = process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET;
+  // Create Razorpay instance only when keys are configured (trim to remove .env whitespace)
+  const keyId = (process.env.RAZORPAY_KEY_ID || "").trim();
+  const keySecret = (process.env.RAZORPAY_KEY_SECRET || "").trim();
+  const hasRazorpay = keyId && keySecret;
+  console.log(`[Razorpay] ${hasRazorpay ? "Configured (" + keyId.substring(0, 12) + "...)" : "Not configured - add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to backend/.env"}`);
   const razorpay = hasRazorpay
     ? new Razorpay({
-        key_id: process.env.RAZORPAY_KEY_ID,
-        key_secret: process.env.RAZORPAY_KEY_SECRET,
+        key_id: keyId,
+        key_secret: keySecret,
       })
     : null;
 
@@ -43,6 +46,13 @@ export default function register({ app, authMiddleware }) {
       });
     } catch (e) {
       console.error("Razorpay order creation error:", e);
+      const statusCode = e?.statusCode || e?.status;
+      const desc = e?.error?.description || e?.message || "";
+      if (statusCode === 401 || (desc && desc.toLowerCase().includes("authentication"))) {
+        return res.status(500).json({
+          error: "Razorpay auth failed. Regenerate keys at dashboard.razorpay.com/app/keys (Generate Test/Live Key), update backend/.env, then restart backend. Or use Cash on Delivery.",
+        });
+      }
       res.status(500).json({ error: "Failed to create payment order" });
     }
   });
@@ -50,10 +60,10 @@ export default function register({ app, authMiddleware }) {
   // Get Razorpay public key (for frontend)
   router.get("/get-key", authMiddleware, (req, res) => {
     try {
-      if (!process.env.RAZORPAY_KEY_ID) {
+      if (!keyId) {
         return res.status(500).json({ error: "Razorpay not configured" });
       }
-      res.json({ key_id: process.env.RAZORPAY_KEY_ID });
+      res.json({ key_id: keyId });
     } catch (e) {
       res.status(500).json({ error: "Failed to get Razorpay key" });
     }
@@ -70,7 +80,7 @@ export default function register({ app, authMiddleware }) {
 
       const text = `${razorpay_order_id}|${razorpay_payment_id}`;
       const generated_signature = crypto
-        .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "")
+        .createHmac("sha256", keySecret)
         .update(text)
         .digest("hex");
 

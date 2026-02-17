@@ -474,12 +474,14 @@ const AdminProducts = () => {
       </Dialog>
 
       <div className="container px-4 py-8">
-      <div className="flex items-center justify-between mb-6 gap-4">
-        <h1 className="font-serif text-3xl md:text-4xl font-bold">Manage Products</h1>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => navigate("/admin")}>
+      <div className="flex flex-col gap-4 mb-6">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="font-serif text-2xl md:text-4xl font-bold">Manage Products</h1>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => navigate("/admin")}>
             Back to Admin
           </Button>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
           <Input
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -487,9 +489,9 @@ const AdminProducts = () => {
               if (e.key === "Enter") navigate(`/admin/products?query=${encodeURIComponent(searchTerm)}`);
             }}
             placeholder="Search Products"
-            className="w-[220px] md:w-[260px]"
+            className="w-full sm:w-[220px] md:w-[260px]"
           />
-          <Button onClick={() => navigate(`/admin/products?query=${encodeURIComponent(searchTerm)}`)}>Search</Button>
+          <Button className="sm:shrink-0" onClick={() => navigate(`/admin/products?query=${encodeURIComponent(searchTerm)}`)}>Search</Button>
         </div>
       </div>
 
@@ -539,8 +541,8 @@ const AdminProducts = () => {
       )}
 
       <div className="bg-card rounded-lg p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="text-sm text-muted-foreground">
+        <div className="flex flex-col gap-4 mb-4">
+          <div className="text-sm text-muted-foreground break-words">
             <span className="font-medium">Add</span>
             <span className="mx-2">›</span>
             <span>{selectedCategory ?? "All"}</span>
@@ -549,9 +551,9 @@ const AdminProducts = () => {
             <span className="mx-2">›</span>
             <span>{localSearch ? localSearch : "All Products"}</span>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:flex-wrap">
             <Select value={promoFilter} onValueChange={(v) => setPromoFilter(v as typeof promoFilter)}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-full sm:w-[180px]">
                 <SelectValue placeholder="Filter by promotion" />
               </SelectTrigger>
               <SelectContent>
@@ -565,26 +567,26 @@ const AdminProducts = () => {
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder={selectedCategory ? `Search In ${selectedSub || selectedCategory}` : "Select A Category To Search"}
-              className="w-[240px]"
+              className="w-full sm:w-[240px]"
               disabled={!selectedCategory}
             />
-            <Button variant="outline" disabled={!selectedCategory} onClick={() => setLocalSearch(localSearch.trim())}>Search</Button>
+            <Button variant="outline" className="sm:shrink-0" disabled={!selectedCategory} onClick={() => setLocalSearch(localSearch.trim())}>Search</Button>
           </div>
         </div>
         <div className="space-y-4">
           {filtered.map((p: Product) => (
             <div key={p.id} className="border rounded-lg p-4 relative">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <img src={(p.images?.[0] && !String(p.images?.[0]).startsWith("blob:")) ? p.images![0] : "/placeholder.svg"} alt={p.name} className="w-20 h-20 rounded-md object-cover border" />
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 pr-16 sm:pr-20">
+                <div className="flex items-start gap-3 sm:gap-4 shrink-0">
+                  <img src={(p.images?.[0] && !String(p.images?.[0]).startsWith("blob:")) ? p.images![0] : "/placeholder.svg"} alt={p.name} className="w-16 h-16 sm:w-20 sm:h-20 rounded-md object-cover border" />
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-2">
+                    <div className="flex items-center gap-2 mb-2 flex-wrap">
                       {editingProductName === p.id ? (
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap w-full max-w-sm">
                           <Input 
                             value={editingProductNameValue} 
                             onChange={(e) => setEditingProductNameValue(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))} 
-                            className="h-8 w-48" 
+                            className="h-8 min-w-0 flex-1" 
                             maxLength={50}
                             onKeyDown={(e) => {
                               if (e.key === "Enter") {
@@ -690,27 +692,27 @@ const AdminProducts = () => {
                         </>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 flex-wrap mt-1">
-                      <Badge variant="outline">₹{p.price}</Badge>
-                      <Badge variant="secondary">{p.stock} in stock</Badge>
-                      {p.discount && <Badge>{p.discount}% OFF</Badge>}
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap mt-1">
+                      <Badge variant="outline" className="text-xs">₹{p.price}</Badge>
+                      <Badge variant="secondary" className="text-xs">{p.stock} in stock</Badge>
+                      {p.discount && <Badge className="text-xs">{p.discount}% OFF</Badge>}
                       {p.originalPrice && (
-                        <span className="text-muted-foreground line-through text-sm">₹{Number(p.originalPrice).toLocaleString()}</span>
+                        <span className="text-muted-foreground line-through text-xs sm:text-sm">₹{Number(p.originalPrice).toLocaleString()}</span>
                       )}
                       {p.saveAmount && (
-                        <Badge className="bg-yellow-500 text-yellow-900 hover:bg-yellow-500">Save ₹{Number(p.saveAmount).toLocaleString()}</Badge>
+                        <Badge className="text-xs bg-yellow-500 text-yellow-900 hover:bg-yellow-500">Save ₹{Number(p.saveAmount).toLocaleString()}</Badge>
                       )}
-                      {p.isSale && <Badge variant="destructive">Sale</Badge>}
-                      {p.isBestseller && <Badge className="bg-yellow-500 text-white">Bestseller</Badge>}
+                      {p.isSale && <Badge variant="destructive" className="text-xs">Sale</Badge>}
+                      {p.isBestseller && <Badge className="text-xs bg-yellow-500 text-white">Bestseller</Badge>}
                     </div>
                   </div>
                 </div>
               </div>
-              <div className="absolute top-3 right-3 flex gap-2">
+              <div className="absolute top-2 right-2 sm:top-3 sm:right-3 flex gap-1.5 sm:gap-2">
                 <Button
                   size="icon"
                   variant="outline"
-                  className={`h-8 w-8 rounded-full transition-transform duration-200 ${editingId === p.id ? "rotate-45" : ""}`}
+                  className={`h-7 w-7 sm:h-8 sm:w-8 rounded-full transition-transform duration-200 ${editingId === p.id ? "rotate-45" : ""}`}
                   onClick={() => {
                     if (editingId === p.id) {
                       setEditingId(null);
@@ -737,7 +739,7 @@ const AdminProducts = () => {
                 <Button
                   size="icon"
                   variant="destructive"
-                  className="h-8 w-8 rounded-full"
+                  className="h-7 w-7 sm:h-8 sm:w-8 rounded-full"
                   onClick={() => setProductToDelete({ id: p.id, name: p.name || "this product" })}
                 >
                   <Trash2 className="h-4 w-4" />

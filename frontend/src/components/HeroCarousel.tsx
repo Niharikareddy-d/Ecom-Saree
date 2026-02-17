@@ -17,12 +17,14 @@ const SWIPE_THRESHOLD = 50;
 const HeroCarousel = () => {
   const navigate = useNavigate();
   const [current, setCurrent] = useState(0);
-  const [slides, setSlides] = useState(defaultSlides);
+  const [slides, setSlides] = useState<typeof defaultSlides>([]);
   const [heroSettings, setHeroSettings] = useState<any | null>(null);
+  const [isBackendReady, setIsBackendReady] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const isDragging = useRef(false);
 
   useEffect(() => {
+    if (slides.length === 0) return;
     const timer = setInterval(() => {
       setCurrent((prev) => (prev + 1) % slides.length);
     }, 5000);
@@ -43,7 +45,11 @@ const HeroCarousel = () => {
           const next = images.slice(0, 5).map((img, i) => ({ image: img, title: defaultSlides[i % defaultSlides.length].title, subtitle: defaultSlides[i % defaultSlides.length].subtitle }));
           setSlides(next);
         }
-      } catch (e) { void e; }
+      } catch {
+        // Backend not connected - keep slides empty, show loading placeholder
+      } finally {
+        setIsBackendReady(true);
+      }
     })();
   }, []);
 
@@ -123,6 +129,24 @@ const HeroCarousel = () => {
     },
     [handleSwipeEnd]
   );
+
+  if (!isBackendReady) {
+    return (
+      <div
+        className="relative w-full h-[50vh] min-h-[280px] max-h-[480px] md:h-[85vh] md:min-h-[500px] md:max-h-[90vh] overflow-hidden bg-muted/30 animate-pulse"
+        aria-hidden="true"
+      />
+    );
+  }
+
+  if (slides.length === 0) {
+    return (
+      <div
+        className="relative w-full h-[50vh] min-h-[280px] max-h-[480px] md:h-[85vh] md:min-h-[500px] md:max-h-[90vh] overflow-hidden bg-muted/20"
+        aria-hidden="true"
+      />
+    );
+  }
 
   return (
     <div

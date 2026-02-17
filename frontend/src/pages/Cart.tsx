@@ -48,18 +48,18 @@ const Cart = () => {
   }
 
   return (
-    <div className="container px-4 py-8">
-      <h1 className="font-serif text-3xl md:text-4xl font-bold mb-8">Shopping Cart</h1>
+    <div className="container px-4 py-6 sm:py-8">
+      <h1 className="font-serif text-2xl sm:text-4xl font-bold mb-6 sm:mb-8">Shopping Cart</h1>
 
-      <div className="grid lg:grid-cols-3 gap-8">
+      <div className="grid lg:grid-cols-3 gap-6 lg:gap-8">
         <div className="lg:col-span-2 space-y-4">
           {cartItems.map(({ product, quantity }) => (
-            <div key={product.id} className="border rounded-lg p-4">
-              <div className="flex items-center justify-between">
-                <Link to={`/product/${encodeURIComponent(product.id)}`} className="flex items-center gap-4 hover:opacity-80 transition-opacity">
-                  <img src={product.images?.[0] ?? "/placeholder.svg"} alt={product.name} className="w-16 h-16 rounded-md object-cover" />
-                  <div>
-                    <p className="font-semibold">{product.name}</p>
+            <div key={product.id} className="border rounded-lg p-3 sm:p-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <Link to={`/product/${encodeURIComponent(product.id)}`} className="flex items-center gap-3 sm:gap-4 hover:opacity-80 transition-opacity min-w-0 flex-1">
+                  <img src={product.images?.[0] ?? "/placeholder.svg"} alt={product.name} className="w-14 h-14 sm:w-16 sm:h-16 rounded-md object-cover shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold break-words line-clamp-2">{product.name}</p>
                     <p className="text-sm text-muted-foreground">₹{product.price.toLocaleString()}</p>
                     {product.stock !== undefined && (
                       <p className="text-xs text-muted-foreground mt-1">
@@ -68,7 +68,7 @@ const Cart = () => {
                     )}
                   </div>
                 </Link>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                   <div className="flex items-center border rounded-lg">
                     <Button 
                       variant="ghost" 
@@ -93,7 +93,7 @@ const Cart = () => {
                     >
                       <Minus className="h-4 w-4" />
                     </Button>
-                    <span className="px-4 py-2 min-w-[3rem] text-center">{quantity}</span>
+                    <span className="px-3 sm:px-4 py-2 min-w-[2.5rem] sm:min-w-[3rem] text-center text-sm">{quantity}</span>
                     <Button 
                       variant="ghost" 
                       size="sm" 
@@ -120,6 +120,7 @@ const Cart = () => {
                   <Button 
                     variant="destructive" 
                     size="icon" 
+                    className="h-9 w-9 sm:h-10 sm:w-10 shrink-0"
                     onClick={async (e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -135,11 +136,11 @@ const Cart = () => {
           ))}
         </div>
 
-        <div>
-          <div className="bg-card rounded-lg p-6 sticky top-24">
-            <h2 className="font-serif text-2xl font-bold mb-6">Order Summary</h2>
+        <div className="order-first lg:order-none">
+          <div className="bg-card rounded-lg p-4 sm:p-6 sticky top-20 sm:top-24">
+            <h2 className="font-serif text-xl sm:text-2xl font-bold mb-4 sm:mb-6">Order Summary</h2>
             
-            <div className="space-y-4 mb-6">
+            <div className="space-y-3 sm:space-y-4 mb-4 sm:mb-6">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal</span>
                 <span className="font-semibold">₹{subtotal.toLocaleString()}</span>
@@ -158,13 +159,13 @@ const Cart = () => {
             </div>
 
             <Link to="/checkout">
-              <Button size="lg" className="w-full">
+              <Button size="lg" className="w-full h-11 sm:h-12">
                 Proceed to Checkout
               </Button>
             </Link>
 
             <Link to="/products">
-              <Button variant="ghost" className="w-full mt-3">
+              <Button variant="ghost" className="w-full mt-2 sm:mt-3 h-10">
                 Continue Shopping
               </Button>
             </Link>

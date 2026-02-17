@@ -945,7 +945,7 @@ const Admin = () => {
             </div>
           )}
         </div>
-        <div className="md:col-span-2 bg-card rounded-lg p-6 space-y-4">
+        <div className="md:col-span-2 bg-card rounded-lg p-6 space-y-4 min-w-0 overflow-hidden">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-2xl font-bold">Categories</h2>
             <button
@@ -958,8 +958,8 @@ const Admin = () => {
             </button>
           </div>
           {addingCategoryOpen && (
-            <div className="flex gap-2">
-              <Input placeholder="Category Name" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} maxLength={50} />
+            <div className="flex flex-wrap gap-2 min-w-0">
+              <Input placeholder="Category Name" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} maxLength={50} className="min-w-0 flex-1" />
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -970,15 +970,15 @@ const Admin = () => {
               >Add</Button>
             </div>
           )}
-          <div className="h-[600px] overflow-y-auto rounded-md border w-full">
-            <Accordion type="single" collapsible className="w-full" value={openItem} onValueChange={setOpenItem}>
+          <div className="h-[600px] overflow-y-auto overflow-x-hidden rounded-md border w-full">
+            <Accordion type="single" collapsible className="w-full min-w-0" value={openItem} onValueChange={setOpenItem}>
               {topCategories.map((c) => (
-                <AccordionItem key={c} value={c}>
-                  <AccordionTrigger className="px-3 pr-16">
-                    <div className="flex w-full items-center justify-between">
+                <AccordionItem key={c} value={c} className="min-w-0 overflow-hidden">
+                  <AccordionTrigger className="px-3 pr-4 py-3 min-h-[48px] overflow-hidden">
+                    <div className="flex w-full min-w-0 items-center justify-between gap-3 min-h-[32px]">
                       {editingCategory === c ? (
-                        <div className="flex items-center gap-2">
-                          <Input value={editingCategoryValue} onChange={(e) => setEditingCategoryValue(e.target.value)} className="h-8 w-48" maxLength={50} />
+                        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+                          <Input value={editingCategoryValue} onChange={(e) => setEditingCategoryValue(e.target.value)} className="h-8 min-w-0 flex-1" maxLength={50} />
                           <Button
                             size="sm"
                             onClick={(e) => {
@@ -997,12 +997,12 @@ const Admin = () => {
                           >Cancel</Button>
                         </div>
                       ) : (
-                        <span>{c}</span>
+                        <span className="flex-1 min-w-0 break-words text-left font-medium leading-snug overflow-hidden">{c}</span>
                       )}
-                      <div className="flex items-center">
+                      <div className="flex items-center shrink-0 gap-2 mr-3">
                         <button
                           type="button"
-                          className="ml-4 mr-2 text-muted-foreground hover:text-foreground"
+                          className="text-muted-foreground hover:text-foreground p-1 -m-1 rounded"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -1014,7 +1014,7 @@ const Admin = () => {
                         </button>
                         <button
                           type="button"
-                          className="ml-2 mr-2 text-primary hover:underline"
+                          className="text-primary hover:underline p-1 -m-1 rounded"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -1031,7 +1031,7 @@ const Admin = () => {
                         </button>
                         <button
                           type="button"
-                          className="ml-2 mr-4 text-destructive hover:underline"
+                          className="text-destructive hover:underline p-1 -m-1 rounded"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();

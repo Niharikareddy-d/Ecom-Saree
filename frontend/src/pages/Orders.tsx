@@ -61,30 +61,38 @@ const Orders = () => {
               </div>
               <div className="mt-3 space-y-2">
                 {items.map((it) => (
-                  <div key={it.productId} className="flex flex-wrap items-center justify-between gap-2 rounded border bg-muted/30 px-3 py-2 text-sm">
-                    <Link to={`/product/${encodeURIComponent(it.productId)}`} className="font-medium hover:text-primary transition-colors">
-                      {it.name}
-                    </Link>
-                    <span className="text-muted-foreground">Qty: {it.quantity}</span>
-                    {it.trackingId ? (
-                      <span className="flex items-center gap-1">
-                        Tracking: <span className="font-mono font-semibold">{it.trackingId}</span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 px-1.5 text-xs"
-                          onClick={() => {
-                            navigator.clipboard.writeText(it.trackingId!);
-                            toast.success("Tracking ID copied");
-                          }}
-                        >
-                          Copy
-                        </Button>
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground text-xs">No tracking ID</span>
-                    )}
-                    <span className="capitalize text-muted-foreground">{itemStatus(it.progress).replace(/_/g, " ")}</span>
+                  <div key={it.productId} className="flex items-center gap-3 rounded border bg-muted/30 px-3 py-2 text-sm">
+                    <img
+                      src={(it.image && !String(it.image).startsWith("blob:")) ? it.image : "/placeholder.svg"}
+                      alt={it.name}
+                      className="h-14 w-14 shrink-0 rounded-md object-cover border"
+                      onError={(e) => { (e.target as HTMLImageElement).src = "/placeholder.svg"; }}
+                    />
+                    <div className="flex flex-1 flex-wrap items-center justify-between gap-2 min-w-0">
+                      <Link to={`/product/${encodeURIComponent(it.productId)}`} className="font-medium hover:text-primary transition-colors break-words">
+                        {it.name}
+                      </Link>
+                      <span className="text-muted-foreground">Qty: {it.quantity}</span>
+                      {it.trackingId ? (
+                        <span className="flex items-center gap-1">
+                          Tracking: <span className="font-mono font-semibold">{it.trackingId}</span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 px-1.5 text-xs"
+                            onClick={() => {
+                              navigator.clipboard.writeText(it.trackingId!);
+                              toast.success("Tracking ID copied");
+                            }}
+                          >
+                            Copy
+                          </Button>
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground text-xs">No tracking ID</span>
+                      )}
+                      <span className="capitalize text-muted-foreground">{itemStatus(it.progress).replace(/_/g, " ")}</span>
+                    </div>
                   </div>
                 ))}
               </div>

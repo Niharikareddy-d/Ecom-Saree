@@ -168,14 +168,19 @@ const AdminOrders = () => {
 
   return (
     <div className="container px-4 py-8">
-      <div className="flex items-center justify-between mb-6 gap-4">
-        <h1 className="font-serif text-3xl md:text-4xl font-bold">Orders</h1>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => navigate("/admin")}>
+      <div className="flex flex-col gap-4 mb-6">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="font-serif text-2xl md:text-4xl font-bold">Orders</h1>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => navigate("/admin")}>
             Back to Admin
           </Button>
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by ID, Tracking ID or Email" className="w-[220px] md:w-[240px]" />
         </div>
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by ID, Tracking ID or Email"
+          className="w-full sm:w-[220px] md:w-[240px]"
+        />
       </div>
 
       {isLoading ? (

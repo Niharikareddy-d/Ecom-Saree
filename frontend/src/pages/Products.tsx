@@ -72,7 +72,7 @@ function FiltersPanel({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 min-w-0 overflow-hidden">
       <div>
         <h3 className="text-base font-semibold mb-4">Price Range</h3>
         <Slider
@@ -90,22 +90,23 @@ function FiltersPanel({
       </div>
       <div>
         <h3 className="text-base font-semibold mb-4">Category</h3>
-        <Accordion type="multiple" className="w-full">
+        <Accordion type="multiple" className="w-full min-w-0">
           {categoriesData.map((category) => {
             const subcategories = subsByCat[category] || [];
             const hasSubcategories = subcategories.length > 0;
             
             return (
-              <AccordionItem key={category} value={category} className="border-none">
-                <div className="flex items-center space-x-2 py-1">
+              <AccordionItem key={category} value={category} className="border-none min-w-0 overflow-hidden">
+                <div className="flex items-center gap-2 py-1 min-w-0">
                   <Checkbox
                     id={`cat-${category}`}
                     checked={selectedCategories.includes(category)}
                     onCheckedChange={(checked) => handleCategoryToggle(category, checked === true)}
+                    className="shrink-0"
                   />
                   <label
                     htmlFor={`cat-${category}`}
-                    className="text-base font-medium leading-none flex-1 cursor-pointer"
+                    className="text-base font-medium leading-snug flex-1 min-w-0 break-words cursor-pointer"
                     onClick={(e) => {
                       e.preventDefault();
                       handleCategoryToggle(category, !selectedCategories.includes(category));
@@ -114,22 +115,23 @@ function FiltersPanel({
                     {category}
                   </label>
                   {hasSubcategories && (
-                    <AccordionTrigger className="py-0 h-auto [&[data-state=open]>svg]:rotate-180" />
+                    <AccordionTrigger className="py-0 h-auto shrink-0 [&[data-state=open]>svg]:rotate-180" />
                   )}
                 </div>
                 {hasSubcategories && (
                   <AccordionContent className="pb-2 pt-0">
-                    <div className="ml-6 space-y-2 mt-2">
+                    <div className="ml-6 space-y-2 mt-2 min-w-0 overflow-hidden">
                       {subcategories.map((subcategory) => (
-                        <div key={subcategory} className="flex items-center space-x-2">
+                        <div key={subcategory} className="flex items-center gap-2 min-w-0">
                           <Checkbox
                             id={`sub-${category}-${subcategory}`}
                             checked={selectedSubcategories.includes(subcategory)}
                             onCheckedChange={(checked) => handleSubcategoryToggle(subcategory, checked === true)}
+                            className="shrink-0"
                           />
                           <label
                             htmlFor={`sub-${category}-${subcategory}`}
-                            className="text-base text-muted-foreground leading-none cursor-pointer"
+                            className="text-base text-muted-foreground leading-snug flex-1 min-w-0 break-words cursor-pointer"
                             onClick={(e) => {
                               e.preventDefault();
                               handleSubcategoryToggle(subcategory, !selectedSubcategories.includes(subcategory));
@@ -170,7 +172,7 @@ const Products = () => {
     ]);
   };
 
-  const [sortBy, setSortBy] = useState<string>("popularity");
+  const [sortBy, setSortBy] = useState<string>("new");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -449,95 +451,73 @@ const Products = () => {
   }, [currentPage]);
 
   return (
-    <div className="container px-0 md:px-4 py-8">
-      <div className="mb-6 px-4 md:px-0">
-        <h1 className="font-serif text-3xl md:text-4xl font-bold mb-4">Shop Sarees</h1>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Mobile: Search on top */}
-          <div className="lg:hidden w-full">
-            {/* Search input - full width on top */}
-            <div className="relative w-full mb-2">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="search"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    const params = new URLSearchParams(location.search);
-                    if (searchTerm.trim()) {
-                      params.set("query", searchTerm.trim());
-                    } else {
-                      params.delete("query");
-                    }
-                    navigate({ search: params.toString() ? `?${params.toString()}` : "" });
-                  }
-                }}
-                placeholder="Search..."
-                className="pl-9 h-9"
-              />
-            </div>
-            {/* Popularity and Filters in one line */}
-            <div className="flex items-center gap-2 w-full">
-              <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="flex-1">
-                  <SelectValue placeholder="Sort By" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="popularity">Popularity</SelectItem>
-                  <SelectItem value="new">New Arrivals</SelectItem>
-                  <SelectItem value="price-low">Price: Low to High</SelectItem>
-                  <SelectItem value="price-high">Price: High to Low</SelectItem>
-                </SelectContent>
-              </Select>
-              <Sheet>
-                <SheetTrigger asChild>
-                  <Button variant="outline" className="h-9 whitespace-nowrap">
-                    <Filter className="h-4 w-4 mr-2" />
-                    Filters
-                  </Button>
-                </SheetTrigger>
-                <SheetContent className="bg-background/80 backdrop-blur-md">
-                  <SheetHeader>
-                    <SheetTitle className="text-xl">Filter Products</SheetTitle>
-                  </SheetHeader>
-                  <div className="mt-8">
-                    <FiltersPanel
-                      priceRange={priceRange}
-                      setPriceRange={setPriceRangeClamped}
-                      maxPrice={maxPrice}
-                      selectedCategories={selectedCategories}
-                      setSelectedCategories={setSelectedCategories}
-                      selectedSubcategories={selectedSubcategories}
-                      setSelectedSubcategories={setSelectedSubcategories}
-                      categoriesData={categoriesData}
-                      subsByCat={subsByCat}
-                    />
-                  </div>
-                </SheetContent>
-              </Sheet>
-            </div>
-          </div>
-          {/* Desktop: Sort dropdown on top right */}
-          <div className="hidden lg:flex items-center gap-4">
-            <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Sort By" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="popularity">Popularity</SelectItem>
-                <SelectItem value="new">New Arrivals</SelectItem>
-                <SelectItem value="price-low">Price: Low to High</SelectItem>
-                <SelectItem value="price-high">Price: High to Low</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+    <div className="container px-4 py-8">
+      {/* Mobile: Header + Search + Sort stacked */}
+      <div className="lg:hidden mb-6">
+        <h1 className="font-serif text-3xl font-bold mb-4">Shop Sarees</h1>
+        <div className="relative w-full mb-2">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            type="search"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                const params = new URLSearchParams(location.search);
+                if (searchTerm.trim()) params.set("query", searchTerm.trim());
+                else params.delete("query");
+                navigate({ search: params.toString() ? `?${params.toString()}` : "" });
+              }
+            }}
+            placeholder="Search..."
+            className="pl-9 h-9"
+          />
+        </div>
+        <div className="flex items-center gap-2 w-full">
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger className="flex-1">
+              <SelectValue placeholder="Sort By" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="new">New Arrivals</SelectItem>
+              <SelectItem value="price-low">Price: Low to High</SelectItem>
+              <SelectItem value="price-high">Price: High to Low</SelectItem>
+            </SelectContent>
+          </Select>
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline" className="h-9 whitespace-nowrap">
+                <Filter className="h-4 w-4 mr-2" />
+                Filters
+              </Button>
+            </SheetTrigger>
+            <SheetContent className="bg-background/80 backdrop-blur-md overflow-y-auto overflow-x-hidden">
+              <SheetHeader>
+                <SheetTitle className="text-xl">Filter Products</SheetTitle>
+              </SheetHeader>
+              <div className="mt-8 min-w-0 overflow-hidden">
+                <FiltersPanel
+                  priceRange={priceRange}
+                  setPriceRange={setPriceRangeClamped}
+                  maxPrice={maxPrice}
+                  selectedCategories={selectedCategories}
+                  setSelectedCategories={setSelectedCategories}
+                  selectedSubcategories={selectedSubcategories}
+                  setSelectedSubcategories={setSelectedSubcategories}
+                  categoriesData={categoriesData}
+                  subsByCat={subsByCat}
+                />
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-8">
-        <aside className="hidden lg:block">
-          <div className="rounded-lg border bg-card p-4 sticky top-24 self-start">
+      {/* Grid layout - Filters | (Header + Products). On mobile: 1 col, aside hidden; on lg: 2 cols side by side */}
+      <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-x-0 gap-y-4 lg:gap-x-8 lg:gap-y-4 lg:items-start">
+        {/* Column 1: Filters sidebar - hidden on mobile (use Sheet Filters button) */}
+        <aside className="hidden lg:block min-w-0 overflow-hidden">
+          <div className="rounded-lg border bg-card p-4 sticky top-24 min-w-0 overflow-hidden">
             <h2 className="text-sm font-semibold mb-4">Filters</h2>
             <FiltersPanel
               priceRange={priceRange}
@@ -552,7 +532,21 @@ const Products = () => {
             />
           </div>
         </aside>
-        <div className="min-w-0 px-4 md:px-0">
+        {/* Column 2: Header + Products - aligned with Filters (desktop only; mobile uses header above) */}
+        <div className="min-w-0 space-y-6">
+          <div className="hidden lg:flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h1 className="font-serif text-3xl md:text-4xl font-bold">Shop Sarees</h1>
+            <Select value={sortBy} onValueChange={setSortBy}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Sort By" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="new">New Arrivals</SelectItem>
+                <SelectItem value="price-low">Price: Low to High</SelectItem>
+                <SelectItem value="price-high">Price: High to Low</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
       {(selectedCategories.length > 0 || selectedSubcategories.length > 0) && (
         <div className="flex flex-wrap gap-2 mb-6">
@@ -561,12 +555,13 @@ const Products = () => {
               key={`cat-${category}`}
               variant="secondary"
               size="sm"
+              className="max-w-full text-left"
               onClick={() =>
                 setSelectedCategories(selectedCategories.filter((c) => c !== category))
               }
             >
-              {category}
-              <X className="h-3 w-3 ml-2" />
+              <span className="break-words">{category}</span>
+              <X className="h-3 w-3 ml-2 shrink-0" />
             </Button>
           ))}
           {selectedSubcategories.map((subcategory) => (
@@ -574,12 +569,13 @@ const Products = () => {
               key={`sub-${subcategory}`}
               variant="secondary"
               size="sm"
+              className="max-w-full text-left"
               onClick={() =>
                 setSelectedSubcategories(selectedSubcategories.filter((s) => s !== subcategory))
               }
             >
-              {subcategory}
-              <X className="h-3 w-3 ml-2" />
+              <span className="break-words">{subcategory}</span>
+              <X className="h-3 w-3 ml-2 shrink-0" />
             </Button>
           ))}
           <Button

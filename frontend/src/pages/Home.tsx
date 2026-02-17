@@ -65,11 +65,11 @@ const Home = () => {
 
       {banners.length > 0 && (
         <section className="py-6 md:py-12 w-full" style={{ marginLeft: 'calc(-50vw + 50%)', marginRight: 'calc(-50vw + 50%)', width: '100vw' }}>
-          <div className="w-full aspect-[16/5] overflow-hidden">
+          <div className="w-full aspect-[16/5] min-h-[140px] md:min-h-[200px] overflow-hidden flex items-center justify-center bg-muted/30">
             <img 
               src={banners[0]} 
               alt="Banner" 
-              className="w-full h-full object-cover object-center" 
+              className="w-full h-full md:object-cover md:object-center object-contain object-center" 
             />
           </div>
         </section>

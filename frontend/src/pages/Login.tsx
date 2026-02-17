@@ -31,7 +31,7 @@ const Login = () => {
       const params = new URLSearchParams(location.search);
       const redirect = params.get("redirect");
       if (redirect) navigate(redirect);
-      else navigate(role === "admin" ? "/admin" : "/account");
+      else navigate(role === "admin" ? "/admin" : "/");
     } catch (e) {
       if (e instanceof TypeError) {
         setError("Backend is not connected");

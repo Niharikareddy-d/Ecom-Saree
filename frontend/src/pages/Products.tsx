@@ -182,6 +182,8 @@ const Products = () => {
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [selectedCategories, selectedSubcategories]);
+
+  const prevFilterKey = useRef<string | null>(null);
   const { data: categoriesData = [] } = useQuery<string[]>({
     queryKey: ["categories"],
     queryFn: async () => {
@@ -207,10 +209,22 @@ const Products = () => {
   
   const location = useLocation();
   const navigate = useNavigate();
+  const PER_PAGE = 35;
   const query = useMemo(() => new URLSearchParams(location.search).get("query")?.toLowerCase() ?? "", [location.search]);
   const categoryParam = useMemo(() => new URLSearchParams(location.search).get("category"), [location.search]);
   const subParam = useMemo(() => new URLSearchParams(location.search).get("sub"), [location.search]);
-  
+  const pageParam = useMemo(() => new URLSearchParams(location.search).get("page"), [location.search]);
+
+  useEffect(() => {
+    const key = `${query}|${sortBy}|${priceRange[0]}-${priceRange[1]}|${selectedCategories.join(",")}|${selectedSubcategories.join(",")}`;
+    if (prevFilterKey.current !== null && prevFilterKey.current !== key) {
+      const params = new URLSearchParams(location.search);
+      params.delete("page");
+      navigate({ search: params.toString() ? `?${params.toString()}` : "" }, { replace: true });
+    }
+    prevFilterKey.current = key;
+  }, [query, sortBy, priceRange, selectedCategories, selectedSubcategories, location.search, navigate]);
+
   // Check if we're on sale/bestsellers page (these should be preserved)
   const isSalePage = categoryParam?.toLowerCase() === "sale";
   const isBestsellersPage = categoryParam?.toLowerCase() === "bestsellers";
@@ -410,6 +424,30 @@ const Products = () => {
     return filtered;
   }, [data, query, categoryParam, subParam, selectedCategories, selectedSubcategories, priceRange, sortBy, location.search, subsByCat]);
 
+  const totalProducts = products.length;
+  const totalPages = Math.max(1, Math.ceil(totalProducts / PER_PAGE));
+  const currentPage = Math.min(Math.max(1, parseInt(pageParam || "1", 10) || 1), totalPages);
+  const paginatedProducts = products.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+
+  const setPage = (p: number) => {
+    const params = new URLSearchParams(location.search);
+    if (p <= 1) params.delete("page");
+    else params.set("page", String(p));
+    navigate({ search: params.toString() ? `?${params.toString()}` : "" });
+  };
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages >= 1) {
+      const params = new URLSearchParams(location.search);
+      params.delete("page");
+      navigate({ search: params.toString() ? `?${params.toString()}` : "" });
+    }
+  }, [currentPage, totalPages, location.search, navigate]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [currentPage]);
+
   return (
     <div className="container px-0 md:px-4 py-8">
       <div className="mb-6 px-4 md:px-0">
@@ -557,7 +595,7 @@ const Products = () => {
         </div>
       )}
 
-      {products.length === 0 ? (
+      {totalProducts === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
           <div className="relative mb-6">
             <PackageSearch className="h-24 w-24 text-muted-foreground/40 mx-auto" />
@@ -617,11 +655,69 @@ const Products = () => {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4 -mx-2 sm:mx-0 px-2 sm:px-0">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} compact />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4 -mx-2 sm:mx-0 px-2 sm:px-0">
+            {paginatedProducts.map((product) => (
+              <ProductCard key={product.id} product={product} compact />
+            ))}
+          </div>
+          {totalPages > 1 && (
+            <nav className="mt-8 flex flex-wrap items-center justify-center gap-1" aria-label="Pagination">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={currentPage <= 1}
+                onClick={() => setPage(currentPage - 1)}
+                className="text-muted-foreground hover:text-foreground disabled:opacity-50"
+              >
+                Previous
+              </Button>
+              <div className="flex items-center gap-0.5 mx-1">
+                {(() => {
+                  const pages: (number | "ellipsis")[] = [];
+                  if (totalPages <= 7) {
+                    for (let i = 1; i <= totalPages; i++) pages.push(i);
+                  } else {
+                    pages.push(1);
+                    if (currentPage > 3) pages.push("ellipsis");
+                    const start = Math.max(2, currentPage - 1);
+                    const end = Math.min(totalPages - 1, currentPage + 1);
+                    for (let i = start; i <= end; i++) pages.push(i);
+                    if (currentPage < totalPages - 2) pages.push("ellipsis");
+                    pages.push(totalPages);
+                  }
+                  return pages.map((p, i) =>
+                    p === "ellipsis" ? (
+                      <span key={`e-${i}`} className="px-2 py-1 text-muted-foreground">...</span>
+                    ) : (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setPage(p)}
+                        className={`min-w-[32px] h-8 px-2 rounded text-sm font-medium transition-colors ${
+                          p === currentPage
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    )
+                  );
+                })()}
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={currentPage >= totalPages}
+                onClick={() => setPage(currentPage + 1)}
+                className="text-muted-foreground hover:text-foreground disabled:opacity-50"
+              >
+                Next
+              </Button>
+            </nav>
+          )}
+        </>
       )}
         </div>
       </div>

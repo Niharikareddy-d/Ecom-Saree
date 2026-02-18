@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Product } from "@/types/product";
 import { getWishlist, removeFromWishlist, syncWishlistFromServer } from "@/lib/wishlist";
+import { addToCart } from "@/lib/cart";
 import { getToken } from "@/lib/auth";
 import { Heart } from "lucide-react";
 
@@ -56,16 +57,19 @@ const Wishlist = () => {
       <h1 className="font-serif text-3xl md:text-4xl font-bold mb-8">My Wishlist</h1>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {items.map((p) => (
-          <div key={p.id} className="border rounded-lg p-4 flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <img src={p.images?.[0] ?? "/placeholder.svg"} alt={p.name} className="w-16 h-16 rounded-md object-cover" />
-              <div>
-                <p className="font-semibold break-words-safe min-w-0">{p.name}</p>
+          <div key={p.id} className="border rounded-lg p-4 flex items-center justify-between gap-4 min-w-0">
+            <div className="flex items-center gap-4 min-w-0 flex-1">
+              <img src={p.images?.[0] ?? "/placeholder.svg"} alt={p.name} className="w-16 h-16 rounded-md object-cover shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold break-words line-clamp-2">{p.name}</p>
                 <p className="text-sm text-muted-foreground">₹{p.price.toLocaleString()}</p>
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button variant="destructive" onClick={() => { 
+            <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+              <Button variant="outline" size="sm" onClick={() => addToCart(p, 1)}>
+                Add to Cart
+              </Button>
+              <Button variant="destructive" size="sm" onClick={() => { 
                 if (p.id) {
                   removeFromWishlist(String(p.id));
                   updateItems();

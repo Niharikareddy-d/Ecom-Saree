@@ -47,7 +47,6 @@ import PageView from "./pages/PageView";
 import OrderTracking from "./pages/OrderTracking";
 import TrackOrder from "./pages/TrackOrder";
 import NotFound from "./pages/NotFound";
-import Wishlist from "./pages/Wishlist";
 import Orders from "./pages/Orders";
 
 const queryClient = new QueryClient();
@@ -75,7 +74,7 @@ const App = () => (
             <Route path="/cart" element={<UserOnly><Cart /></UserOnly>} />
             <Route path="/checkout" element={<UserOnly><Checkout /></UserOnly>} />
             <Route path="/account" element={<UserOnly><Account /></UserOnly>} />
-            <Route path="/wishlist" element={<UserOnly><Wishlist /></UserOnly>} />
+            <Route path="/wishlist" element={<UserOnly><Navigate to="/account?tab=wishlist" replace /></UserOnly>} />
             <Route path="/orders" element={<UserOnly><Orders /></UserOnly>} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />

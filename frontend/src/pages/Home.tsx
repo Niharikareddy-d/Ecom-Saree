@@ -80,7 +80,7 @@ const Home = () => {
           <div className="container px-4">
             <div className="flex items-center justify-between mb-4 md:mb-8">
               <h2 className="font-serif text-2xl md:text-4xl font-bold">Bestsellers</h2>
-              <Link to="/products">
+              <Link to="/products?category=bestsellers">
                 <Button variant="outline" size="sm" className="md:size-default">View All</Button>
               </Link>
             </div>

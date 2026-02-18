@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { User, Package, MapPin, Heart, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -10,12 +10,16 @@ import { authFetch, clearAuth, getRole, getToken, getEmail } from "@/lib/auth";
 import { isValidEmailFormat } from "@/lib/validation";
 import type { Product } from "@/types/product";
 import { getWishlist, removeFromWishlist, syncWishlistFromServer } from "@/lib/wishlist";
+import { addToCart } from "@/lib/cart";
 
 const Account = () => {
   type Profile = { email: string; name?: string; role?: string } | null;
   const [profile, setProfile] = useState<Profile>(null);
   const role = getRole();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const tabFromUrl = searchParams.get("tab");
+  const defaultTab = tabFromUrl === "wishlist" || tabFromUrl === "orders" ? tabFromUrl : "profile";
 
   useEffect(() => {
     (async () => {
@@ -89,19 +93,19 @@ const Account = () => {
           </Button>
         </div>
 
-        <Tabs defaultValue="profile" className="space-y-8">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="profile">
-              <User className="h-4 w-4 mr-2" />
-              Profile
+        <Tabs defaultValue={defaultTab} className="space-y-8" key={defaultTab}>
+          <TabsList className="flex w-full flex-wrap sm:flex-nowrap gap-1 sm:gap-0 sm:grid sm:grid-cols-3">
+            <TabsTrigger value="profile" className="flex-shrink-0">
+              <User className="h-4 w-4 sm:mr-2 shrink-0" />
+              <span className="whitespace-nowrap">Profile</span>
             </TabsTrigger>
-            <TabsTrigger value="orders">
-              <Package className="h-4 w-4 mr-2" />
-              Orders
+            <TabsTrigger value="orders" className="flex-shrink-0">
+              <Package className="h-4 w-4 sm:mr-2 shrink-0" />
+              <span className="whitespace-nowrap">Orders</span>
             </TabsTrigger>
-            <TabsTrigger value="wishlist">
-              <Heart className="h-4 w-4 mr-2" />
-              Wishlist
+            <TabsTrigger value="wishlist" className="flex-shrink-0">
+              <Heart className="h-4 w-4 sm:mr-2 shrink-0" />
+              <span className="whitespace-nowrap">Wishlist</span>
             </TabsTrigger>
           </TabsList>
 
@@ -179,31 +183,32 @@ const WishlistContent = () => {
   return (
     <div className="bg-card rounded-lg p-6">
       <h2 className="font-serif text-2xl font-bold mb-6">My Wishlist</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {items.map((p) => (
-          <div key={p.id} className="border rounded-lg p-4 flex items-center justify-between min-w-0">
-            <div className="flex items-center gap-4 min-w-0 flex-1">
-              <img src={p.images?.[0] ?? "/placeholder.svg"} alt={p.name} className="w-16 h-16 rounded-md object-cover shrink-0" />
-              <div className="min-w-0">
-                <p className="font-semibold break-words-safe min-w-0">{p.name}</p>
-                <p className="text-sm text-muted-foreground">₹{p.price.toLocaleString()}</p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {items.map((p) => {
+          const priceStr = `₹${Number(p.price).toLocaleString()}`;
+          return (
+            <div key={p.id} className="border rounded-lg p-5 flex gap-4 min-w-0">
+              <img src={p.images?.[0] ?? "/placeholder.svg"} alt={p.name} className="w-20 h-20 sm:w-24 sm:h-24 rounded-md object-cover shrink-0" />
+              <div className="min-w-0 flex-1 flex flex-col justify-center gap-1">
+                <p className="font-semibold truncate" title={p.name}>{p.name}</p>
+                <p className="text-sm text-muted-foreground truncate" title={priceStr}>{priceStr}</p>
+                <div className="flex gap-2 mt-2 flex-wrap">
+                  <Button variant="outline" size="sm" onClick={() => addToCart(p, 1)}>
+                    Add to Cart
+                  </Button>
+                  <Button variant="destructive" size="sm" onClick={() => {
+                    if (p.id) {
+                      removeFromWishlist(String(p.id));
+                      updateItems();
+                    }
+                  }}>
+                    Remove
+                  </Button>
+                </div>
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => { addToCart(p, 1); }}>
-                Add to Cart
-              </Button>
-              <Button variant="destructive" onClick={() => {
-                if (p.id) {
-                  removeFromWishlist(String(p.id));
-                  updateItems();
-                }
-              }}>
-                Remove
-              </Button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

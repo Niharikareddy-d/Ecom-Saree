@@ -442,7 +442,7 @@ const Layout = ({ children }: LayoutProps) => {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="p-1">
                   <DropdownMenuItem onSelect={() => navigate("/account")}>My Account</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => navigate("/wishlist")}>Wishlist</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => navigate("/account?tab=wishlist")}>Wishlist</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => navigate("/orders")}>Orders</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => { clearAuth(); clearCart(); clearWishlist(); navigate("/login"); }}>Logout</DropdownMenuItem>
                 </DropdownMenuContent>

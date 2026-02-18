@@ -216,17 +216,17 @@ const AdminGallery = () => {
             <p className="text-muted-foreground">No images found in gallery</p>
           </div>
         ) : (
-          <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
-            <TabsList className="flex md:grid md:grid-cols-3 lg:grid-cols-5 w-full overflow-x-auto md:overflow-visible gap-1 md:gap-0 p-1 mb-6 h-auto min-h-10 border border-border rounded-lg bg-card">
+          <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full min-w-0">
+            <TabsList className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 w-full gap-1 md:gap-0 p-1 mb-6 h-auto min-h-0 border border-border rounded-lg bg-card">
               {categories.map((category) => {
                 const count = filteredGallery[category]?.length || 0;
                 return (
                   <TabsTrigger
                     key={category}
                     value={category}
-                    className="shrink-0 md:shrink border border-border rounded-md px-3 py-2"
+                    className="border border-border rounded-md px-2 py-2 text-xs sm:text-sm truncate"
                   >
-                    {category} ({count})
+                    <span className="truncate block">{category} ({count})</span>
                   </TabsTrigger>
                 );
               })}

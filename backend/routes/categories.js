@@ -1,6 +1,6 @@
 import express from "express";
 
-export default function register({ app, getDb, authMiddleware, adminOnly, getCategories, setCategories, getSubcategories, saveCategories, saveSubcategories }) {
+export default function register({ app, getDb, authMiddleware, adminOnly, getCategories, setCategories, getSubcategories, saveCategories, saveSubcategories, getProducts, setProducts, saveProducts }) {
   const router = express.Router();
 
   router.get("/", async (req, res) => {
@@ -63,6 +63,19 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getCat
         if (!exists) return res.status(404).json({ error: "Not found" });
         await db.collection("categories").updateOne({ name: oldName }, { $set: { name: trimmedNewName } });
         await db.collection("subcategories").updateMany({ category: oldName }, { $set: { category: trimmedNewName } });
+        // Products directly in parent: category = parent name
+        await db.collection("products").updateMany({ category: oldName }, { $set: { category: trimmedNewName } });
+        // Products in subcategories: parentCategory = parent name (explicit or legacy)
+        await db.collection("products").updateMany({ parentCategory: oldName }, { $set: { parentCategory: trimmedNewName } });
+        // Legacy: products with category = subcategory name but no parentCategory - set parentCategory to new name
+        const subDocs = await db.collection("subcategories").find({ category: trimmedNewName }).toArray();
+        const subNames = subDocs.map((s) => s.name);
+        if (subNames.length > 0) {
+          await db.collection("products").updateMany(
+            { category: { $in: subNames }, $or: [{ parentCategory: { $exists: false } }, { parentCategory: "" }] },
+            { $set: { parentCategory: trimmedNewName } }
+          );
+        }
         return res.json({ success: true });
       }
       const cats = getCategories();
@@ -70,9 +83,31 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getCat
       if (idx === -1) return res.status(404).json({ error: "Not found" });
       cats[idx] = trimmedNewName;
       const subs = getSubcategories();
+      const subNames = (subs[oldName] || []).slice();
       if (subs[oldName]) {
         subs[trimmedNewName] = subs[oldName];
         delete subs[oldName];
+      }
+      const prods = getProducts();
+      const subSet = new Set(subNames.map((s) => (s || "").toLowerCase()));
+      let changed = false;
+      for (const p of prods) {
+        if (p.category === oldName) {
+          p.category = trimmedNewName;
+          changed = true;
+        }
+        if (p.parentCategory === oldName) {
+          p.parentCategory = trimmedNewName;
+          changed = true;
+        }
+        if (subSet.size > 0 && (p.category || "").trim() && subSet.has((p.category || "").toLowerCase()) && !(p.parentCategory || "").trim()) {
+          p.parentCategory = trimmedNewName;
+          changed = true;
+        }
+      }
+      if (changed) {
+        setProducts(prods);
+        saveProducts();
       }
       setCategories(cats);
       saveCategories();

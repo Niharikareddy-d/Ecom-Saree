@@ -213,7 +213,12 @@ const Products = () => {
   const navigate = useNavigate();
   const PER_PAGE = 35;
   const query = useMemo(() => new URLSearchParams(location.search).get("query")?.toLowerCase() ?? "", [location.search]);
+  const queryRaw = useMemo(() => new URLSearchParams(location.search).get("query") ?? "", [location.search]);
   const categoryParam = useMemo(() => new URLSearchParams(location.search).get("category"), [location.search]);
+
+  useEffect(() => {
+    setSearchTerm(queryRaw);
+  }, [queryRaw]);
   const subParam = useMemo(() => new URLSearchParams(location.search).get("sub"), [location.search]);
   const pageParam = useMemo(() => new URLSearchParams(location.search).get("page"), [location.search]);
 
@@ -456,11 +461,31 @@ const Products = () => {
       <div className="lg:hidden mb-6">
         <h1 className="font-serif text-3xl font-bold mb-4">Shop Sarees</h1>
         <div className="relative w-full mb-2">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <button
+            type="button"
+            onClick={() => {
+              const params = new URLSearchParams(location.search);
+              if (searchTerm.trim()) params.set("query", searchTerm.trim());
+              else params.delete("query");
+              navigate({ search: params.toString() ? `?${params.toString()}` : "" });
+            }}
+            className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground hover:text-foreground z-10"
+            aria-label="Search"
+          >
+            <Search className="h-4 w-4" />
+          </button>
           <Input
             type="search"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setSearchTerm(v);
+              if (!v.trim() && query) {
+                const params = new URLSearchParams(location.search);
+                params.delete("query");
+                navigate({ search: params.toString() ? `?${params.toString()}` : "" });
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 const params = new URLSearchParams(location.search);
@@ -617,9 +642,8 @@ const Products = () => {
               <Button
                 variant="outline"
                 onClick={() => {
+                  setSearchTerm("");
                   navigate({ search: "" });
-                  const searchInput = document.querySelector('input[type="search"]') as HTMLInputElement;
-                  if (searchInput) searchInput.value = "";
                 }}
               >
                 Clear Search
@@ -638,12 +662,11 @@ const Products = () => {
             )}
             <Button
               onClick={() => {
+                setSearchTerm("");
                 navigate("/products");
                 setSelectedCategories([]);
                 setSelectedSubcategories([]);
                 setPriceRange([0, maxPrice]);
-                const searchInput = document.querySelector('input[type="search"]') as HTMLInputElement;
-                if (searchInput) searchInput.value = "";
               }}
             >
               View All Products

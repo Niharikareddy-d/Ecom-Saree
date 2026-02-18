@@ -169,6 +169,28 @@ export async function removeFromCart(productId: string) {
   }
 }
 
+/** Buy Now: replace cart with only this product (clears existing items) and sync to server. Use for "Buy It Now" flow. */
+export async function buyNow(product: Product, quantity = 1): Promise<void> {
+  const token = getToken();
+  if (!token) {
+    window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+    return;
+  }
+  const qty = Math.min(Math.max(1, quantity), product.stock || 999999);
+  write([{ product, quantity: qty }]);
+  try {
+    await authFetch("/api/cart?all=1", { method: "DELETE" });
+    await authFetch("/api/cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productId: product.id, quantity: qty }),
+    });
+  } catch (e) {
+    console.error("buyNow sync failed:", e);
+    throw e;
+  }
+}
+
 export function clearCart() {
   const token = getToken();
   if (!token) {

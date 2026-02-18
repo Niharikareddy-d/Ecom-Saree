@@ -186,12 +186,15 @@ const OrderTracking = () => {
                     <div>Product ID: <span className="font-mono text-foreground">{it.productId}</span></div>
                     <div>Qty: {it.quantity}</div>
                     {it.trackingId && (
-                      <div className="flex items-center gap-1 flex-wrap">
-                        <span>Tracking ID: <span className="font-mono font-semibold text-foreground">{it.trackingId}</span></span>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="flex items-center gap-1.5">
+                          <span>Tracking ID:</span>
+                          <span className="font-mono font-semibold text-foreground">{it.trackingId}</span>
+                        </span>
                         <Button 
-                          variant="ghost" 
+                          variant="outline" 
                           size="sm" 
-                          className="h-5 px-1.5 text-xs" 
+                          className="h-7 min-h-[28px] px-2 text-xs shrink-0" 
                           onClick={async (e) => {
                             e.preventDefault();
                             e.stopPropagation();

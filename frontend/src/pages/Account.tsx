@@ -263,7 +263,7 @@ const OrdersContent = () => {
                     <a href={`/order/${o.id}`} key={it.productId ?? String(idx)} className="flex items-center gap-3 border rounded-md p-3 hover:bg-muted/50 transition-colors">
                       <img src={it.image || "/placeholder.svg"} alt="" className="w-16 h-16 rounded object-cover flex-shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <div className="font-semibold text-sm">{it.name}</div>
+                        <div className="font-semibold text-sm truncate" title={it.name}>{it.name}</div>
                         <div className="text-xs text-muted-foreground space-y-0.5">
                           {it.productId ? <div className="truncate" title={it.productId}>ID: <span className="font-mono">{it.productId.slice(0, 8)}…</span></div> : null}
                           {it.trackingId ? <div>Tracking: <span className="font-mono font-medium">{it.trackingId}</span></div> : null}

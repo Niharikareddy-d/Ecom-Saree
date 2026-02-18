@@ -282,7 +282,7 @@ const Admin = () => {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [addingSubFor, setAddingSubFor] = useState<string | null>(null);
   const [newSubName, setNewSubName] = useState("");
-  const [openItem, setOpenItem] = useState<string | undefined>(undefined);
+  const [openItem, setOpenItem] = useState<string>("");
   const addCategoryMutation = useMutation({
     mutationFn: async (name: string) => {
       const res = await authFetch("/api/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
@@ -461,10 +461,10 @@ const Admin = () => {
   }
 
   return (
-    <div ref={adminPageRef} className="container max-w-[1400px] px-4 md:px-8 py-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
-        <h1 className="font-serif text-2xl md:text-3xl font-bold">Admin Dashboard</h1>
-        <div className="flex w-full md:w-auto items-center gap-2">
+    <div ref={adminPageRef} className="container max-w-[1400px] px-4 md:px-8 py-6 overflow-x-hidden">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+        <h1 className="font-serif text-2xl md:text-3xl font-bold shrink-0">Admin Dashboard</h1>
+        <div className="flex w-full max-w-full lg:min-w-0 lg:flex-1 lg:max-w-sm items-center gap-2">
           <Input
             value={adminSearchTerm}
             onChange={(e) => setAdminSearchTerm(e.target.value)}
@@ -472,26 +472,29 @@ const Admin = () => {
               if (e.key === "Enter") handleAdminPageSearch();
             }}
             placeholder="Search this page (labels, sections)"
-            className="flex-1 md:w-[260px]"
+            className="flex-1 min-w-0 shrink"
           />
-          <Button className="whitespace-nowrap" onClick={handleAdminPageSearch}>Search</Button>
+          <Button className="shrink-0 whitespace-nowrap" onClick={handleAdminPageSearch}>Search</Button>
         </div>
       </div>
 
       <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,440px)] gap-4 md:gap-8 items-start">
-        <div className="bg-card rounded-lg p-4 md:p-5 space-y-2">
+        <div className="bg-card rounded-lg p-4 md:p-5 space-y-2 min-w-0 overflow-hidden">
           <h2 className="font-serif text-xl font-bold">Add Product</h2>
-          <div>
+          <div className="min-w-0 w-full overflow-hidden">
             <Label>Name <span className="text-destructive">*</span></Label>
-            <Input
-              value={form.name}
-              onChange={(e) => {
-                const raw = e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50);
-                setForm((f) => ({ ...f, name: raw }));
-              }}
-              placeholder="Enter the product name"
-              maxLength={50}
-            />
+            <div className="flex min-w-0 w-full">
+              <Input
+                value={form.name}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50);
+                  setForm((f) => ({ ...f, name: raw }));
+                }}
+                placeholder="Enter the product name"
+                maxLength={50}
+                className="flex-1 min-w-0 shrink basis-0"
+              />
+            </div>
           </div>
           
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -508,12 +511,7 @@ const Admin = () => {
                     setForm((f) => ({ ...f, price: raw }));
                   }}
                   onWheel={(e) => e.currentTarget.blur()}
-                  onBlur={(e) => {
-                    if (form.price && Number(form.price) < 1000) {
-                      toast.error("Price must be at least ₹1000");
-                    }
-                  }}
-                  placeholder="1000"
+                  placeholder="e.g. 1000"
                   className="pl-8"
                 />
               </div>
@@ -959,7 +957,7 @@ const Admin = () => {
           </div>
           {addingCategoryOpen && (
             <div className="flex flex-wrap gap-2 min-w-0">
-              <Input placeholder="Category Name" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} maxLength={50} className="min-w-0 flex-1" />
+              <Input placeholder="Category Name" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} maxLength={50} className="min-w-[120px] flex-1 text-foreground" />
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -971,14 +969,14 @@ const Admin = () => {
             </div>
           )}
           <div className="h-[600px] overflow-y-auto overflow-x-hidden rounded-md border w-full">
-            <Accordion type="single" collapsible className="w-full min-w-0" value={openItem} onValueChange={setOpenItem}>
+            <Accordion type="single" collapsible className="w-full min-w-0" value={openItem || ""} onValueChange={(v) => setOpenItem(v || "")}>
               {topCategories.map((c) => (
-                <AccordionItem key={c} value={c} className="min-w-0 overflow-hidden">
-                  <AccordionTrigger className="px-3 pr-4 py-3 min-h-[48px] overflow-hidden">
+                <AccordionItem key={c} value={c} className="min-w-0">
+                  <AccordionTrigger className={`px-3 pr-4 py-3 min-h-[48px] ${editingCategory === c ? "overflow-visible" : "overflow-hidden"}`}>
                     <div className="flex w-full min-w-0 items-center justify-between gap-3 min-h-[32px]">
                       {editingCategory === c ? (
-                        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-                          <Input value={editingCategoryValue} onChange={(e) => setEditingCategoryValue(e.target.value)} className="h-8 min-w-0 flex-1" maxLength={50} />
+                        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0 basis-0">
+                          <Input value={editingCategoryValue} onChange={(e) => setEditingCategoryValue(e.target.value)} className="h-8 min-w-[120px] flex-1 basis-32 text-foreground" maxLength={50} />
                           <Button
                             size="sm"
                             onClick={(e) => {
@@ -1053,7 +1051,7 @@ const Admin = () => {
                           value={newSubName}
                           onChange={(e) => setNewSubName(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))}
                           maxLength={50}
-                          className="h-9 min-w-0 flex-1"
+                          className="h-9 min-w-[120px] flex-1 text-foreground"
                         />
                         <Button
                           size="sm"
@@ -1072,7 +1070,7 @@ const Admin = () => {
                         <span key={s} className="text-xs rounded-md border px-2 py-1 flex items-center gap-1">
                           {editingSub && editingSub.category === c && editingSub.name === s ? (
                             <>
-                              <Input value={editingSubValue} onChange={(e) => setEditingSubValue(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))} maxLength={50} className="h-7 w-40 text-xs" />
+                              <Input value={editingSubValue} onChange={(e) => setEditingSubValue(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))} maxLength={50} className="h-7 min-w-[120px] w-40 text-xs text-foreground" />
                               <Button
                                 size="sm"
                                 className="h-7 px-2"

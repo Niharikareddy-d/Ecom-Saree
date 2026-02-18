@@ -74,12 +74,12 @@ const Orders = () => {
                       </Link>
                       <span className="text-muted-foreground">Qty: {it.quantity}</span>
                       {it.trackingId ? (
-                        <span className="flex items-center gap-1">
-                          Tracking: <span className="font-mono font-semibold">{it.trackingId}</span>
+                        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span>Tracking: <span className="font-mono font-semibold">{it.trackingId}</span></span>
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
-                            className="h-6 px-1.5 text-xs"
+                            className="h-7 min-h-[28px] px-2 text-xs shrink-0"
                             onClick={() => {
                               navigator.clipboard.writeText(it.trackingId!);
                               toast.success("Tracking ID copied");

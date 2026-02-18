@@ -237,6 +237,11 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getPro
       if (updates.originalPrice != null && !isValidCutoff(updates.originalPrice)) return res.status(400).json({ error: "Cutoff must be numbers only, max 7 digits" });
       if (updates.saveAmount != null && !isValidSaveAmount(updates.saveAmount)) return res.status(400).json({ error: "Save amount must be numbers only, max 7 digits" });
       if (updates.stock != null && !isValidStock(updates.stock)) return res.status(400).json({ error: "Stock must be numbers only, max 5 digits" });
+      if (updates.images != null) {
+        const arr = Array.isArray(updates.images) ? updates.images : [];
+        const mainImg = arr[0];
+        if (!mainImg || !String(mainImg).trim()) return res.status(400).json({ error: "At least one image (main image) is required" });
+      }
       const db = getDb();
       if (db) {
         const result = await db.collection("products").updateOne({ id: req.params.id }, { $set: updates });

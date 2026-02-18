@@ -166,6 +166,7 @@ const Layout = ({ children }: LayoutProps) => {
     }
     params.set("query", searchTerm.trim());
     navigate(`/products?${params.toString()}`);
+    setSearchTerm("");
     setSearchOpen(false);
   };
 
@@ -351,19 +352,25 @@ const Layout = ({ children }: LayoutProps) => {
           <div className="flex items-center gap-2">
             {role !== "admin" && !["/blog", "/pages/about-us"].includes(location.pathname) && (
               <div className="hidden md:flex items-center gap-2">
-                <Button variant="ghost" size="icon" onClick={() => setSearchOpen((s) => !s)}>
-                  <Search className="h-5 w-5" />
-                </Button>
-                {searchOpen && (
-                  <Input
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleSearch();
-                    }}
-                    placeholder="Type To Search"
-                    className="w-[220px]"
-                  />
+                {searchOpen ? (
+                  <>
+                    <Input
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleSearch();
+                      }}
+                      placeholder="Type To Search"
+                      className="w-[220px]"
+                    />
+                    <Button variant="ghost" size="icon" onClick={() => searchTerm.trim() ? handleSearch() : setSearchOpen(false)}>
+                      <Search className="h-5 w-5" />
+                    </Button>
+                  </>
+                ) : (
+                  <Button variant="ghost" size="icon" onClick={() => setSearchOpen(true)}>
+                    <Search className="h-5 w-5" />
+                  </Button>
                 )}
               </div>
             )}

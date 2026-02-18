@@ -1,6 +1,6 @@
 import express from "express";
 
-export default function register({ app, getDb, authMiddleware, adminOnly, getSubcategories, saveSubcategories }) {
+export default function register({ app, getDb, authMiddleware, adminOnly, getSubcategories, saveSubcategories, getProducts, setProducts, saveProducts }) {
   const router = express.Router();
 
   router.get("/", async (req, res) => {
@@ -66,12 +66,28 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getSub
         const exists = await db.collection("subcategories").findOne({ category, name: oldName });
         if (!exists) return res.status(404).json({ error: "Not found" });
         await db.collection("subcategories").updateOne({ category, name: oldName }, { $set: { name: trimmedNewName } });
+        await db.collection("products").updateMany(
+          { category: oldName, parentCategory: category },
+          { $set: { category: trimmedNewName } }
+        );
         return res.json({ success: true });
       }
       const subs = getSubcategories();
       if (!subs[category] || !subs[category].includes(oldName)) return res.status(404).json({ error: "Not found" });
       const idx = subs[category].indexOf(oldName);
       subs[category][idx] = trimmedNewName;
+      const prods = getProducts();
+      let changed = false;
+      for (const p of prods) {
+        if (p.category === oldName && (p.parentCategory === category || !p.parentCategory)) {
+          p.category = trimmedNewName;
+          changed = true;
+        }
+      }
+      if (changed) {
+        setProducts(prods);
+        saveProducts();
+      }
       saveSubcategories();
       res.json({ success: true });
     } catch (e) {

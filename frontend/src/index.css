@@ -138,6 +138,28 @@ All colors MUST be HSL.
     appearance: textfield;
   }
 
+  /* Prevent text inputs from expanding layout - keep field stationary, text scrolls inside */
+  input[type="text"],
+  input:not([type]),
+  input[type="search"],
+  input[type="email"],
+  input[type="url"] {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto;
+  }
+
+  /* Ensure input/textarea text is visible on mobile (iOS Safari fix) */
+  input, textarea {
+    color: hsl(var(--foreground));
+    -webkit-text-fill-color: hsl(var(--foreground));
+  }
+  input::placeholder, textarea::placeholder {
+    -webkit-text-fill-color: hsl(var(--muted-foreground));
+  }
+
   /* Prevent scroll increment/decrement on all number inputs */
   input[type="number"]:focus {
     -moz-appearance: textfield;

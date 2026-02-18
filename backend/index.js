@@ -652,6 +652,9 @@ initDb().finally(() => {
       getSubcategories: () => subcategories,
       saveCategories: saveCategoriesToFile,
       saveSubcategories: saveSubcategoriesToFile,
+      getProducts: () => products,
+      setProducts: (arr) => { products = arr; },
+      saveProducts: saveProductsToFile,
     });
     registerSubcategories({
       app,
@@ -660,6 +663,9 @@ initDb().finally(() => {
       adminOnly,
       getSubcategories: () => subcategories,
       saveSubcategories: saveSubcategoriesToFile,
+      getProducts: () => products,
+      setProducts: (arr) => { products = arr; },
+      saveProducts: saveProductsToFile,
     });
     registerAuth({
       app,

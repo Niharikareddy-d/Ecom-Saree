@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -112,8 +112,10 @@ const AdminProducts = () => {
   const [isAuthorized, setIsAuthorized] = useState(false);
 
   // All hooks must be called before any conditional returns
+  const PER_PAGE = 100;
   const searchParam = new URLSearchParams(location.search).get("query") || "";
   const [searchTerm, setSearchTerm] = useState(searchParam);
+  const pageParam = new URLSearchParams(location.search).get("page");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedSub, setSelectedSub] = useState<string | null>(null);
   const [promoFilter, setPromoFilter] = useState<"all" | "sale" | "bestsellers" | "sale-bestsellers">("all");
@@ -250,6 +252,30 @@ const AdminProducts = () => {
       : afterPromo;
   }, [products, searchTerm, selectedCategory, selectedSub, promoFilter, localSearch, allSubcatsMap]);
 
+  const totalProducts = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalProducts / PER_PAGE));
+  const currentPage = Math.min(Math.max(1, parseInt(pageParam || "1", 10) || 1), totalPages);
+  const paginatedProducts = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+
+  const setPage = (p: number) => {
+    const params = new URLSearchParams(location.search);
+    if (p <= 1) params.delete("page");
+    else params.set("page", String(p));
+    navigate({ search: params.toString() ? `?${params.toString()}` : "" });
+  };
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages >= 1) {
+      const params = new URLSearchParams(location.search);
+      params.delete("page");
+      navigate({ search: params.toString() ? `?${params.toString()}` : "" }, { replace: true });
+    }
+  }, [currentPage, totalPages, location.search, navigate]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [currentPage]);
+
   const updateMutation = useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: Partial<Product> }) => {
       const res = await authFetch(`/api/products/${id}`, {
@@ -319,9 +345,21 @@ const AdminProducts = () => {
     };
   }, [products, searchTerm, selectedCategory, selectedSub, localSearch, allSubcatsMap]);
 
+  const prevFilterKey = useRef<string | null>(null);
+
   useEffect(() => {
     setSelectedSub(null);
   }, [selectedCategory]);
+
+  useEffect(() => {
+    const key = `${selectedCategory ?? ""}|${selectedSub ?? ""}|${searchTerm}|${promoFilter}|${localSearch}`;
+    if (prevFilterKey.current !== null && prevFilterKey.current !== key) {
+      const params = new URLSearchParams(location.search);
+      params.delete("page");
+      navigate({ search: params.toString() ? `?${params.toString()}` : "" }, { replace: true });
+    }
+    prevFilterKey.current = key;
+  }, [selectedCategory, selectedSub, searchTerm, promoFilter, localSearch, location.search, navigate]);
 
   useEffect(() => {
     if (!editingId || !editCategory) return;
@@ -574,19 +612,20 @@ const AdminProducts = () => {
           </div>
         </div>
         <div className="space-y-4">
-          {filtered.map((p: Product) => (
+          {paginatedProducts.map((p: Product) => (
             <div key={p.id} className="border rounded-lg p-4 relative">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 pr-16 sm:pr-20">
-                <div className="flex items-start gap-3 sm:gap-4 shrink-0">
-                  <img src={(p.images?.[0] && !String(p.images?.[0]).startsWith("blob:")) ? p.images![0] : "/placeholder.svg"} alt={p.name} className="w-16 h-16 sm:w-20 sm:h-20 rounded-md object-cover border" />
+              <div className="flex flex-col gap-2 sm:gap-3 pr-16 sm:pr-20">
+                {/* Row 1: Image + Name (aligned next to each other) */}
+                <div className="flex items-start gap-3 sm:gap-4">
+                  <img src={(p.images?.[0] && !String(p.images?.[0]).startsWith("blob:")) ? p.images![0] : "/placeholder.svg"} alt={p.name} className="w-16 h-16 sm:w-20 sm:h-20 rounded-md object-cover border shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-2 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap">
                       {editingProductName === p.id ? (
-                        <div className="flex items-center gap-2 flex-wrap w-full max-w-sm">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full max-w-sm">
                           <Input 
                             value={editingProductNameValue} 
                             onChange={(e) => setEditingProductNameValue(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))} 
-                            className="h-8 min-w-0 flex-1" 
+                            className="h-9 w-full sm:min-w-0 sm:flex-1 text-base sm:text-sm" 
                             maxLength={50}
                             onKeyDown={(e) => {
                               if (e.key === "Enter") {
@@ -624,6 +663,7 @@ const AdminProducts = () => {
                             }}
                             autoFocus
                           />
+                          <div className="flex gap-2 shrink-0">
                           <Button
                             size="sm"
                             onClick={(e) => {
@@ -672,6 +712,7 @@ const AdminProducts = () => {
                           >
                             Cancel
                           </Button>
+                          </div>
                         </div>
                       ) : (
                         <>
@@ -692,20 +733,21 @@ const AdminProducts = () => {
                         </>
                       )}
                     </div>
-                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap mt-1">
-                      <Badge variant="outline" className="text-xs">₹{p.price}</Badge>
-                      <Badge variant="secondary" className="text-xs">{p.stock} in stock</Badge>
-                      {p.discount && <Badge className="text-xs">{p.discount}% OFF</Badge>}
-                      {p.originalPrice && (
-                        <span className="text-muted-foreground line-through text-xs sm:text-sm">₹{Number(p.originalPrice).toLocaleString()}</span>
-                      )}
-                      {p.saveAmount && (
-                        <Badge className="text-xs bg-yellow-500 text-yellow-900 hover:bg-yellow-500">Save ₹{Number(p.saveAmount).toLocaleString()}</Badge>
-                      )}
-                      {p.isSale && <Badge variant="destructive" className="text-xs">Sale</Badge>}
-                      {p.isBestseller && <Badge className="text-xs bg-yellow-500 text-white">Bestseller</Badge>}
-                    </div>
                   </div>
+                </div>
+                {/* Row 2: Badges (below image + name) */}
+                <div className="flex flex-wrap gap-1 sm:gap-1.5">
+                  <Badge variant="outline" className="text-xs w-fit">₹{p.price}</Badge>
+                  <Badge variant="secondary" className="text-xs w-fit">{p.stock} in stock</Badge>
+                  {p.discount && <Badge className="text-xs w-fit">{p.discount}% OFF</Badge>}
+                  {p.originalPrice && (
+                    <span className="text-muted-foreground line-through text-xs sm:text-sm">₹{Number(p.originalPrice).toLocaleString()}</span>
+                  )}
+                  {p.saveAmount && (
+                    <Badge className="text-xs w-fit bg-yellow-500 text-yellow-900 hover:bg-yellow-500">Save ₹{Number(p.saveAmount).toLocaleString()}</Badge>
+                  )}
+                  {p.isSale && <Badge variant="destructive" className="text-xs w-fit">Sale</Badge>}
+                  {p.isBestseller && <Badge className="text-xs w-fit bg-yellow-500 text-white">Bestseller</Badge>}
                 </div>
               </div>
               <div className="absolute top-2 right-2 sm:top-3 sm:right-3 flex gap-1.5 sm:gap-2">
@@ -759,11 +801,6 @@ const AdminProducts = () => {
                         onChange={(e) => {
                           const raw = e.target.value.replace(/[^\d]/g, "").slice(0, 8);
                           setEdit({ ...edit, price: raw });
-                        }}
-                        onBlur={() => {
-                          if (edit.price && Number(edit.price) < 1000) {
-                            toast.error("Price must be at least ₹1000");
-                          }
                         }}
                         onWheel={(e) => e.currentTarget.blur()}
                       />
@@ -825,12 +862,12 @@ const AdminProducts = () => {
                         onWheel={(e) => e.currentTarget.blur()}
                       />
                     </div>
-                    <div className="flex-1 min-w-[140px]">
+                    <div className="flex-1 min-w-[140px] w-full">
                       <Label className="text-xs block mb-1">Name</Label>
                       <Input 
                         value={editName} 
                         onChange={(e) => setEditName(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))} 
-                        className="h-8 text-sm" 
+                        className="h-9 text-base sm:text-sm" 
                         maxLength={50}
                       />
                     </div>
@@ -999,6 +1036,11 @@ const AdminProducts = () => {
                   <div className="flex gap-2">
                     <Button
                       onClick={() => {
+                        const mainImage = editImages[0];
+                        if (!mainImage || !String(mainImage).trim()) {
+                          toast.error("Main image is required");
+                          return;
+                        }
                         const maxImages = 6; // 1 main + 5 additional
                         if (editImages.length > maxImages) {
                           toast.error(`Maximum ${maxImages} images allowed (1 main + 5 additional). Please remove ${editImages.length - maxImages} image(s).`);
@@ -1041,6 +1083,62 @@ const AdminProducts = () => {
               )}
             </div>
           ))}
+          {totalPages > 1 && (
+            <nav className="mt-8 flex flex-wrap items-center justify-center gap-1" aria-label="Pagination">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={currentPage <= 1}
+                onClick={() => setPage(currentPage - 1)}
+                className="text-muted-foreground hover:text-foreground disabled:opacity-50"
+              >
+                Previous
+              </Button>
+              <div className="flex items-center gap-0.5 mx-1">
+                {(() => {
+                  const pages: (number | "ellipsis")[] = [];
+                  if (totalPages <= 7) {
+                    for (let i = 1; i <= totalPages; i++) pages.push(i);
+                  } else {
+                    pages.push(1);
+                    if (currentPage > 3) pages.push("ellipsis");
+                    const start = Math.max(2, currentPage - 1);
+                    const end = Math.min(totalPages - 1, currentPage + 1);
+                    for (let i = start; i <= end; i++) pages.push(i);
+                    if (currentPage < totalPages - 2) pages.push("ellipsis");
+                    pages.push(totalPages);
+                  }
+                  return pages.map((p, i) =>
+                    p === "ellipsis" ? (
+                      <span key={`e-${i}`} className="px-2 py-1 text-muted-foreground">...</span>
+                    ) : (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setPage(p)}
+                        className={`min-w-[32px] h-8 px-2 rounded text-sm font-medium transition-colors ${
+                          p === currentPage
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    )
+                  );
+                })()}
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={currentPage >= totalPages}
+                onClick={() => setPage(currentPage + 1)}
+                className="text-muted-foreground hover:text-foreground disabled:opacity-50"
+              >
+                Next
+              </Button>
+            </nav>
+          )}
         </div>
       </div>
     </div>

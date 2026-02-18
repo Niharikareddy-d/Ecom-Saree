@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import ProductCard from "@/components/ProductCard";
-import { addToCart, getCart } from "@/lib/cart";
+import { addToCart, getCart, buyNow } from "@/lib/cart";
 import { toggleWishlist, isWishlisted } from "@/lib/wishlist";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
@@ -159,8 +159,6 @@ const ProductDetail = () => {
   const mainImageUrl = (images[selectedImage] ?? images[0]) || "/placeholder.svg";
   const price = Number(product?.price) ?? 0;
   const stock = Number(product?.stock) ?? 0;
-  const measurements = product?.measurements && typeof product.measurements === "object" ? product.measurements : { length: "—", width: "—" };
-  
   // Determine category display: use parentCategory when set, else infer from subsByCat
   const categoryDisplay = (() => {
     if (!product?.category) return "";
@@ -396,11 +394,15 @@ const ProductDetail = () => {
               </Button>
               <Button
                 className="w-full md:w-[60%] bg-primary hover:bg-primary/90"
-                onClick={() => {
-                  if (cartQuantity === 0) addToCart(product, 1);
-                  navigate("/checkout");
-                }}
                 disabled={stock < 1}
+                onClick={async () => {
+                  try {
+                    await buyNow(product, 1);
+                    navigate("/checkout");
+                  } catch {
+                    toast.error("Failed to proceed. Please try again.");
+                  }
+                }}
               >
                 Buy It Now
               </Button>
@@ -435,20 +437,7 @@ const ProductDetail = () => {
               <AccordionItem value="product-details">
                 <AccordionTrigger className="py-4 font-semibold text-left">Product Details</AccordionTrigger>
                 <AccordionContent className="text-muted-foreground text-sm pb-4">
-                  {product?.description ? (
-                    <p className="leading-relaxed whitespace-pre-wrap break-words mb-4">{product.description}</p>
-                  ) : null}
-                  <ul className="space-y-1.5 mb-4">
-                    {product?.category && <li><strong className="text-foreground">Category</strong>: {product.category}</li>}
-                    {Array.isArray(product?.fabrics) && product.fabrics.length > 0 && <li><strong className="text-foreground">Material</strong>: {product.fabrics.join(", ")}</li>}
-                    {Array.isArray(product?.colors) && product.colors.length > 0 && <li><strong className="text-foreground">Color</strong>: {product.colors.join(", ")}</li>}
-                    <li><strong className="text-foreground">Saree Length</strong>: {measurements.length}</li>
-                    <li><strong className="text-foreground">Saree Width</strong>: {measurements.width}</li>
-                    <li><strong className="text-foreground">Blouse</strong>: Unstitched</li>
-                    {product?.occasion && <li><strong className="text-foreground">Occasion</strong>: {product.occasion}</li>}
-                    <li><strong className="text-foreground">Product Code</strong>: {product.id}</li>
-                  </ul>
-                  {product?.details && <div className="whitespace-pre-wrap break-words border-t pt-3 mt-3">{product.details}</div>}
+                  <p><strong className="text-foreground">Product Code</strong>: {product?.id}</p>
                   <p className="text-xs mt-3">Note: Product color may slightly vary due to lighting or monitor settings.</p>
                 </AccordionContent>
               </AccordionItem>
@@ -457,9 +446,7 @@ const ProductDetail = () => {
                 <AccordionContent className="text-muted-foreground text-sm pb-4">
                   {product?.care ? (
                     <div className="leading-relaxed whitespace-pre-wrap break-words">{product.care}</div>
-                  ) : (
-                    <p>Dry clean recommended for silk and embellished sarees. Store in a cool, dry place; fold in muslin or cotton. Avoid direct sunlight and plastic covers.</p>
-                  )}
+                  ) : null}
                 </AccordionContent>
               </AccordionItem>
             </Accordion>

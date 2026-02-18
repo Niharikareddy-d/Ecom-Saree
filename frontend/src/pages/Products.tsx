@@ -271,15 +271,34 @@ const Products = () => {
     }
   }, [categoryParam, selectedCategories, selectedSubcategories, location.search, navigate]);
 
-  // Initialize filters from URL
+  // Initialize filters from URL (supports multiple filterCategory params)
   useEffect(() => {
-    const filterCategoryParam = new URLSearchParams(location.search).get("filterCategory");
+    const params = new URLSearchParams(location.search);
+    const filterCategoryParams = params.getAll("filterCategory");
     
-    // If filterCategory param exists, use it (for sale/bestsellers pages with filters)
-    if (filterCategoryParam && categoriesData.length > 0) {
-      const match = categoriesData.find((c) => c.toLowerCase().trim() === filterCategoryParam.toLowerCase().trim());
-      if (match && !selectedCategories.includes(match)) {
-        setSelectedCategories([match]);
+    if (filterCategoryParams.length > 0 && categoriesData.length > 0) {
+      const cats: string[] = [];
+      const subs: string[] = [];
+      for (const val of filterCategoryParams) {
+        const v = val.trim();
+        if (!v) continue;
+        const catMatch = categoriesData.find((c) => c.toLowerCase().trim() === v.toLowerCase().trim());
+        if (catMatch && !cats.includes(catMatch)) {
+          cats.push(catMatch);
+        } else {
+          for (const [, arr] of Object.entries(subsByCat)) {
+            if (!Array.isArray(arr)) continue;
+            const subName = arr.find((s) => (s || "").toLowerCase().trim() === v.toLowerCase().trim());
+            if (subName && !subs.includes(subName)) {
+              subs.push(subName);
+              break;
+            }
+          }
+        }
+      }
+      if (cats.length > 0 || subs.length > 0) {
+        setSelectedCategories(cats);
+        setSelectedSubcategories(subs);
         return;
       }
     }
@@ -290,7 +309,7 @@ const Products = () => {
     if (lower === "sale" || lower === "bestsellers") return;
     const match = categoriesData.find((c) => c.toLowerCase().trim() === lower.trim());
     if (match) setSelectedCategories([match]);
-  }, [categoryParam, categoriesData, location.search]);
+  }, [categoryParam, categoriesData, subsByCat, location.search]);
 
   // Update URL when filters change or page type changes - preserve sale/bestsellers page type
   useEffect(() => {
@@ -307,20 +326,15 @@ const Products = () => {
       params.set("category", "bestsellers");
     }
     
-    // Update filterCategory param for filter selections (not page type)
-    const firstCat = selectedCategories[0];
-    const firstSub = selectedSubcategories[0];
-    if (firstCat) {
-      params.set("filterCategory", firstCat);
-    } else if (firstSub) {
-      params.set("filterCategory", firstSub);
+    // Update filterCategory params for filter selections (support multiple)
+    params.delete("filterCategory");
+    if (selectedCategories.length > 0 || selectedSubcategories.length > 0) {
+      selectedCategories.forEach((c) => params.append("filterCategory", c));
+      selectedSubcategories.forEach((s) => params.append("filterCategory", s));
     } else {
-      // Only delete filterCategory if we're not on a special page
-      // On special pages, keep the page type but remove filterCategory
       if (!isSpecial) {
         params.delete("category");
       }
-      params.delete("filterCategory");
     }
     
     const newSearch = params.toString();
@@ -347,8 +361,8 @@ const Products = () => {
     };
     const price = (p: Product) => Number(p?.price) ?? 0;
     
-    // Get filterCategory from URL (for filter selections, separate from page type)
-    const filterCategoryParam = new URLSearchParams(location.search).get("filterCategory");
+    // Get all filterCategory values from URL (for filter selections)
+    const filterCategoryParams = new URLSearchParams(location.search).getAll("filterCategory");
     
     // Determine page type directly from categoryParam (more reliable than computed values)
     const pageType = categoryParam?.toLowerCase();
@@ -383,24 +397,19 @@ const Products = () => {
       })();
       if (!matchesPageType) return false;
       
-      // 3. Then apply category/subcategory filters (from filterCategory param or selected filters)
+      // 3. Then apply category/subcategory filters (from URL params and selected filters)
       const matchesCategorySelection = (() => {
-        // If no filters selected, show all
-        if (!filterCategoryParam && selectedCategories.length === 0 && selectedSubcategories.length === 0) {
-          return true;
-        }
-        
-        // Build list of filters to check (from URL param and selected filters)
         const filtersToCheck: string[] = [];
-        if (filterCategoryParam) {
-          filtersToCheck.push(filterCategoryParam);
-        }
+        filterCategoryParams.forEach((v) => {
+          if (v && !filtersToCheck.includes(v)) filtersToCheck.push(v);
+        });
         selectedCategories.forEach(c => {
           if (!filtersToCheck.includes(c)) filtersToCheck.push(c);
         });
         selectedSubcategories.forEach(s => {
           if (!filtersToCheck.includes(s)) filtersToCheck.push(s);
         });
+        if (filtersToCheck.length === 0) return true;
         
         // Product matches if its category or parent category matches ANY of the selected filters
         if (filtersToCheck.length > 0) {

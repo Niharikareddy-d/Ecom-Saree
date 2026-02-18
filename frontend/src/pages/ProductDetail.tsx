@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { Heart, Share2, ShoppingCart, ChevronLeft, ChevronRight, Loader2, Check, Truck, ArrowLeft } from "lucide-react";
+import { Heart, Share2, ShoppingCart, ChevronLeft, ChevronRight, Loader2, Check, Truck, ArrowLeft, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getProduct, getProducts } from "@/lib/api";
 import { apiBase } from "@/lib/auth";
@@ -43,6 +43,8 @@ const ProductDetail = () => {
     },
   });
   const [selectedImage, setSelectedImage] = useState(0);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryZoom, setGalleryZoom] = useState(1);
   const [wish, setWish] = useState(false);
   const [cartQuantity, setCartQuantity] = useState(0); // quantity in cart for this product (from getCart)
   const [showShareDialog, setShowShareDialog] = useState(false);
@@ -95,6 +97,32 @@ const ProductDetail = () => {
       window.removeEventListener("wishlist:update", handler as EventListener);
     };
   }, [product]);
+
+  const imagesLength = (product?.images && Array.isArray(product.images) ? product.images : []).filter(
+    (u) => typeof u === "string" && u && !u.startsWith("blob:")
+  ).length;
+
+  // Gallery lightbox: body scroll lock, keyboard nav
+  useEffect(() => {
+    if (!galleryOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setGalleryOpen(false);
+        setGalleryZoom(1);
+      } else if (e.key === "ArrowLeft" && imagesLength > 0) {
+        setSelectedImage((i) => (i <= 0 ? imagesLength - 1 : i - 1));
+      } else if (e.key === "ArrowRight" && imagesLength > 0) {
+        setSelectedImage((i) => (i >= imagesLength - 1 ? 0 : i + 1));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [galleryOpen, imagesLength]);
 
   if (isLoading) {
     return (
@@ -207,9 +235,13 @@ const ProductDetail = () => {
             ))}
           </div>
 
-          {/* Main image — original size, does not shrink (grid column has min width) */}
+          {/* Main image — clickable to open gallery lightbox */}
           <div className="min-w-0 relative z-10 flex flex-col items-center">
-            <div className="relative inline-block max-w-[491px] max-h-[calc(100vh-8rem)] rounded-lg overflow-hidden">
+            <button
+              type="button"
+              onClick={() => images.length > 0 && setGalleryOpen(true)}
+              className="relative inline-block max-w-[491px] max-h-[calc(100vh-8rem)] rounded-lg overflow-hidden cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            >
               <img
                 src={mainImageUrl}
                 alt={product.name}
@@ -221,7 +253,7 @@ const ProductDetail = () => {
                   {product.discount}% OFF
                 </Badge>
               )}
-            </div>
+            </button>
             {images.length > 0 && (
               <div className="md:hidden flex gap-2 overflow-x-auto pb-2 mt-3">
                 {images.map((image, index) => (
@@ -488,6 +520,83 @@ const ProductDetail = () => {
         </div>
       </div>
       
+      {/* Image Gallery Lightbox — zoom, popup, toggle images */}
+      {galleryOpen && images.length > 0 && (
+        <div
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Product image gallery"
+        >
+          <button
+            type="button"
+            onClick={() => { setGalleryOpen(false); setGalleryZoom(1); }}
+            className="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/5 hover:bg-black/10 transition-colors"
+            aria-label="Close gallery"
+          >
+            <X className="h-6 w-6" />
+          </button>
+
+          {images.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setSelectedImage((i) => (i <= 0 ? images.length - 1 : i - 1))}
+                className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-3 rounded-full bg-black/5 hover:bg-black/10 transition-colors"
+                aria-label="Previous image"
+              >
+                <ChevronLeft className="h-8 w-8" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedImage((i) => (i >= images.length - 1 ? 0 : i + 1))}
+                className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-3 rounded-full bg-black/5 hover:bg-black/10 transition-colors"
+                aria-label="Next image"
+              >
+                <ChevronRight className="h-8 w-8" />
+              </button>
+            </>
+          )}
+
+          <div className="absolute top-4 left-4 flex items-center gap-1 z-10">
+            <button
+              type="button"
+              onClick={() => setGalleryZoom((z) => Math.min(3, z + 0.5))}
+              disabled={galleryZoom >= 3}
+              className="p-2 rounded-full bg-black/5 hover:bg-black/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              aria-label="Zoom in"
+            >
+              <ZoomIn className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setGalleryZoom((z) => Math.max(0.5, z - 0.5))}
+              disabled={galleryZoom <= 0.5}
+              className="p-2 rounded-full bg-black/5 hover:bg-black/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              aria-label="Zoom out"
+            >
+              <ZoomOut className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="flex-1 flex items-center justify-center overflow-auto min-h-0 p-16 scrollbar-hide">
+            <img
+              src={images[selectedImage] || "/placeholder.svg"}
+              alt={`${product.name} ${selectedImage + 1}`}
+              className="max-w-full max-h-[85vh] object-contain transition-transform duration-200"
+              style={{ transform: `scale(${galleryZoom})` }}
+              draggable={false}
+            />
+          </div>
+
+          {images.length > 1 && (
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm text-muted-foreground">
+              {selectedImage + 1} / {images.length}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Share Dialog Fallback */}
       <Dialog open={showShareDialog} onOpenChange={setShowShareDialog}>
         <DialogContent>

@@ -248,7 +248,7 @@ const ProductDetail = () => {
           <div className="space-y-5 min-w-0 overflow-hidden">
             <div>
               <h1 className="font-serif text-2xl md:text-3xl font-bold mb-1">
-                {product.name}
+                <span className="break-words-safe">{product.name}</span>
               </h1>
               {categoryDisplay && (
                 <p className="text-muted-foreground text-sm">{categoryDisplay}</p>

@@ -351,10 +351,10 @@ const Checkout = () => {
             <h2 className="font-serif text-2xl font-bold mb-6">Order Summary</h2>
             <div className="space-y-3 mb-4">
               {items.map((it, idx) => (
-                <div key={idx} className="flex items-center gap-3">
-                  <img src={(it.product.images || ["/placeholder.svg"])[0]} alt={it.product.name} className="w-14 h-14 rounded object-cover" />
-                  <div className="flex-1">
-                    <div className="text-sm font-medium">{it.product.name}</div>
+                <div key={idx} className="flex items-center gap-3 min-w-0">
+                  <img src={(it.product.images || ["/placeholder.svg"])[0]} alt={it.product.name} className="w-14 h-14 rounded object-cover shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium break-words-safe">{it.product.name}</div>
                     <div className="text-xs text-muted-foreground">Qty: {it.quantity}</div>
                   </div>
                   <div className="text-sm font-semibold">₹{Number(it.product.price) * it.quantity}</div>

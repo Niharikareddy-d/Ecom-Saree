@@ -110,7 +110,7 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-foreground font-sans overflow-x-hidden;
   }
   
   h1, h2, h3, h4, h5, h6 {
@@ -178,4 +178,12 @@ All colors MUST be HSL.
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+
+  /* Prevent text overflow project-wide - break long strings, allow flex children to shrink */
+  .break-words-safe {
+    overflow-wrap: break-word;
+    word-break: break-word;
+    min-width: 0;
+  }
 }
+

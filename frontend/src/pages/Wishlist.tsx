@@ -60,7 +60,7 @@ const Wishlist = () => {
             <div className="flex items-center gap-4">
               <img src={p.images?.[0] ?? "/placeholder.svg"} alt={p.name} className="w-16 h-16 rounded-md object-cover" />
               <div>
-                <p className="font-semibold">{p.name}</p>
+                <p className="font-semibold break-words-safe min-w-0">{p.name}</p>
                 <p className="text-sm text-muted-foreground">₹{p.price.toLocaleString()}</p>
               </div>
             </div>

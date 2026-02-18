@@ -716,7 +716,7 @@ const AdminProducts = () => {
                         </div>
                       ) : (
                         <>
-                          <p className="font-semibold">{p.name}</p>
+                          <p className="font-semibold break-words-safe min-w-0">{p.name}</p>
                           <button
                             type="button"
                             className="text-muted-foreground hover:text-foreground"
@@ -792,7 +792,7 @@ const AdminProducts = () => {
                 <div className="mt-4 space-y-4">
                   <div className="flex flex-wrap items-start gap-3">
                     <div className="flex-1 min-w-[120px]">
-                      <Label className="text-xs block mb-1">Price</Label>
+                      <Label className="text-xs block mb-1">Price <span className="text-destructive">*</span></Label>
                       <Input 
                         type="text"
                         inputMode="numeric"
@@ -806,7 +806,7 @@ const AdminProducts = () => {
                       />
                     </div>
                     <div className="flex-1 min-w-[100px]">
-                      <Label className="text-xs block mb-1">Stock</Label>
+                      <Label className="text-xs block mb-1">Stock <span className="text-destructive">*</span></Label>
                       <Input 
                         type="text"
                         inputMode="numeric"
@@ -863,7 +863,7 @@ const AdminProducts = () => {
                       />
                     </div>
                     <div className="flex-1 min-w-[140px] w-full">
-                      <Label className="text-xs block mb-1">Name</Label>
+                      <Label className="text-xs block mb-1">Name <span className="text-destructive">*</span></Label>
                       <Input 
                         value={editName} 
                         onChange={(e) => setEditName(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))} 
@@ -897,7 +897,7 @@ const AdminProducts = () => {
                   
                   <div className="flex flex-wrap gap-4 items-start">
                     <div className="flex-1 min-w-[200px] max-w-md">
-                      <Label>Category</Label>
+                      <Label>Category <span className="text-destructive">*</span></Label>
                       <Select value={editCategory} onValueChange={(v) => { setEditCategory(v); setEditSubcategory(""); }}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select category" />
@@ -911,7 +911,7 @@ const AdminProducts = () => {
                     </div>
                     {editCategory && (editSubcats || []).length > 0 && (
                       <div className="flex-1 min-w-[200px] max-w-md">
-                        <Label>Subcategory</Label>
+                        <Label>Subcategory {(editSubcats || []).length > 0 ? <span className="text-destructive">*</span> : null}</Label>
                         <Select value={editSubcategory} onValueChange={setEditSubcategory}>
                           <SelectTrigger>
                             <SelectValue placeholder="Select Subcategory" />
@@ -1036,9 +1036,29 @@ const AdminProducts = () => {
                   <div className="flex gap-2">
                     <Button
                       onClick={() => {
+                        if (!editName?.trim()) {
+                          toast.error("Name is required");
+                          return;
+                        }
+                        if (!edit.price || String(edit.price).trim() === "") {
+                          toast.error("Price is required");
+                          return;
+                        }
                         const mainImage = editImages[0];
                         if (!mainImage || !String(mainImage).trim()) {
                           toast.error("Main image is required");
+                          return;
+                        }
+                        if (edit.stock === "" || edit.stock == null) {
+                          toast.error("Stock is required");
+                          return;
+                        }
+                        if (!editCategory?.trim()) {
+                          toast.error("Category is required");
+                          return;
+                        }
+                        if ((editSubcats || []).length > 0 && !editSubcategory?.trim()) {
+                          toast.error("Please select a subcategory");
                           return;
                         }
                         const maxImages = 6; // 1 main + 5 additional

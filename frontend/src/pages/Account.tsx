@@ -181,11 +181,11 @@ const WishlistContent = () => {
       <h2 className="font-serif text-2xl font-bold mb-6">My Wishlist</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {items.map((p) => (
-          <div key={p.id} className="border rounded-lg p-4 flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <img src={p.images?.[0] ?? "/placeholder.svg"} alt={p.name} className="w-16 h-16 rounded-md object-cover" />
-              <div>
-                <p className="font-semibold">{p.name}</p>
+          <div key={p.id} className="border rounded-lg p-4 flex items-center justify-between min-w-0">
+            <div className="flex items-center gap-4 min-w-0 flex-1">
+              <img src={p.images?.[0] ?? "/placeholder.svg"} alt={p.name} className="w-16 h-16 rounded-md object-cover shrink-0" />
+              <div className="min-w-0">
+                <p className="font-semibold break-words-safe min-w-0">{p.name}</p>
                 <p className="text-sm text-muted-foreground">₹{p.price.toLocaleString()}</p>
               </div>
             </div>

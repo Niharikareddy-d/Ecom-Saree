@@ -179,14 +179,14 @@ const TrackOrder = () => {
                 })();
                 return (
                   <div key={item.productId} className="border rounded-lg p-4">
-                    <div className="flex items-center gap-3 mb-4">
+                    <div className="flex items-center gap-3 mb-4 min-w-0">
                       <img
                         src={item.image || "/placeholder.svg"}
                         alt={item.name}
-                        className="w-16 h-16 rounded object-cover"
+                        className="w-16 h-16 rounded object-cover shrink-0"
                       />
-                      <div className="flex-1">
-                        <div className="font-medium">{item.name}</div>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium break-words-safe">{item.name}</div>
                         <div className="text-sm text-muted-foreground space-y-0.5">
                           {item.productId ? <div>Product ID: <span className="font-mono">{item.productId}</span></div> : null}
                           {item.trackingId ? <div>Tracking ID: <span className="font-mono font-semibold">{item.trackingId}</span></div> : null}

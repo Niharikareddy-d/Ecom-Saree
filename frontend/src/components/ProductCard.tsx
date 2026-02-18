@@ -77,7 +77,7 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
       <div className="space-y-2 min-w-0">
         <Link to={`/product/${encodeURIComponent(productId)}`} className="block min-w-0">
           <h3
-            className={`font-serif ${compact ? "text-base" : "text-lg"} font-semibold hover:text-primary transition-colors break-words line-clamp-2`}
+            className={`font-serif ${compact ? "text-base" : "text-lg"} font-semibold hover:text-primary transition-colors break-words-safe line-clamp-2 min-w-0`}
             title={product.name}
           >
             {product.name}

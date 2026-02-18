@@ -231,12 +231,24 @@ export default function register({ app, getDb, authMiddleware, adminOnly, getPro
   router.put("/:id", authMiddleware, adminOnly, async (req, res) => {
     try {
       const updates = req.body || {};
-      if (updates.name != null && !isValidProductName(updates.name)) return res.status(400).json({ error: "Product name must be letters, numbers and spaces only, max 50 characters" });
-      if (updates.price != null && !isValidPrice(updates.price)) return res.status(400).json({ error: "Price must be numbers only, max 8 digits" });
+      if (updates.name != null) {
+        if (!updates.name || typeof updates.name !== "string" || !updates.name.trim()) return res.status(400).json({ error: "Name is required" });
+        if (!isValidProductName(updates.name)) return res.status(400).json({ error: "Product name must be letters, numbers and spaces only, max 50 characters" });
+      }
+      if (updates.price != null) {
+        if (updates.price === "" || updates.price == null) return res.status(400).json({ error: "Price is required" });
+        if (!isValidPrice(updates.price)) return res.status(400).json({ error: "Price must be numbers only, max 8 digits" });
+      }
       if (updates.discount != null && !isValidDiscount(updates.discount)) return res.status(400).json({ error: "Discount must be 0–99" });
       if (updates.originalPrice != null && !isValidCutoff(updates.originalPrice)) return res.status(400).json({ error: "Cutoff must be numbers only, max 7 digits" });
       if (updates.saveAmount != null && !isValidSaveAmount(updates.saveAmount)) return res.status(400).json({ error: "Save amount must be numbers only, max 7 digits" });
-      if (updates.stock != null && !isValidStock(updates.stock)) return res.status(400).json({ error: "Stock must be numbers only, max 5 digits" });
+      if (updates.stock != null) {
+        if (updates.stock === "" || updates.stock == null) return res.status(400).json({ error: "Stock is required" });
+        if (!isValidStock(updates.stock)) return res.status(400).json({ error: "Stock must be numbers only, max 5 digits" });
+      }
+      if (updates.category != null) {
+        if (!updates.category || typeof updates.category !== "string" || !updates.category.trim()) return res.status(400).json({ error: "Category is required" });
+      }
       if (updates.images != null) {
         const arr = Array.isArray(updates.images) ? updates.images : [];
         const mainImg = arr[0];

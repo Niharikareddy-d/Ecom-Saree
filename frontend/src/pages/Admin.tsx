@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -391,25 +391,6 @@ const Admin = () => {
     enabled: !!form.category,
   });
 
-  const [adminSearchTerm, setAdminSearchTerm] = useState("");
-  const adminPageRef = useRef<HTMLDivElement>(null);
-
-  const handleAdminPageSearch = useCallback(() => {
-    const q = adminSearchTerm.trim().toLowerCase();
-    if (!q) return;
-    const container = adminPageRef.current;
-    if (!container) return;
-    const candidates = container.querySelectorAll("h1, h2, h3, h4, label");
-    for (const el of candidates) {
-      const text = (el.textContent || "").trim().toLowerCase();
-      if (text && text.includes(q)) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        return;
-      }
-    }
-    toast.info("No matching section or label on this page.");
-  }, [adminSearchTerm]);
-
   function ColorOptionsEditor() {
     return (
       <div className="space-y-3">
@@ -461,21 +442,9 @@ const Admin = () => {
   }
 
   return (
-    <div ref={adminPageRef} className="container max-w-[1400px] px-4 md:px-8 py-6 overflow-x-hidden">
+    <div className="container max-w-[1400px] px-4 md:px-8 py-6 overflow-x-hidden">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
         <h1 className="font-serif text-2xl md:text-3xl font-bold shrink-0">Admin Dashboard</h1>
-        <div className="flex w-full max-w-full lg:min-w-0 lg:flex-1 lg:max-w-sm items-center gap-2">
-          <Input
-            value={adminSearchTerm}
-            onChange={(e) => setAdminSearchTerm(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleAdminPageSearch();
-            }}
-            placeholder="Search this page (labels, sections)"
-            className="flex-1 min-w-0 shrink"
-          />
-          <Button className="shrink-0 whitespace-nowrap" onClick={handleAdminPageSearch}>Search</Button>
-        </div>
       </div>
 
       <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,440px)] gap-4 md:gap-8 items-start">
@@ -1067,7 +1036,7 @@ const Admin = () => {
                     )}
                     <div className="flex flex-wrap gap-2">
                       {(subsByCat[c] || []).map((s) => (
-                        <span key={s} className="text-xs rounded-md border px-2 py-1 flex items-center gap-1">
+                        <span key={s} className="text-xs rounded-md border px-2 py-1 flex items-center gap-1 min-w-0 max-w-full break-words-safe">
                           {editingSub && editingSub.category === c && editingSub.name === s ? (
                             <>
                               <Input value={editingSubValue} onChange={(e) => setEditingSubValue(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))} maxLength={50} className="h-7 min-w-[120px] w-40 text-xs text-foreground" />
@@ -1085,7 +1054,7 @@ const Admin = () => {
                             </>
                           ) : (
                             <>
-                              <span>{s}</span>
+                              <span className="min-w-0 break-words-safe">{s}</span>
                               <button
                                 type="button"
                                 className="ml-1 text-muted-foreground hover:text-foreground"
@@ -1124,7 +1093,7 @@ const Admin = () => {
                 : ""}
             </AlertDialogTitle>
           </AlertDialogHeader>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground break-words-safe min-w-0">
             Are you sure you want to delete? Deleting this will remove {confirmData?.type === "category" ? "this category and all its subcategories" : "this subcategory"}.
           </p>
           <AlertDialogFooter>

@@ -151,6 +151,16 @@ All colors MUST be HSL.
     overflow-x: auto;
   }
 
+  /* Force product name and similar inputs to stay fixed - override intrinsic min-width from content */
+  .input-no-grow {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    box-sizing: border-box !important;
+    field-sizing: fixed; /* Chrome 123+, prevents input from growing with content */
+  }
+
   /* Ensure input/textarea text is visible on mobile (iOS Safari fix) */
   input, textarea {
     color: hsl(var(--foreground));

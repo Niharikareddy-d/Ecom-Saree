@@ -520,7 +520,7 @@ const AdminProducts = () => {
             Back to Admin
           </Button>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+        <div className="flex flex-col sm:flex-row gap-2 sm:items-center min-w-0">
           <SearchInput
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -588,7 +588,7 @@ const AdminProducts = () => {
             <span className="shrink-0">›</span>
             <span className="truncate-ellipsis max-w-[100px] sm:max-w-[180px] min-w-0 inline-block align-baseline" title={localSearch ? localSearch : "All Products"}>{localSearch ? localSearch : "All Products"}</span>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:flex-wrap">
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:flex-wrap min-w-0">
             <Select value={promoFilter} onValueChange={(v) => setPromoFilter(v as typeof promoFilter)}>
               <SelectTrigger className="w-full sm:w-[180px]">
                 <SelectValue placeholder="Filter by promotion" />
@@ -620,11 +620,11 @@ const AdminProducts = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       {editingProductName === p.id ? (
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full max-w-sm">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full max-w-sm min-w-0 overflow-hidden">
                           <Input 
                             value={editingProductNameValue} 
                             onChange={(e) => setEditingProductNameValue(e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 50))} 
-                            className="h-9 w-full sm:min-w-0 sm:flex-1 text-base sm:text-sm" 
+                            className="input-no-grow h-9 w-full sm:min-w-0 sm:flex-1 text-base sm:text-sm" 
                             maxLength={50}
                             onKeyDown={(e) => {
                               if (e.key === "Enter") {

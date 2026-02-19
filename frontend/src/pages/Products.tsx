@@ -182,14 +182,6 @@ const Products = () => {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const isFirstFilterMount = useRef(true);
-  useEffect(() => {
-    if (isFirstFilterMount.current) {
-      isFirstFilterMount.current = false;
-      return;
-    }
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [selectedCategories, selectedSubcategories]);
 
   const prevFilterKey = useRef<string | null>(null);
   const { data: categoriesData = [] } = useQuery<string[]>({

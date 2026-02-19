@@ -452,7 +452,7 @@ const Admin = () => {
           <h2 className="font-serif text-xl font-bold">Add Product</h2>
           <div className="min-w-0 w-full overflow-hidden">
             <Label>Name <span className="text-destructive">*</span></Label>
-            <div className="flex min-w-0 w-full">
+            <div className="relative w-full min-w-0 overflow-hidden">
               <Input
                 value={form.name}
                 onChange={(e) => {
@@ -461,7 +461,7 @@ const Admin = () => {
                 }}
                 placeholder="Enter the product name"
                 maxLength={50}
-                className="flex-1 min-w-0 shrink basis-0"
+                className="w-full min-w-0"
               />
             </div>
           </div>

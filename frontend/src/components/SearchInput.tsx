@@ -13,7 +13,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
     const showClear = hasValue;
 
     return (
-      <div className="relative w-full">
+      <div className="relative w-full min-w-0 overflow-hidden">
         <Input
           ref={ref}
           value={value}

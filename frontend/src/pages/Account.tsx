@@ -17,9 +17,9 @@ const Account = () => {
   const [profile, setProfile] = useState<Profile>(null);
   const role = getRole();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = searchParams.get("tab");
-  const defaultTab = tabFromUrl === "wishlist" || tabFromUrl === "orders" ? tabFromUrl : "profile";
+  const activeTab = tabFromUrl === "wishlist" || tabFromUrl === "orders" ? tabFromUrl : "profile";
 
   useEffect(() => {
     (async () => {
@@ -93,7 +93,7 @@ const Account = () => {
           </Button>
         </div>
 
-        <Tabs defaultValue={defaultTab} className="space-y-8" key={defaultTab}>
+        <Tabs value={activeTab} onValueChange={(v) => setSearchParams(v === "profile" ? {} : { tab: v })} className="space-y-8">
           <TabsList className="flex w-full flex-wrap sm:flex-nowrap gap-1 sm:gap-0 sm:grid sm:grid-cols-3">
             <TabsTrigger value="profile" className="flex-shrink-0">
               <User className="h-4 w-4 sm:mr-2 shrink-0" />

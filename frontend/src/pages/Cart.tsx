@@ -58,7 +58,7 @@ const Cart = () => {
   }
 
   return (
-    <div className="container px-4 py-6 sm:py-8">
+    <div className="container px-4 py-6 sm:py-8 min-w-0 overflow-x-hidden">
       <Button
         variant="ghost"
         size="sm"
@@ -70,15 +70,17 @@ const Cart = () => {
       </Button>
       <h1 className="font-serif text-2xl sm:text-4xl font-bold mb-6 sm:mb-8">Shopping Cart</h1>
 
-      <div className="grid lg:grid-cols-3 gap-6 lg:gap-8">
-        <div className="lg:col-span-2 space-y-4">
+      <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 min-w-0">
+        <div className="lg:col-span-2 space-y-4 min-w-0 overflow-hidden">
           {cartItems.map(({ product, quantity }) => (
-            <div key={product.id} className="border rounded-lg p-3 sm:p-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <Link to={`/product/${encodeURIComponent(product.id)}`} className="flex items-center gap-3 sm:gap-4 hover:opacity-80 transition-opacity min-w-0 flex-1">
-                  <img src={product.images?.[0] ?? "/placeholder.svg"} alt={product.name} className="w-14 h-14 sm:w-16 sm:h-16 rounded-md object-cover shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold break-words line-clamp-2">{product.name}</p>
+            <div key={product.id} className="border rounded-lg p-3 sm:p-4 min-w-0 overflow-hidden">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
+                <Link to={`/product/${encodeURIComponent(product.id)}`} className="flex items-center gap-3 sm:gap-4 hover:opacity-80 transition-opacity min-w-0 flex-1 overflow-hidden">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 overflow-hidden rounded-md">
+                    <img src={product.images?.[0] ?? "/placeholder.svg"} alt={product.name} className="w-full h-full object-cover" />
+                  </div>
+                  <div className="min-w-0 flex-1 overflow-hidden max-w-full">
+                    <p className="font-semibold truncate block w-full" title={product.name}>{product.name}</p>
                     <p className="text-sm text-muted-foreground">₹{product.price.toLocaleString()}</p>
                     {product.stock !== undefined && (
                       <p className="text-xs text-muted-foreground mt-1">

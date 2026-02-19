@@ -182,9 +182,11 @@ const OrderTracking = () => {
                   <Link 
                     to={`/product/${encodeURIComponent(it.productId)}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="hover:opacity-80 transition-opacity shrink-0"
+                    className="hover:opacity-80 transition-opacity shrink-0 block"
                   >
-                    <img src={it.image || "/placeholder.svg"} className="w-16 h-16 rounded object-cover" alt={it.name} />
+                    <div className="w-16 h-16 overflow-hidden rounded-md">
+                      <img src={it.image || "/placeholder.svg"} className="w-full h-full object-cover" alt={it.name} />
+                    </div>
                   </Link>
                   <div className="flex-1 min-w-0 overflow-hidden">
                     <Link 

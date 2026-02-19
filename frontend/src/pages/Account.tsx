@@ -190,7 +190,9 @@ const WishlistContent = () => {
           const priceStr = `₹${Number(p.price).toLocaleString()}`;
           return (
             <div key={p.id} className="border rounded-lg p-5 flex gap-4 min-w-0">
-              <img src={p.images?.[0] ?? "/placeholder.svg"} alt={p.name} className="w-20 h-20 sm:w-24 sm:h-24 rounded-md object-cover shrink-0" />
+              <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 overflow-hidden rounded-md">
+                <img src={p.images?.[0] ?? "/placeholder.svg"} alt={p.name} className="w-full h-full object-cover" />
+              </div>
               <div className="min-w-0 flex-1 flex flex-col justify-center gap-1">
                 <p className="font-semibold truncate" title={p.name}>{p.name}</p>
                 <p className="text-sm text-muted-foreground truncate" title={priceStr}>{priceStr}</p>
@@ -268,7 +270,9 @@ const OrdersContent = () => {
                   const statusLabel = status.replace(/_/g, " ");
                   return (
                     <a href={`/order/${o.id}`} key={it.productId ?? String(idx)} className="flex items-center gap-3 border rounded-md p-3 hover:bg-muted/50 transition-colors">
-                      <img src={it.image || "/placeholder.svg"} alt="" className="w-16 h-16 rounded object-cover flex-shrink-0" />
+                      <div className="w-16 h-16 shrink-0 overflow-hidden rounded-md">
+                        <img src={it.image || "/placeholder.svg"} alt="" className="w-full h-full object-cover" />
+                      </div>
                       <div className="min-w-0 flex-1">
                         <div className="font-semibold text-sm truncate" title={it.name}>{it.name}</div>
                         <div className="text-xs text-muted-foreground space-y-0.5">

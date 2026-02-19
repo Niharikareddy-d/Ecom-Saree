@@ -62,12 +62,14 @@ const Orders = () => {
               <div className="mt-3 space-y-2">
                 {items.map((it) => (
                   <div key={it.productId} className="flex items-center gap-3 rounded border bg-muted/30 px-3 py-2 text-sm">
-                    <img
-                      src={(it.image && !String(it.image).startsWith("blob:")) ? it.image : "/placeholder.svg"}
-                      alt={it.name}
-                      className="h-14 w-14 shrink-0 rounded-md object-cover border"
-                      onError={(e) => { (e.target as HTMLImageElement).src = "/placeholder.svg"; }}
-                    />
+                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md border">
+                      <img
+                        src={(it.image && !String(it.image).startsWith("blob:")) ? it.image : "/placeholder.svg"}
+                        alt={it.name}
+                        className="h-full w-full object-cover"
+                        onError={(e) => { (e.target as HTMLImageElement).src = "/placeholder.svg"; }}
+                      />
+                    </div>
                     <div className="flex flex-1 flex-wrap items-center justify-between gap-2 min-w-0">
                       <Link to={`/product/${encodeURIComponent(it.productId)}`} className="font-medium hover:text-primary transition-colors break-words">
                         {it.name}

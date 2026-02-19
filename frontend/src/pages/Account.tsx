@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { User, Package, MapPin, Heart, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -174,7 +174,9 @@ const WishlistContent = () => {
         <div className="text-center py-12">
           <Heart className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
           <p className="text-muted-foreground">Your wishlist is empty</p>
-          <Button className="mt-4">Browse Products</Button>
+          <Link to="/products">
+            <Button className="mt-4">Browse Products</Button>
+          </Link>
         </div>
       </div>
     );

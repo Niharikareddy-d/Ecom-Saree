@@ -470,31 +470,52 @@ const Products = () => {
       {/* Mobile: Header + Search + Sort stacked */}
       <div className="lg:hidden mb-6">
         <h1 className="font-serif text-3xl font-bold mb-4">Shop Sarees</h1>
-        <div className="relative w-full mb-2">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground z-10 pointer-events-none" />
-          <SearchInput
-            type="search"
-            value={searchTerm}
-            onChange={(e) => {
-              const v = e.target.value;
-              setSearchTerm(v);
-              if (!v.trim() && query) {
+        <div className="flex gap-2 w-full mb-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground z-10 pointer-events-none" />
+            <SearchInput
+              type="text"
+              value={searchTerm}
+              onChange={(e) => {
+                const v = e.target.value;
+                setSearchTerm(v);
+                if (!v.trim() && query) {
+                  const params = new URLSearchParams(location.search);
+                  params.delete("query");
+                  navigate({ search: params.toString() ? `?${params.toString()}` : "" });
+                }
+              }}
+              onClear={() => {
+                setSearchTerm("");
                 const params = new URLSearchParams(location.search);
                 params.delete("query");
                 navigate({ search: params.toString() ? `?${params.toString()}` : "" });
-              }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  const params = new URLSearchParams(location.search);
+                  if (searchTerm.trim()) params.set("query", searchTerm.trim());
+                  else params.delete("query");
+                  navigate({ search: params.toString() ? `?${params.toString()}` : "" });
+                }
+              }}
+              placeholder="Search..."
+              className="pl-9 h-9"
+            />
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            className="h-9 shrink-0 px-4"
+            onClick={() => {
+              const params = new URLSearchParams(location.search);
+              if (searchTerm.trim()) params.set("query", searchTerm.trim());
+              else params.delete("query");
+              navigate({ search: params.toString() ? `?${params.toString()}` : "" });
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                const params = new URLSearchParams(location.search);
-                if (searchTerm.trim()) params.set("query", searchTerm.trim());
-                else params.delete("query");
-                navigate({ search: params.toString() ? `?${params.toString()}` : "" });
-              }
-            }}
-            placeholder="Search..."
-            className="pl-9 h-9"
-          />
+          >
+            Search
+          </Button>
         </div>
         <div className="flex items-center gap-2 w-full">
           <Select value={sortBy} onValueChange={setSortBy}>

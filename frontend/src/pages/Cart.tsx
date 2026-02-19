@@ -1,5 +1,5 @@
-import { Minus, Plus, Trash2 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ArrowLeft, Minus, Plus, Trash2 } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -9,6 +9,7 @@ import { getCart, updateQuantity, removeFromCart } from "@/lib/cart";
 import { toast } from "@/components/ui/sonner";
 
 const Cart = () => {
+  const navigate = useNavigate();
   const [cartItems, setCartItems] = useState<CartItem[]>(getCart());
   
   useEffect(() => {
@@ -36,6 +37,15 @@ const Cart = () => {
   if (cartItems.length === 0) {
     return (
       <div className="container px-4 py-16">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mb-4 -ml-2 text-muted-foreground hover:text-foreground"
+          onClick={() => navigate(-1)}
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back
+        </Button>
         <div className="max-w-2xl mx-auto text-center space-y-6">
           <h1 className="font-serif text-3xl md:text-4xl font-bold">Your Cart</h1>
           <p className="text-muted-foreground">Your cart is empty</p>
@@ -49,6 +59,15 @@ const Cart = () => {
 
   return (
     <div className="container px-4 py-6 sm:py-8">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mb-4 -ml-2 text-muted-foreground hover:text-foreground"
+        onClick={() => navigate(-1)}
+      >
+        <ArrowLeft className="h-4 w-4 mr-2" />
+        Back
+      </Button>
       <h1 className="font-serif text-2xl sm:text-4xl font-bold mb-6 sm:mb-8">Shopping Cart</h1>
 
       <div className="grid lg:grid-cols-3 gap-6 lg:gap-8">

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ShoppingCart, User, Search, Menu, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/SearchInput";
 import {
   Sheet,
   SheetContent,
@@ -354,7 +355,7 @@ const Layout = ({ children }: LayoutProps) => {
               <div className="hidden md:flex items-center gap-2">
                 {searchOpen ? (
                   <>
-                    <Input
+                    <SearchInput
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       onKeyDown={(e) => {
@@ -468,9 +469,9 @@ const Layout = ({ children }: LayoutProps) => {
         </div>
       </header>
 
-      <main className="flex-1 overflow-x-hidden">{children}</main>
+      <main className="flex-1 overflow-x-hidden min-w-0 w-full">{children}</main>
 
-      {!location.pathname.startsWith("/admin") && (
+      {!location.pathname.startsWith("/admin") && !(location.pathname.startsWith("/order/") && role === "admin") && (
       <footer className="border-t bg-card">
         <div className="container px-4 py-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">

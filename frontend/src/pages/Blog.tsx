@@ -68,10 +68,10 @@ const Blog = () => {
         ) : (
           <div className="space-y-12">
             {Object.entries(groupedBlogs).map(([category, categoryBlogs]) => (
-              <div key={category}>
-                <div className="flex items-center justify-between mb-6">
-                  <h2 className="font-serif text-2xl md:text-3xl font-bold flex items-center gap-2">
-                    <Star className="h-6 w-6 text-primary" />
+              <div key={category} className="min-w-0 overflow-hidden">
+                <div className="flex items-center justify-between gap-3 mb-6 min-w-0">
+                  <h2 className="font-serif text-2xl md:text-3xl font-bold flex items-center gap-2 min-w-0 break-words-safe">
+                    <Star className="h-6 w-6 text-primary shrink-0" />
                     {category}
                   </h2>
                   <span className="text-sm text-muted-foreground bg-secondary px-3 py-1 rounded-full">
@@ -131,7 +131,7 @@ const Blog = () => {
                   )}
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                      <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded block truncate max-w-full min-w-0">
                         {selectedBlog.category}
                       </span>
                       <div className="flex items-center gap-1 text-sm text-muted-foreground">

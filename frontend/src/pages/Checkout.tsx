@@ -467,7 +467,7 @@ const Checkout = () => {
                               void 0;
                             }
                             toast.success("Payment successful! Order placed.");
-                            navigate("/account");
+                            navigate("/account?tab=orders");
                           }
                         } else {
                           toast.error("Payment verification failed");
@@ -516,7 +516,7 @@ const Checkout = () => {
                     } catch {
                       void 0;
                     }
-                    navigate("/account");
+                    navigate("/account?tab=orders");
                   }
                 }
               }

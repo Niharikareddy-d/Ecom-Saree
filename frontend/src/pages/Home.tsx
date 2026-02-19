@@ -182,7 +182,7 @@ function CategoryTilesSection() {
           <div className="overflow-x-auto overflow-y-hidden scroll-smooth snap-x snap-mandatory scrollbar-hide flex gap-2 px-4" ref={categoryScrollRef}>
             {displayTiles.map((t) => (
               <Link key={t.category} to={`/products?category=${encodeURIComponent(t.category.toLowerCase())}`} className="group snap-start shrink-0">
-                <div className="rounded-lg overflow-hidden border border-border/80 bg-card shadow-sm w-36 md:w-40">
+                <div className="rounded-lg overflow-hidden border border-border/80 bg-card shadow-sm w-36 md:w-40 min-w-0">
                   <div className="aspect-[2/3] w-full bg-background">
                     <img
                       src={t.image || "/placeholder.svg"}
@@ -190,7 +190,7 @@ function CategoryTilesSection() {
                       className="w-full h-full object-contain"
                     />
                   </div>
-                  <div className="p-2">
+                  <div className="p-2 min-w-0">
                     <div className="text-sm font-semibold truncate">{t.category}</div>
                   </div>
                 </div>
@@ -223,7 +223,7 @@ function CategoryTilesSection() {
         <div className="hidden md:grid grid-cols-6 gap-4">
           {displayTiles.map((t) => (
             <Link key={t.category} to={`/products?category=${encodeURIComponent(t.category.toLowerCase())}`} className="group">
-              <div className="rounded-lg overflow-hidden border bg-card">
+              <div className="rounded-lg overflow-hidden border bg-card min-w-0">
                 <div className="aspect-[2/3] w-full bg-background">
                   <img
                     src={t.image || "/placeholder.svg"}
@@ -231,7 +231,7 @@ function CategoryTilesSection() {
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <div className="p-2">
+                <div className="p-2 min-w-0">
                   <div className="text-sm font-semibold truncate">{t.category}</div>
                 </div>
               </div>

@@ -8,9 +8,11 @@ import { useState, useEffect } from "react";
 interface ProductCardProps {
   product: Product;
   compact?: boolean;
+  /** URL to return to when navigating back from product detail (e.g. /products?page=15) */
+  returnTo?: string;
 }
 
-const ProductCard = ({ product, compact }: ProductCardProps) => {
+const ProductCard = ({ product, compact, returnTo }: ProductCardProps) => {
   const [wish, setWish] = useState(false);
   
   const updateWishState = () => {
@@ -48,9 +50,21 @@ const ProductCard = ({ product, compact }: ProductCardProps) => {
     updateWishState();
   };
   
+  const handleProductClick = () => {
+    if (returnTo) {
+      try {
+        sessionStorage.setItem("productsReturnUrl", returnTo);
+      } catch {}
+    }
+  };
+
   return (
     <div className="group relative">
-      <Link to={`/product/${encodeURIComponent(productId)}`}>
+      <Link
+        to={`/product/${encodeURIComponent(productId)}`}
+        state={returnTo ? { from: returnTo } : undefined}
+        onClick={handleProductClick}
+      >
         <div className={`relative overflow-hidden rounded-lg bg-card ${compact ? "aspect-[3/4]" : "aspect-square"} mb-3`}>
           <img
             src={(product.images?.[0] && !String(product.images?.[0]).startsWith("blob:")) ? product.images![0] : "/placeholder.svg"}

@@ -10,6 +10,7 @@ import { authFetch, getRole, getToken } from "@/lib/auth";
 import { toast } from "@/components/ui/sonner";
 import { X, Plus, Trash2 } from "lucide-react";
 import { indianStates, stateCities } from "@/data/indianStatesCities";
+import { countryCodes, parseWhatsAppNumber } from "@/data/countryCodes";
 
 const AdminSettings = () => {
   const navigate = useNavigate();
@@ -33,6 +34,8 @@ const AdminSettings = () => {
   const [selectedCity, setSelectedCity] = useState("");
   const [shippingCharge, setShippingCharge] = useState("");
   const [applyToAllCities, setApplyToAllCities] = useState(false);
+  const [whatsappCountryCode, setWhatsappCountryCode] = useState("91");
+  const [whatsappMobile, setWhatsappMobile] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -102,6 +105,9 @@ const AdminSettings = () => {
           data.shippingCharges = [];
         }
         setSettings(data);
+        const parsed = parseWhatsAppNumber(data.whatsappNumber || "");
+        setWhatsappCountryCode(parsed.countryCode);
+        setWhatsappMobile(parsed.mobile);
       }
     } catch (e) {
       // Settings might not exist yet, that's okay
@@ -114,8 +120,10 @@ const AdminSettings = () => {
     try {
       setLoading(true);
       // Filter out empty social links before saving
+      const combinedWhatsApp = whatsappCountryCode + (whatsappMobile || "").replace(/\D/g, "");
       const cleanedSettings = {
         ...settings,
+        whatsappNumber: combinedWhatsApp,
         socialLinks: (settings.socialLinks || []).filter(link => link.name && link.url),
       };
       const res = await authFetch("/api/settings", {
@@ -216,25 +224,46 @@ const AdminSettings = () => {
           <div className="border-t pt-6">
             <h2 className="text-xl font-semibold mb-4">WhatsApp</h2>
             <p className="text-sm text-muted-foreground mb-4">
-              Add your WhatsApp number to enable a floating WhatsApp button on the website. Enter the number with country code (e.g., 919876543210 for India).
+              Add your WhatsApp number to enable a floating WhatsApp button on the website. Select your country and enter your mobile number (up to 10 digits).
             </p>
-            <div>
-              <Label htmlFor="whatsapp-number">WhatsApp Number</Label>
-              <Input
-                id="whatsapp-number"
-                type="tel"
-                value={settings.whatsappNumber}
-                onChange={(e) => {
-                  const cleaned = e.target.value.replace(/\D/g, "");
-                  setSettings({ ...settings, whatsappNumber: cleaned });
-                }}
-                placeholder="919876543210"
-                maxLength={15}
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Format: Country code + number (e.g., 919876543210 for +91 9876543210)
-              </p>
+            <div className="flex gap-2">
+              <div className="w-48 shrink-0">
+                <Label htmlFor="whatsapp-country">Country</Label>
+                <Select
+                  value={whatsappCountryCode}
+                  onValueChange={(v) => setWhatsappCountryCode(v)}
+                >
+                  <SelectTrigger id="whatsapp-country">
+                    <SelectValue placeholder="Country" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {countryCodes.map((c) => (
+                      <SelectItem key={`${c.code}-${c.name}`} value={c.code}>
+                        {c.name} (+{c.code})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex-1 min-w-0">
+                <Label htmlFor="whatsapp-mobile">Mobile Number</Label>
+                <Input
+                  id="whatsapp-mobile"
+                  type="tel"
+                  inputMode="numeric"
+                  value={whatsappMobile}
+                  onChange={(e) => {
+                    const cleaned = e.target.value.replace(/\D/g, "").slice(0, 10);
+                    setWhatsappMobile(cleaned);
+                  }}
+                  placeholder="9876543210"
+                  maxLength={10}
+                />
+              </div>
             </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Up to 10 digits. Example: 9876543210 for India (+91)
+            </p>
           </div>
 
           <div className="border-t pt-6">
@@ -344,12 +373,15 @@ const AdminSettings = () => {
                 <div>
                   <Label>Shipping Charge (₹)</Label>
                   <Input
-                    type="number"
+                    type="tel"
+                    inputMode="numeric"
                     value={shippingCharge}
-                    onChange={(e) => setShippingCharge(e.target.value)}
-                    onWheel={(e) => e.currentTarget.blur()}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+                      setShippingCharge(digits);
+                    }}
                     placeholder="0"
-                    min="0"
+                    maxLength={4}
                   />
                 </div>
               </div>
@@ -384,8 +416,8 @@ const AdminSettings = () => {
                     return;
                   }
                   const charge = parseFloat(shippingCharge);
-                  if (isNaN(charge) || charge < 0) {
-                    toast.error("Please enter a valid shipping charge");
+                  if (isNaN(charge) || charge < 0 || charge > 9999) {
+                    toast.error("Please enter a valid shipping charge (0–9999)");
                     return;
                   }
                   

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { Heart, Share2, ShoppingCart, ChevronLeft, ChevronRight, Loader2, Check, Truck, ArrowLeft, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getProduct, getProducts } from "@/lib/api";
@@ -18,6 +18,16 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 const ProductDetail = () => {
   const { id: rawId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const stateFrom = (location.state as { from?: string } | null)?.from;
+  const storedFrom = (() => {
+    try {
+      return sessionStorage.getItem("productsReturnUrl");
+    } catch {
+      return null;
+    }
+  })();
+  const returnTo = stateFrom || storedFrom;
   // Decode the ID from URL (React Router should handle this, but we'll ensure it's decoded)
   const id = rawId ? decodeURIComponent(rawId) : undefined;
   
@@ -177,12 +187,26 @@ const ProductDetail = () => {
     return (
       <div className="container px-0 md:px-4 py-16 text-center">
         <h1 className="text-2xl font-bold mb-4">Product not found</h1>
-        <Button variant="outline" onClick={() => navigate(-1)}>Back</Button>
+        <Button
+        variant="outline"
+        onClick={() => {
+          if (returnTo) {
+            try {
+              sessionStorage.removeItem("productsReturnUrl");
+            } catch {}
+            navigate(returnTo, { replace: true });
+          } else {
+            navigate(-1);
+          }
+        }}
+      >
+        Back
+      </Button>
       </div>
     );
   }
 
-  const relatedProducts = Array.isArray(all) ? all.filter((p) => p && String(p.id) !== String(id)).slice(0, 12) : [];
+  const relatedProducts = Array.isArray(all) ? all.filter((p) => p && String(p.id) !== String(id)).slice(0, 30) : [];
   const images = (product?.images && Array.isArray(product.images) ? product.images : []).filter((u) => typeof u === "string" && u && !u.startsWith("blob:"));
   const mainImageUrl = (images[selectedImage] ?? images[0]) || "/placeholder.svg";
   const price = Number(product?.price) ?? 0;
@@ -207,7 +231,16 @@ const ProductDetail = () => {
         <div className="px-4 md:px-0">
           <button
             type="button"
-            onClick={() => navigate(-1)}
+            onClick={() => {
+              if (returnTo) {
+                try {
+                  sessionStorage.removeItem("productsReturnUrl");
+                } catch {}
+                navigate(returnTo, { replace: true });
+              } else {
+                navigate(-1);
+              }
+            }}
             className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-6 group"
           >
             <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
@@ -283,7 +316,7 @@ const ProductDetail = () => {
                 <span className="break-words-safe">{product.name}</span>
               </h1>
               {categoryDisplay && (
-                <p className="text-muted-foreground text-sm">{categoryDisplay}</p>
+                <p className="text-muted-foreground text-sm break-words-safe min-w-0">{categoryDisplay}</p>
               )}
             </div>
 

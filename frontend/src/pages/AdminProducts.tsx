@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/SearchInput";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -511,7 +512,7 @@ const AdminProducts = () => {
         </DialogContent>
       </Dialog>
 
-      <div className="container px-4 py-8">
+      <div className="container px-4 py-8 w-full max-w-full min-w-0">
       <div className="flex flex-col gap-4 mb-6">
         <div className="flex items-center justify-between gap-2">
           <h1 className="font-serif text-2xl md:text-4xl font-bold">Manage Products</h1>
@@ -520,7 +521,7 @@ const AdminProducts = () => {
           </Button>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-          <Input
+          <SearchInput
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             onKeyDown={(e) => {
@@ -533,61 +534,59 @@ const AdminProducts = () => {
         </div>
       </div>
 
-      <section className="mb-8">
+      <section className="mb-8 min-w-0 w-full">
         <h2 className="text-lg md:text-xl font-semibold mb-3">Categories</h2>
-        <div className="md:hidden -mx-4 px-4 overflow-x-auto snap-x snap-mandatory">
-          <div className="flex gap-2">
-            <button onClick={() => setSelectedCategory(null)} className={`group snap-start rounded-lg border px-3 py-2 ${selectedCategory === null ? "bg-accent/10" : "bg-card"}`}>
+        <div className="md:hidden chip-container">
+          <div className="flex flex-wrap gap-2 min-w-0 w-full chip-container">
+            <button onClick={() => setSelectedCategory(null)} className={`group rounded-lg border px-3 py-2 shrink-0 ${selectedCategory === null ? "bg-accent/10" : "bg-card"}`}>
               <div className="text-sm font-semibold">All [{products.length}]</div>
             </button>
             {(categoriesData || []).map((c) => (
-              <button key={c} onClick={() => setSelectedCategory(c)} className={`group snap-start rounded-lg border px-3 py-2 ${selectedCategory?.toLowerCase() === c.toLowerCase() ? "bg-primary/10 ring-1 ring-primary" : "bg-card"}`}>
-                <div className="text-sm font-semibold">
-                  {c} [{catCounts[c] ?? 0}]
-                </div>
+              <button key={c} onClick={() => setSelectedCategory(c)} className={`flex items-center min-w-0 max-w-full rounded-lg border px-3 py-2 overflow-hidden shrink ${selectedCategory?.toLowerCase() === c.toLowerCase() ? "bg-primary/10 ring-1 ring-primary" : "bg-card"}`}>
+                <span className="text-sm font-semibold truncate-ellipsis block min-w-0 w-full">{c} [{catCounts[c] ?? 0}]</span>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="hidden md:flex flex-wrap gap-2">
-          <button onClick={() => setSelectedCategory(null)} className={`rounded-lg border px-3 py-2 ${selectedCategory === null ? "bg-accent/10" : "bg-card"}`}>
+        <div className="hidden md:flex flex-wrap gap-2 min-w-0 w-full">
+          <button onClick={() => setSelectedCategory(null)} className={`rounded-lg border px-3 py-2 shrink-0 ${selectedCategory === null ? "bg-accent/10" : "bg-card"}`}>
             <div className="text-sm font-semibold">All [{products.length}]</div>
           </button>
           {(categoriesData || []).map((c) => (
-            <button key={c} onClick={() => setSelectedCategory(c)} className={`rounded-lg border px-3 py-2 ${selectedCategory?.toLowerCase() === c.toLowerCase() ? "bg-primary/10 ring-1 ring-primary" : "bg-card"}`}>
-              <div className="text-sm font-semibold truncate">{c} [{catCounts[c] ?? 0}]</div>
+            <button key={c} onClick={() => setSelectedCategory(c)} className={`flex items-center min-w-0 max-w-full rounded-lg border px-3 py-2 overflow-hidden shrink ${selectedCategory?.toLowerCase() === c.toLowerCase() ? "bg-primary/10 ring-1 ring-primary" : "bg-card"}`}>
+              <span className="text-sm font-semibold truncate-ellipsis block min-w-0 w-full">{c} [{catCounts[c] ?? 0}]</span>
             </button>
           ))}
         </div>
       </section>
 
       {selectedCategory && (manageSubcats || []).length > 0 && (
-        <div className="bg-card rounded-lg p-4 mb-6">
+        <div className="bg-card rounded-lg p-4 mb-6 chip-container">
           <h3 className="text-sm font-semibold mb-2">Subcategories</h3>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => setSelectedSub(null)} className={`rounded-lg border px-3 py-2 ${selectedSub === null ? "bg-accent/10" : "bg-card"}`}>
+          <div className="flex flex-wrap gap-2 min-w-0 w-full chip-container">
+            <button onClick={() => setSelectedSub(null)} className={`rounded-lg border px-3 py-2 shrink-0 ${selectedSub === null ? "bg-accent/10" : "bg-card"}`}>
               <div className="text-sm font-semibold">All [{subCounts["__ALL__"] ?? 0}]</div>
             </button>
             {(manageSubcats || []).map((s) => (
-              <button key={s} onClick={() => setSelectedSub(s)} className={`rounded-lg border px-3 py-2 ${selectedSub?.toLowerCase() === s.toLowerCase() ? "bg-primary/10 ring-1 ring-primary" : "bg-card"}`}>
-                <div className="text-sm font-semibold truncate">{s} [{subCounts[s] ?? 0}]</div>
+              <button key={s} onClick={() => setSelectedSub(s)} className={`flex items-center min-w-0 max-w-full rounded-lg border px-3 py-2 overflow-hidden shrink ${selectedSub?.toLowerCase() === s.toLowerCase() ? "bg-primary/10 ring-1 ring-primary" : "bg-card"}`}>
+                <span className="text-sm font-semibold truncate-ellipsis block min-w-0 w-full">{s} [{subCounts[s] ?? 0}]</span>
               </button>
             ))}
           </div>
         </div>
       )}
 
-      <div className="bg-card rounded-lg p-6">
+      <div className="bg-card rounded-lg p-6 chip-container">
         <div className="flex flex-col gap-4 mb-4">
-          <div className="text-sm text-muted-foreground break-words">
-            <span className="font-medium">Add</span>
-            <span className="mx-2">›</span>
-            <span>{selectedCategory ?? "All"}</span>
-            <span className="mx-2">›</span>
-            <span>{(manageSubcats || []).length > 0 ? (selectedSub || "All") : "-"}</span>
-            <span className="mx-2">›</span>
-            <span>{localSearch ? localSearch : "All Products"}</span>
+          <div className="text-sm text-muted-foreground chip-container flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="font-medium shrink-0">Add</span>
+            <span className="shrink-0">›</span>
+            <span className="truncate-ellipsis max-w-[100px] sm:max-w-[180px] min-w-0 inline-block align-baseline" title={selectedCategory ?? "All"}>{selectedCategory ?? "All"}</span>
+            <span className="shrink-0">›</span>
+            <span className="truncate-ellipsis max-w-[100px] sm:max-w-[180px] min-w-0 inline-block align-baseline" title={(manageSubcats || []).length > 0 ? (selectedSub || "All") : "-"}>{(manageSubcats || []).length > 0 ? (selectedSub || "All") : "-"}</span>
+            <span className="shrink-0">›</span>
+            <span className="truncate-ellipsis max-w-[100px] sm:max-w-[180px] min-w-0 inline-block align-baseline" title={localSearch ? localSearch : "All Products"}>{localSearch ? localSearch : "All Products"}</span>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:flex-wrap">
             <Select value={promoFilter} onValueChange={(v) => setPromoFilter(v as typeof promoFilter)}>
@@ -601,7 +600,7 @@ const AdminProducts = () => {
                 <SelectItem value="sale-bestsellers">Sale & Bestsellers [{promoCounts["sale-bestsellers"]}]</SelectItem>
               </SelectContent>
             </Select>
-            <Input
+            <SearchInput
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder={selectedCategory ? `Search In ${selectedSub || selectedCategory}` : "Select A Category To Search"}

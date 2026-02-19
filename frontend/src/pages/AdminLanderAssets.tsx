@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/SearchInput";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { authFetch, getRole, getToken, apiBase } from "@/lib/auth";
@@ -530,13 +531,15 @@ const AdminLanderAssets = () => {
             <DialogDescription>Choose a product to add. You can filter by category or search by name.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search Products..." className="w-full" />
-            <div>
+            <SearchInput value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search Products..." className="w-full" />
+            <div className="min-w-0 overflow-hidden">
               <h3 className="text-sm font-semibold mb-2">Categories</h3>
-              <div className="flex flex-wrap gap-2">
-                <button onClick={() => setSelectedCategory(null)} className={`rounded-lg border px-3 py-2 text-sm ${selectedCategory === null ? "bg-primary/10 ring-1 ring-primary" : "bg-card"}`}>All [{products.length}]</button>
+              <div className="flex flex-wrap gap-2 min-w-0">
+                <button onClick={() => setSelectedCategory(null)} className={`rounded-lg border px-3 py-2 text-sm shrink-0 ${selectedCategory === null ? "bg-primary/10 ring-1 ring-primary" : "bg-card"}`}>All [{products.length}]</button>
                 {(categoriesData || []).map((c) => (
-                  <button key={c} onClick={() => setSelectedCategory(c)} className={`rounded-lg border px-3 py-2 text-sm ${selectedCategory?.toLowerCase() === c.toLowerCase() ? "bg-primary/10 ring-1 ring-primary" : "bg-card"}`}>{c} [{catCounts[c] ?? 0}]</button>
+                  <button key={c} onClick={() => setSelectedCategory(c)} className={`flex items-center min-w-0 max-w-full rounded-lg border px-3 py-2 text-sm overflow-hidden shrink ${selectedCategory?.toLowerCase() === c.toLowerCase() ? "bg-primary/10 ring-1 ring-primary" : "bg-card"}`}>
+                    <span className="text-sm truncate-ellipsis block min-w-0 w-full">{c} [{catCounts[c] ?? 0}]</span>
+                  </button>
                 ))}
               </div>
             </div>
@@ -545,7 +548,7 @@ const AdminLanderAssets = () => {
                 <div key={product.id} className="border rounded-lg p-3 cursor-pointer hover:bg-accent transition-colors" onClick={() => { onSelect(product.id); onOpenChange(false); }}>
                   <img src={(product.images?.[0] && !String(product.images[0]).startsWith("blob:")) ? product.images[0] : "/placeholder.svg"} alt={product.name} className="w-full h-32 object-cover rounded-md mb-2" />
                   <p className="text-sm font-semibold truncate">{product.name}</p>
-                  <p className="text-xs text-muted-foreground">{product.category}</p>
+                  <p className="text-xs text-muted-foreground truncate-ellipsis min-w-0">{product.category}</p>
                   <p className="text-sm font-bold mt-1">₹{product.price.toLocaleString()}</p>
                 </div>
               ))}
@@ -738,6 +741,7 @@ const AdminLanderAssets = () => {
       },
     });
     const [files, setFiles] = useState<(File | null)[]>([null, null, null, null, null, null]);
+    const [previewUrls, setPreviewUrls] = useState<(string | null)[]>([null, null, null, null, null, null]);
     const [values, setValues] = useState<string[]>(["", "", "", "", "", ""]);
     const [cropImage, setCropImage] = useState<string | null>(null);
     const [crop, setCrop] = useState({ x: 0, y: 0 });
@@ -826,13 +830,18 @@ const AdminLanderAssets = () => {
         } else if (!existingTile) throw new Error("Select and crop an image");
         const res = await authFetch("/api/category-tiles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category, image, position: pos }) });
         if (!res.ok) throw new Error("Save failed");
-        return res.json();
+        await res.json();
+        return { category, image, position: pos };
       },
-      onSuccess: (_data, pos) => {
-        qc.invalidateQueries({ queryKey: ["category-tiles"] });
-        qc.refetchQueries({ queryKey: ["category-tiles"] });
+      onSuccess: (tile, pos) => {
+        qc.setQueryData<CategoryTile[]>(["category-tiles"], (old) => {
+          const list = old || [];
+          const filtered = list.filter((t) => t.position !== pos);
+          return [...filtered, tile].sort((a, b) => a.position - b.position);
+        });
         toast.success("Category tile updated");
         setFiles((fs) => { const nf = [...fs]; nf[pos] = null; return nf; });
+        setValues((v) => { const nv = [...v]; nv[pos] = tile.category; return nv; });
         setCurrentPosition(null);
       },
       onError: (e: Error) => toast.error(e.message),
@@ -864,6 +873,14 @@ const AdminLanderAssets = () => {
       tiles.forEach((t) => { if (t.position >= 0 && t.position < 6) next[t.position] = t.category || ""; });
       setValues(next);
     }, [tiles]);
+    useEffect(() => {
+      const urls = files.map((f) => (f ? URL.createObjectURL(f) : null));
+      setPreviewUrls((prev) => {
+        prev.forEach((url) => url && URL.revokeObjectURL(url));
+        return urls;
+      });
+      return () => urls.forEach((url) => url && URL.revokeObjectURL(url));
+    }, [files]);
     return (
       <div className="space-y-6">
         <AlertDialog open={confirmRemovePos !== null} onOpenChange={(open) => !open && setConfirmRemovePos(null)}>
@@ -893,7 +910,7 @@ const AdminLanderAssets = () => {
           {[0, 1, 2, 3, 4, 5].map((pos) => {
             const existing = tileByPos[pos];
             const file = files[pos];
-            const preview = file ? URL.createObjectURL(file) : (existing?.image || "");
+            const preview = previewUrls[pos] || existing?.image || "";
             const selected = values[pos] || "";
             const canSave = Boolean(selected) && (Boolean(file) || Boolean(existing?.image));
             return (
@@ -942,7 +959,7 @@ const AdminLanderAssets = () => {
                       onClick={() => addMutation.mutate(pos)}
                       disabled={!canSave || addMutation.isPending}
                     >
-                      {addMutation.isPending ? "Saving..." : (existing?.image ? "Update" : "Add")}
+                      {(addMutation.isPending && addMutation.variables === pos) ? "Saving..." : (existing?.image ? "Update" : "Add")}
                     </Button>
                     <Button
                       className="flex-1 min-w-0"

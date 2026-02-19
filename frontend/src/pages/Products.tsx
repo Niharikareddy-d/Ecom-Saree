@@ -7,6 +7,7 @@ import { getProducts } from "@/lib/api";
 import type { Product } from "@/types/product";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/SearchInput";
 import {
   Sheet,
   SheetContent,
@@ -30,6 +31,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { apiBase } from "@/lib/auth";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 function FiltersPanel({
   priceRange,
@@ -170,6 +172,10 @@ const Products = () => {
       Math.max(0, Math.min(min, maxPrice)),
       Math.max(0, Math.min(max, maxPrice))
     ]);
+    // Reset to page 1 when user explicitly changes price range
+    const params = new URLSearchParams(location.search);
+    params.delete("page");
+    navigate({ search: params.toString() ? `?${params.toString()}` : "" }, { replace: true });
   };
 
   const [sortBy, setSortBy] = useState<string>("new");
@@ -211,7 +217,8 @@ const Products = () => {
   
   const location = useLocation();
   const navigate = useNavigate();
-  const PER_PAGE = 35;
+  const isMobile = useIsMobile();
+  const PER_PAGE = isMobile ? 34 : 35;
   const query = useMemo(() => new URLSearchParams(location.search).get("query")?.toLowerCase() ?? "", [location.search]);
   const queryRaw = useMemo(() => new URLSearchParams(location.search).get("query") ?? "", [location.search]);
   const categoryParam = useMemo(() => new URLSearchParams(location.search).get("category"), [location.search]);
@@ -222,15 +229,17 @@ const Products = () => {
   const subParam = useMemo(() => new URLSearchParams(location.search).get("sub"), [location.search]);
   const pageParam = useMemo(() => new URLSearchParams(location.search).get("page"), [location.search]);
 
+  // Reset to page 1 when user changes filters. Exclude priceRange from key - it gets
+  // initialized when maxPrice loads, which would wrongly reset pagination (e.g. when returning from product page).
   useEffect(() => {
-    const key = `${query}|${sortBy}|${priceRange[0]}-${priceRange[1]}|${selectedCategories.join(",")}|${selectedSubcategories.join(",")}`;
+    const key = `${query}|${sortBy}|${selectedCategories.join(",")}|${selectedSubcategories.join(",")}`;
     if (prevFilterKey.current !== null && prevFilterKey.current !== key) {
       const params = new URLSearchParams(location.search);
       params.delete("page");
       navigate({ search: params.toString() ? `?${params.toString()}` : "" }, { replace: true });
     }
     prevFilterKey.current = key;
-  }, [query, sortBy, priceRange, selectedCategories, selectedSubcategories, location.search, navigate]);
+  }, [query, sortBy, selectedCategories, selectedSubcategories, location.search, navigate]);
 
   // Check if we're on sale/bestsellers page (these should be preserved)
   const isSalePage = categoryParam?.toLowerCase() === "sale";
@@ -470,20 +479,8 @@ const Products = () => {
       <div className="lg:hidden mb-6">
         <h1 className="font-serif text-3xl font-bold mb-4">Shop Sarees</h1>
         <div className="relative w-full mb-2">
-          <button
-            type="button"
-            onClick={() => {
-              const params = new URLSearchParams(location.search);
-              if (searchTerm.trim()) params.set("query", searchTerm.trim());
-              else params.delete("query");
-              navigate({ search: params.toString() ? `?${params.toString()}` : "" });
-            }}
-            className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground hover:text-foreground z-10"
-            aria-label="Search"
-          >
-            <Search className="h-4 w-4" />
-          </button>
-          <Input
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground z-10 pointer-events-none" />
+          <SearchInput
             type="search"
             value={searchTerm}
             onChange={(e) => {
@@ -583,18 +580,18 @@ const Products = () => {
           </div>
 
       {(selectedCategories.length > 0 || selectedSubcategories.length > 0) && (
-        <div className="flex flex-wrap gap-2 mb-6">
+        <div className="flex flex-wrap gap-2 mb-6 min-w-0 overflow-hidden">
           {selectedCategories.map((category) => (
             <Button
               key={`cat-${category}`}
               variant="secondary"
               size="sm"
-              className="max-w-full text-left"
+              className="max-w-full min-w-0 text-left overflow-hidden flex items-center"
               onClick={() =>
                 setSelectedCategories(selectedCategories.filter((c) => c !== category))
               }
             >
-              <span className="break-words">{category}</span>
+              <span className="truncate-ellipsis flex-1 min-w-0">{category}</span>
               <X className="h-3 w-3 ml-2 shrink-0" />
             </Button>
           ))}
@@ -603,12 +600,12 @@ const Products = () => {
               key={`sub-${subcategory}`}
               variant="secondary"
               size="sm"
-              className="max-w-full text-left"
+              className="max-w-full min-w-0 text-left overflow-hidden flex items-center"
               onClick={() =>
                 setSelectedSubcategories(selectedSubcategories.filter((s) => s !== subcategory))
               }
             >
-              <span className="break-words">{subcategory}</span>
+              <span className="truncate-ellipsis flex-1 min-w-0">{subcategory}</span>
               <X className="h-3 w-3 ml-2 shrink-0" />
             </Button>
           ))}
@@ -686,7 +683,7 @@ const Products = () => {
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4 -mx-2 sm:mx-0 px-2 sm:px-0">
             {paginatedProducts.map((product) => (
-              <ProductCard key={product.id} product={product} compact />
+              <ProductCard key={product.id} product={product} compact returnTo={`/products${location.search ? location.search : ""}`} />
             ))}
           </div>
           {totalPages > 1 && (

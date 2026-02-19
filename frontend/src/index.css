@@ -185,5 +185,28 @@ All colors MUST be HSL.
     word-break: break-word;
     min-width: 0;
   }
+
+  /* Category/subcategory chips - prevent overflow on mobile, truncate long names */
+  .category-chip {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Force truncation with ellipsis - use on text containers that must not overflow */
+  .truncate-ellipsis {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  /* Contain category/subcategory chips - truncate text, keep box borders visible */
+  .chip-container {
+    width: 100%;
+    min-width: 0;
+  }
+  .chip-container > * {
+    max-width: 100%;
+  }
 }
 

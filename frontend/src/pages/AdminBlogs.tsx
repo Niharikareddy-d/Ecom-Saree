@@ -549,7 +549,7 @@ const AdminBlogs = () => {
                       )}
                       <div className="p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                          <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded block truncate max-w-full min-w-0">
                             {blog.category}
                           </span>
                         </div>

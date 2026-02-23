@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { authFetch, getRole, getToken, getEmail, setToken, clearAuth } from "@/lib/auth";
 import { toast } from "@/components/ui/sonner";
@@ -190,22 +189,15 @@ const AdminSettings = () => {
             <div className="space-y-4">
               <div>
                 <Label htmlFor="site-title">Site Title</Label>
-                <Input
-                  id="site-title"
-                  value={settings.siteTitle}
-                  onChange={(e) => setSettings({ ...settings, siteTitle: e.target.value })}
-                  placeholder="Saree Elegance"
-                />
+                <p id="site-title" className="py-2 px-3 rounded-md border bg-muted/50 text-foreground">
+                  {settings.siteTitle || "—"}
+                </p>
               </div>
               <div>
                 <Label htmlFor="description">Site Description</Label>
-                <Textarea
-                  id="description"
-                  value={settings.description}
-                  onChange={(e) => setSettings({ ...settings, description: e.target.value })}
-                  placeholder="Premium handcrafted sarees for every occasion"
-                  rows={3}
-                />
+                <p id="description" className="py-2 px-3 rounded-md border bg-muted/50 text-foreground min-h-[4.5rem]">
+                  {settings.description?.trim() || "—"}
+                </p>
               </div>
             </div>
           </div>

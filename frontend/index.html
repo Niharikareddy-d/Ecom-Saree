@@ -27,6 +27,8 @@
         var apiBase = '__VITE_API_BASE_URL__' || '';
         if (apiBase === '__VITE_API_BASE_URL__') apiBase = '';
         var url = (apiBase ? apiBase.replace(/\/$/, '') : '') + '/api/settings';
+        var resolveReady;
+        window.__SETTINGS_READY__ = new Promise(function(r) { resolveReady = r; });
         fetch(url).then(function(r) { return r.ok ? r.json() : null; }).then(function(settings) {
           if (settings) {
             window.__PRELOAD_SETTINGS__ = settings;
@@ -56,7 +58,9 @@
               }
             }
           }
-        }).catch(function() {});
+          resolveReady();
+        }).catch(function() { resolveReady(); });
+        setTimeout(resolveReady, 350);
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>

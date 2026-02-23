@@ -328,7 +328,7 @@ const Layout = ({ children }: LayoutProps) => {
                 <img src={settings.logoUrl} alt={settings.siteTitle || "Logo"} className="h-14 object-contain" />
               ) : (
                 <span className="font-serif text-2xl font-bold text-primary">
-                  {settings?.siteTitle || "Saree Elegance"}
+                  {settings?.siteTitle ?? ""}
                 </span>
               )}
             </Link>
@@ -495,9 +495,9 @@ const Layout = ({ children }: LayoutProps) => {
         <div className="container px-4 py-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <div>
-              <h3 className="font-serif text-lg font-semibold mb-3">{settings?.siteTitle || "Saree Elegance"}</h3>
+              <h3 className="font-serif text-lg font-semibold mb-3">{settings?.siteTitle ?? ""}</h3>
               <p className="text-sm text-muted-foreground">
-                {settings?.description?.trim() || "Premium handcrafted sarees for every occasion"}
+                {settings?.description?.trim() ?? ""}
               </p>
             </div>
             <div className="grid grid-cols-2 gap-6 md:contents">
@@ -548,7 +548,7 @@ const Layout = ({ children }: LayoutProps) => {
             </div>
           </div>
           <div className="mt-4 pt-4 border-t text-center text-sm text-muted-foreground py-1">
-            © 2026 {settings?.siteTitle || "Saree Elegance"}. All rights reserved By Speshway Solutions.
+            © 2026 {settings?.siteTitle ?? ""}. All rights reserved By Speshway Solutions.
           </div>
         </div>
       </footer>

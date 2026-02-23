@@ -676,6 +676,12 @@ initDb().finally(() => {
       saveUsers: saveUsersToFile,
       adminInviteCode: process.env.ADMIN_INVITE_CODE || "",
       authMiddleware,
+      getCarts: () => carts,
+      setCarts: (obj) => { carts = obj; },
+      saveCarts: saveCartsToFile,
+      getWishlists: () => wishlists,
+      setWishlists: (obj) => { wishlists = obj; },
+      saveWishlists: saveWishlistsToFile,
     });
     registerUpload({
       app,

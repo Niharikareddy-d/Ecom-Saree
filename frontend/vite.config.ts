@@ -9,11 +9,21 @@ const __dirname = path.dirname(__filename);
 export default defineConfig(async ({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const base = env.VITE_BASE_URL || "/";
-  const plugins = [react()];
+  const apiBase = env.VITE_API_BASE_URL || "";
+  const basePlugins = [
+    react(),
+    {
+      name: "html-transform",
+      transformIndexHtml(html: string) {
+        return html.replace(/__VITE_API_BASE_URL__/g, apiBase);
+      },
+    },
+  ];
+  const plugins = [...basePlugins];
   if (mode === "development") {
     try {
       const mod = await import("lovable-tagger");
-      if (mod?.componentTagger) plugins.push(mod.componentTagger());
+      if (mod?.componentTagger) plugins.push(mod.componentTagger() as any);
     } catch (e) { void e; }
     
     // Filter console errors for ECONNREFUSED proxy errors

@@ -140,11 +140,13 @@ const Layout = ({ children }: LayoutProps) => {
       return res.json();
     },
     staleTime: 5 * 60 * 1000,
+    initialData: typeof window !== "undefined" ? (window as unknown as { __PRELOAD_SETTINGS__?: Record<string, unknown> }).__PRELOAD_SETTINGS__ ?? undefined : undefined,
   });
 
   useEffect(() => {
     if (settings?.siteTitle) {
-      document.title = settings.siteTitle;
+      const desc = settings?.description?.trim();
+      document.title = desc ? `${settings.siteTitle} - ${desc}` : settings.siteTitle;
     }
     if (settings?.faviconUrl) {
       let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
@@ -154,6 +156,23 @@ const Layout = ({ children }: LayoutProps) => {
         document.head.appendChild(link);
       }
       link.href = settings.faviconUrl;
+    }
+    if (settings?.description?.trim()) {
+      const desc = settings.description.trim();
+      let meta = document.querySelector("meta[name='description']") as HTMLMetaElement;
+      if (!meta) {
+        meta = document.createElement("meta");
+        meta.name = "description";
+        document.head.appendChild(meta);
+      }
+      meta.content = desc;
+      let ogDesc = document.querySelector("meta[property='og:description']") as HTMLMetaElement;
+      if (!ogDesc) {
+        ogDesc = document.createElement("meta");
+        ogDesc.setAttribute("property", "og:description");
+        document.head.appendChild(ogDesc);
+      }
+      ogDesc.content = desc;
     }
   }, [settings]);
 
@@ -476,9 +495,9 @@ const Layout = ({ children }: LayoutProps) => {
         <div className="container px-4 py-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <div>
-              <h3 className="font-serif text-lg font-semibold mb-3">Saree Elegance</h3>
+              <h3 className="font-serif text-lg font-semibold mb-3">{settings?.siteTitle || "Saree Elegance"}</h3>
               <p className="text-sm text-muted-foreground">
-                Premium handcrafted sarees for every occasion
+                {settings?.description?.trim() || "Premium handcrafted sarees for every occasion"}
               </p>
             </div>
             <div className="grid grid-cols-2 gap-6 md:contents">
@@ -529,7 +548,7 @@ const Layout = ({ children }: LayoutProps) => {
             </div>
           </div>
           <div className="mt-4 pt-4 border-t text-center text-sm text-muted-foreground py-1">
-            © 2026 Saree Elegance. All rights reserved By Speshway Solutions.
+            © 2026 {settings?.siteTitle || "Saree Elegance"}. All rights reserved By Speshway Solutions.
           </div>
         </div>
       </footer>

@@ -12,6 +12,8 @@ export const EMAIL_ALLOWED_REGEX = /^[a-zA-Z0-9@.]*$/;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 18;
 
+export const EMAIL_MAX_LENGTH = 100;
+
 export function normalizeEmail(email: string): string {
   return typeof email === "string" ? email.trim().toLowerCase() : "";
 }

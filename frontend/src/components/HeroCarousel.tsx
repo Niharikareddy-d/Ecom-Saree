@@ -133,7 +133,7 @@ const HeroCarousel = () => {
   if (!isBackendReady) {
     return (
       <div
-        className="relative w-full h-[50vh] min-h-[280px] max-h-[480px] md:h-[85vh] md:min-h-[500px] md:max-h-[90vh] overflow-hidden bg-muted/30 animate-pulse"
+        className="relative w-full h-[50vh] min-h-[280px] max-h-[480px] md:h-[85vh] md:min-h-[500px] md:max-h-[90vh] overflow-hidden bg-background animate-pulse"
         aria-hidden="true"
       />
     );
@@ -142,7 +142,7 @@ const HeroCarousel = () => {
   if (slides.length === 0) {
     return (
       <div
-        className="relative w-full h-[50vh] min-h-[280px] max-h-[480px] md:h-[85vh] md:min-h-[500px] md:max-h-[90vh] overflow-hidden bg-muted/20"
+        className="relative w-full h-[50vh] min-h-[280px] max-h-[480px] md:h-[85vh] md:min-h-[500px] md:max-h-[90vh] overflow-hidden bg-background"
         aria-hidden="true"
       />
     );

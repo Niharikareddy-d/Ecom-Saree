@@ -3,26 +3,71 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Saree Elegance - Premium Indian Sarees Collection</title>
-    <meta name="description" content="Discover exquisite handcrafted sarees for every occasion. Premium silk, cotton, and designer sarees with elegant embroidery and traditional craftsmanship." />
-    <meta name="author" content="Saree Elegance" />
+    <title>Loading...</title>
+    <meta name="description" content="" />
+    <meta name="author" content="" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <meta property="og:title" content="Saree Elegance - Premium Indian Sarees" />
-    <meta property="og:description" content="Discover exquisite handcrafted sarees for every occasion" />
+    <meta property="og:title" content="" />
+    <meta property="og:description" content="" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@SareeElegance" />
     <meta name="twitter:image" content="" />
-    <script type="module" crossorigin src="/assets/index-C9WAjTbB.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BieA2ylH.css">
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root"></div>
+    <script>
+      (function() {
+        var apiBase = '' || '';
+        if (apiBase === '') apiBase = '';
+        var url = (apiBase ? apiBase.replace(/\/$/, '') : '') + '/api/settings';
+        var loaded = false;
+        function boot() {
+          if (loaded) return;
+          loaded = true;
+          var s = document.createElement('script');
+          s.type = 'module';
+          s.src = '/src/main.tsx';
+          document.body.appendChild(s);
+        }
+        fetch(url).then(function(r) { return r.ok ? r.json() : null; }).then(function(settings) {
+          if (settings) {
+            window.__PRELOAD_SETTINGS__ = settings;
+            if (settings.siteTitle) {
+              document.title = settings.siteTitle;
+              var og = document.querySelector('meta[property="og:title"]');
+              if (og) og.setAttribute('content', settings.siteTitle);
+            }
+            if (settings.description && settings.description.trim()) {
+              var desc = settings.description.trim();
+              var m = document.querySelector('meta[name="description"]');
+              if (m) m.setAttribute('content', desc);
+              else {
+                m = document.createElement('meta');
+                m.name = 'description';
+                m.content = desc;
+                document.head.appendChild(m);
+              }
+              var ogd = document.querySelector('meta[property="og:description"]');
+              if (ogd) ogd.setAttribute('content', desc);
+              else {
+                ogd = document.createElement('meta');
+                ogd.setAttribute('property', 'og:description');
+                ogd.content = desc;
+                document.head.appendChild(ogd);
+              }
+            }
+          }
+          boot();
+        }).catch(function() { boot(); });
+        setTimeout(boot, 800);
+      })();
+    </script>
   </body>
 </html>

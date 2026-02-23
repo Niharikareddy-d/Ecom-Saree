@@ -36,7 +36,7 @@ const Home = () => {
     },
   });
   return (
-    <div>
+    <div className="min-h-screen bg-background">
       <HeroCarousel />
 
       {/* Categories Tiles */}
@@ -55,8 +55,10 @@ const Home = () => {
               </Link>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
-              {featured.filter(p => p && p.id).slice(0, 5).map((product) => (
-                <ProductCard key={product.id} product={product} compact />
+              {featured.filter(p => p && p.id).slice(0, 5).map((product, i) => (
+                <div key={product.id} className={i === 4 ? "hidden md:block" : ""}>
+                  <ProductCard product={product} compact />
+                </div>
               ))}
             </div>
           </div>
@@ -65,7 +67,7 @@ const Home = () => {
 
       {banners.length > 0 && (
         <section className="py-6 md:py-12 w-full" style={{ marginLeft: 'calc(-50vw + 50%)', marginRight: 'calc(-50vw + 50%)', width: '100vw' }}>
-          <div className="w-full aspect-[16/5] min-h-[140px] md:min-h-[200px] overflow-hidden flex items-center justify-center bg-muted/30">
+          <div className="w-full aspect-[16/5] min-h-[140px] md:min-h-[200px] overflow-hidden flex items-center justify-center bg-background">
             <img 
               src={banners[0]} 
               alt="Banner" 

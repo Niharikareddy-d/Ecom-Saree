@@ -6,11 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { authFetch, getRole, getToken } from "@/lib/auth";
+import { authFetch, getRole, getToken, getEmail, setToken, clearAuth } from "@/lib/auth";
 import { toast } from "@/components/ui/sonner";
-import { X, Plus, Trash2 } from "lucide-react";
+import { X, Plus, Trash2, Eye, EyeOff } from "lucide-react";
 import { indianStates, stateCities } from "@/data/indianStatesCities";
 import { countryCodes, parseWhatsAppNumber } from "@/data/countryCodes";
+import { isValidPassword, filterPasswordInput, filterEmailInput, isValidEmailFormat, normalizeEmail, EMAIL_MAX_LENGTH } from "@/lib/validation";
 
 const AdminSettings = () => {
   const navigate = useNavigate();
@@ -28,6 +29,7 @@ const AdminSettings = () => {
       { name: "Facebook", url: "" },
     ],
     shippingCharges: [] as Array<{ state: string; city: string; charge: number }>,
+    taxPercent: 0,
   });
   const [loading, setLoading] = useState(false);
   const [selectedState, setSelectedState] = useState("");
@@ -36,6 +38,14 @@ const AdminSettings = () => {
   const [applyToAllCities, setApplyToAllCities] = useState(false);
   const [whatsappCountryCode, setWhatsappCountryCode] = useState("91");
   const [whatsappMobile, setWhatsappMobile] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [newEmailError, setNewEmailError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -103,6 +113,9 @@ const AdminSettings = () => {
         // Ensure shippingCharges exists
         if (!data.shippingCharges || !Array.isArray(data.shippingCharges)) {
           data.shippingCharges = [];
+        }
+        if (data.taxPercent == null || typeof data.taxPercent !== "number") {
+          data.taxPercent = 0;
         }
         setSettings(data);
         const parsed = parseWhatsAppNumber(data.whatsappNumber || "");
@@ -200,15 +213,6 @@ const AdminSettings = () => {
           <div className="border-t pt-6">
             <h2 className="text-xl font-semibold mb-4">Branding</h2>
             <div className="space-y-4">
-              <div>
-                <Label htmlFor="logo-url">Logo URL</Label>
-                <Input
-                  id="logo-url"
-                  value={settings.logoUrl}
-                  onChange={(e) => setSettings({ ...settings, logoUrl: e.target.value })}
-                  placeholder="https://example.com/logo.png"
-                />
-              </div>
               <div>
                 <Label htmlFor="favicon-url">Favicon URL</Label>
                 <Input
@@ -333,6 +337,26 @@ const AdminSettings = () => {
             <p className="text-sm text-muted-foreground mb-4">
               Set shipping charges for different states and cities. Charges are in ₹ (Indian Rupees). You can set a charge for all cities in a state or for specific cities.
             </p>
+            
+            <div className="mb-6">
+              <div className="mb-4">
+                <Label htmlFor="tax-percent">Tax (%)</Label>
+                <Input
+                  id="tax-percent"
+                  type="tel"
+                  inputMode="numeric"
+                  value={settings.taxPercent ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, "").slice(0, 3);
+                    const num = val === "" ? 0 : parseInt(val, 10);
+                    setSettings({ ...settings, taxPercent: val === "" ? 0 : Math.min(100, num) });
+                  }}
+                  placeholder="0"
+                  className="max-w-[120px]"
+                />
+                <p className="text-xs text-muted-foreground mt-1">Tax percentage applied to order subtotal (e.g., 18 for 18% GST)</p>
+              </div>
+            </div>
             
             <div className="space-y-4 mb-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -493,6 +517,257 @@ const AdminSettings = () => {
             <Button onClick={saveSettings} disabled={loading}>
               {loading ? "Saving..." : "Save Settings"}
             </Button>
+          </div>
+        </div>
+
+        <div className="max-w-4xl mx-auto mt-10 border-t pt-10">
+          <div className="bg-card rounded-lg p-6">
+            <h2 className="text-xl font-semibold mb-4">Account Credentials</h2>
+            <p className="text-sm text-muted-foreground mb-4">Change your admin login email (ID) and password. Current email: <span className="font-medium text-foreground">{getEmail() || "—"}</span></p>
+            <div className="space-y-6">
+              <div className="space-y-4 p-4 rounded-lg border bg-muted/30">
+                <h3 className="font-medium">Change Email</h3>
+                <p className="text-sm text-muted-foreground">You will need to sign in with your new email after changing.</p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="new-email">New Email</Label>
+                    <Input
+                      id="new-email"
+                      type="email"
+                      value={newEmail}
+                      onChange={(e) => {
+                        const v = filterEmailInput(e.target.value).slice(0, EMAIL_MAX_LENGTH);
+                        setNewEmail(v);
+                        if (newEmailError && v) {
+                          setNewEmailError(normalizeEmail(v) && !isValidEmailFormat(v) ? "Invalid format. Use letters, numbers, @ and . only (e.g. name@domain.com)" : null);
+                        } else if (!v) {
+                          setNewEmailError(null);
+                        }
+                      }}
+                      onBlur={() => {
+                        const norm = newEmail.trim().toLowerCase();
+                        if (!norm) {
+                          setNewEmailError(null);
+                          return;
+                        }
+                        if (!isValidEmailFormat(norm)) {
+                          setNewEmailError("Invalid format. Use letters, numbers, @ and . only (e.g. name@domain.com)");
+                        } else {
+                          setNewEmailError(null);
+                        }
+                      }}
+                      placeholder="newadmin@example.com"
+                      maxLength={EMAIL_MAX_LENGTH}
+                      className={newEmailError ? "border-destructive" : ""}
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Letters, numbers, @ and . only. Max {EMAIL_MAX_LENGTH} characters.
+                    </p>
+                    {newEmailError && <p className="text-sm text-destructive mt-1">{newEmailError}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="email-current-password">Current Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="email-current-password"
+                        type={showPassword ? "text" : "password"}
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(filterPasswordInput(e.target.value))}
+                        placeholder="Enter current password"
+                        className="pr-10"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-0 top-0 h-full"
+                        onClick={() => setShowPassword(!showPassword)}
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={async () => {
+                    const norm = newEmail.trim().toLowerCase();
+                    if (!norm) {
+                      setNewEmailError("Email is required");
+                      return;
+                    }
+                    if (!isValidEmailFormat(norm)) {
+                      setNewEmailError("Invalid format. Use letters, numbers, @ and . only (e.g. name@domain.com)");
+                      toast.error("Please enter a valid email");
+                      return;
+                    }
+                    setNewEmailError(null);
+                    if (!currentPassword) {
+                      toast.error("Please enter your current password");
+                      return;
+                    }
+                    try {
+                      const res = await authFetch("/api/auth/change-email", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ newEmail: norm, password: currentPassword }),
+                      });
+                      let data: { error?: string; token?: string; user?: { role?: string }; message?: string };
+                      try {
+                        data = await res.json();
+                      } catch {
+                        toast.error("Invalid response from server. Please try again.");
+                        return;
+                      }
+                      if (!res.ok) {
+                        toast.error(data.error || "Failed to change email");
+                        return;
+                      }
+                      if (data.token && data.user) {
+                        setToken(data.token, data.user.role || "admin");
+                        toast.success("Email changed. You are now signed in with your new email.");
+                        setNewEmail("");
+                        setCurrentPassword("");
+                        setNewEmailError(null);
+                      } else {
+                        toast.success(data.message || "Email changed successfully");
+                        clearAuth();
+                        navigate("/login");
+                      }
+                    } catch (e) {
+                      const msg = e instanceof Error ? e.message : "Failed to change email";
+                      toast.error(msg.includes("fetch") || msg.includes("Network") ? "Network error. Check if the backend is running." : msg);
+                    }
+                  }}
+                  disabled={!newEmail.trim() || !currentPassword}
+                >
+                  Change Email
+                </Button>
+              </div>
+              <div className="space-y-4 p-4 rounded-lg border bg-muted/30">
+                <h3 className="font-medium">Change Password</h3>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="curr-password">Current Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="curr-password"
+                        type={showPassword ? "text" : "password"}
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(filterPasswordInput(e.target.value))}
+                        placeholder="Enter current password"
+                        className="pr-10"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-0 top-0 h-full px-3"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="password-new">New Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="password-new"
+                        type={showNewPassword ? "text" : "password"}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(filterPasswordInput(e.target.value))}
+                        placeholder="8–18 characters, no spaces"
+                        className="pr-10"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-0 top-0 h-full px-3"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        aria-label={showNewPassword ? "Hide password" : "Show password"}
+                      >
+                        {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="password-confirm">Confirm New Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="password-confirm"
+                        type={showConfirmPassword ? "text" : "password"}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(filterPasswordInput(e.target.value))}
+                        placeholder="Re-enter new password"
+                        className="pr-10"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-0 top-0 h-full px-3"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                      >
+                        {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={async () => {
+                    if (!currentPassword) {
+                      toast.error("Please enter your current password");
+                      return;
+                    }
+                    if (!newPassword) {
+                      toast.error("Please enter a new password");
+                      return;
+                    }
+                    if (!isValidPassword(newPassword)) {
+                      toast.error("New password must be 8–18 characters with no spaces");
+                      return;
+                    }
+                    if (newPassword !== confirmPassword) {
+                      toast.error("New password and confirmation do not match");
+                      return;
+                    }
+                    try {
+                      const res = await authFetch("/api/auth/change-password", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ currentPassword, newPassword }),
+                      });
+                      let data: { error?: string };
+                      try {
+                        data = await res.json();
+                      } catch {
+                        toast.error("Invalid response from server. Please try again.");
+                        return;
+                      }
+                      if (!res.ok) {
+                        toast.error(data.error || "Failed to change password");
+                        return;
+                      }
+                      toast.success("Password changed successfully");
+                      setCurrentPassword("");
+                      setNewPassword("");
+                      setConfirmPassword("");
+                    } catch (e) {
+                      const msg = e instanceof Error ? e.message : "Failed to change password";
+                      toast.error(msg.includes("fetch") || msg.includes("Network") ? "Network error. Check if the backend is running." : msg);
+                    }
+                  }}
+                  disabled={!currentPassword || !newPassword || !confirmPassword}
+                >
+                  Change Password
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

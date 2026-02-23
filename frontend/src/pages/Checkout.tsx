@@ -19,6 +19,7 @@ const Checkout = () => {
   const [addr, setAddr] = useState({ first: "", last: "", email: "", phone: "", address: "", city: "", state: "", pincode: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [shippingCharges, setShippingCharges] = useState<Array<{ state: string; city: string; charge: number }>>([]);
+  const [taxPercent, setTaxPercent] = useState(0);
   
   const validateEmail = (email: string): boolean => {
     return isValidEmailFormat(email);
@@ -90,12 +91,15 @@ const Checkout = () => {
     if (!t) { navigate(`/login?redirect=${encodeURIComponent("/checkout")}`); return; }
     authFetch("/api/cart").then(async (res) => { if (!res.ok) return; const data = await res.json(); setItems(data || []); });
     
-    // Load shipping charges from settings
+    // Load shipping charges and tax from settings
     fetch(`${apiBase}/api/settings`).then(async (res) => {
       if (res.ok) {
         const data = await res.json();
         if (data.shippingCharges && Array.isArray(data.shippingCharges)) {
           setShippingCharges(data.shippingCharges);
+        }
+        if (typeof data.taxPercent === "number" && data.taxPercent >= 0) {
+          setTaxPercent(data.taxPercent);
         }
       }
     }).catch(() => {});
@@ -127,7 +131,7 @@ const Checkout = () => {
     );
     return stateCharge ? stateCharge.charge : 0;
   }, [addr.state, addr.city, shippingCharges]);
-  const tax = 0;
+  const tax = useMemo(() => Math.round((subtotal * (taxPercent / 100)) * 100) / 100, [subtotal, taxPercent]);
   const discount = 0;
   const total = subtotal + shipping + tax - discount;
 

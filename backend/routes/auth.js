@@ -49,7 +49,7 @@ function validateName(name) {
   return { valid: true, value: trimmed };
 }
 
-export default function register({ app, getDb, signToken, getFileUsers, setFileUsers, saveUsers, adminInviteCode, authMiddleware }) {
+export default function register({ app, getDb, signToken, getFileUsers, setFileUsers, saveUsers, adminInviteCode, authMiddleware, getCarts, setCarts, saveCarts, getWishlists, setWishlists, saveWishlists }) {
   const router = express.Router();
 
   router.post("/register", async (req, res) => {
@@ -308,6 +308,116 @@ export default function register({ app, getDb, signToken, getFileUsers, setFileU
     } catch (e) {
       console.error("Reset password error:", e);
       res.status(500).json({ error: "Failed to reset password" });
+    }
+  });
+
+  // Change Password (authenticated user)
+  router.post("/change-password", authMiddleware, async (req, res) => {
+    try {
+      const { currentPassword, newPassword } = req.body || {};
+      if (!currentPassword || !newPassword) return res.status(400).json({ error: "Current password and new password required" });
+      if (!isValidPassword(newPassword)) return res.status(400).json({ error: "New password must be 8–18 characters with no spaces" });
+
+      const db = getDb();
+      let user = null;
+      if (db) {
+        user = await db.collection("users").findOne({ email: req.user.email });
+      } else {
+        const fileUsers = getFileUsers();
+        user = fileUsers.find((u) => u.email === req.user.email);
+      }
+      if (!user) return res.status(404).json({ error: "User not found" });
+
+      const valid = await bcrypt.compare(currentPassword, user.password);
+      if (!valid) return res.status(401).json({ error: "Current password is incorrect" });
+
+      const hash = await bcrypt.hash(newPassword, 10);
+      if (db) {
+        await db.collection("users").updateOne({ email: req.user.email }, { $set: { password: hash } });
+      } else {
+        const fileUsers = getFileUsers();
+        const idx = fileUsers.findIndex((u) => u.email === req.user.email);
+        if (idx >= 0) {
+          fileUsers[idx] = { ...fileUsers[idx], password: hash };
+          setFileUsers(fileUsers);
+          saveUsers();
+        }
+      }
+      res.json({ message: "Password changed successfully" });
+    } catch (e) {
+      console.error("Change password error:", e);
+      res.status(500).json({ error: "Failed to change password" });
+    }
+  });
+
+  // Change Email (authenticated user)
+  router.post("/change-email", authMiddleware, async (req, res) => {
+    try {
+      const { newEmail, password } = req.body || {};
+      if (!newEmail || !password) return res.status(400).json({ error: "New email and current password required" });
+      const normalizedNew = normalizeEmail(newEmail);
+      if (!normalizedNew || !isValidEmailFormat(normalizedNew)) return res.status(400).json({ error: "Please enter a valid new email (letters, numbers, @ and . only)" });
+      const oldEmail = req.user.email;
+      if (normalizedNew === normalizeEmail(oldEmail)) return res.status(400).json({ error: "New email is the same as current email" });
+
+      const db = getDb();
+      let user = null;
+      if (db) {
+        user = await db.collection("users").findOne({ email: oldEmail });
+        const exists = await db.collection("users").findOne({ email: normalizedNew });
+        if (exists) return res.status(400).json({ error: "Email already in use" });
+      } else {
+        const fileUsers = getFileUsers();
+        user = fileUsers.find((u) => u.email === oldEmail);
+        if (fileUsers.find((u) => u.email === normalizedNew)) return res.status(400).json({ error: "Email already in use" });
+      }
+      if (!user) return res.status(404).json({ error: "User not found" });
+
+      const valid = await bcrypt.compare(password, user.password);
+      if (!valid) return res.status(401).json({ error: "Password is incorrect" });
+
+      if (db) {
+        await db.collection("users").updateOne({ email: oldEmail }, { $set: { email: normalizedNew } });
+        await db.collection("cart").updateMany({ user: oldEmail }, { $set: { user: normalizedNew } });
+        await db.collection("wishlist").updateMany({ user: oldEmail }, { $set: { user: normalizedNew } });
+      } else {
+        const fileUsers = getFileUsers();
+        const idx = fileUsers.findIndex((u) => u.email === oldEmail);
+        if (idx >= 0) {
+          fileUsers[idx] = { ...fileUsers[idx], email: normalizedNew };
+          setFileUsers(fileUsers);
+          saveUsers();
+        }
+        if (getCarts && setCarts && saveCarts) {
+          const carts = getCarts();
+          if (carts[oldEmail]) {
+            carts[normalizedNew] = carts[oldEmail];
+            delete carts[oldEmail];
+            setCarts(carts);
+            saveCarts();
+          }
+        }
+        if (getWishlists && setWishlists && saveWishlists) {
+          const wishlists = getWishlists();
+          if (wishlists[oldEmail]) {
+            wishlists[normalizedNew] = wishlists[oldEmail];
+            delete wishlists[oldEmail];
+            setWishlists(wishlists);
+            saveWishlists();
+          }
+        }
+      }
+
+      const updatedUser = { ...user, email: normalizedNew };
+      const token = signToken(updatedUser);
+      res.json({
+        message: "Email changed successfully. Please sign in with your new email.",
+        token,
+        user: { email: normalizedNew, name: updatedUser.name, role: updatedUser.role || "user" },
+      });
+    } catch (e) {
+      console.error("Change email error:", e);
+      res.status(500).json({ error: "Failed to change email" });
     }
   });
 

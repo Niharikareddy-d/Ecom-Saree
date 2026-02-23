@@ -27,15 +27,6 @@
         var apiBase = '__VITE_API_BASE_URL__' || '';
         if (apiBase === '__VITE_API_BASE_URL__') apiBase = '';
         var url = (apiBase ? apiBase.replace(/\/$/, '') : '') + '/api/settings';
-        var loaded = false;
-        function boot() {
-          if (loaded) return;
-          loaded = true;
-          var s = document.createElement('script');
-          s.type = 'module';
-          s.src = '/src/main.tsx';
-          document.body.appendChild(s);
-        }
         fetch(url).then(function(r) { return r.ok ? r.json() : null; }).then(function(settings) {
           if (settings) {
             window.__PRELOAD_SETTINGS__ = settings;
@@ -65,10 +56,9 @@
               }
             }
           }
-          boot();
-        }).catch(function() { boot(); });
-        setTimeout(boot, 800);
+        }).catch(function() {});
       })();
     </script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

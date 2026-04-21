@@ -44,6 +44,7 @@ const defaultOrigins = [
   "https://www.ecom.speshwayhrms.com",
   "https://ecomb.speshwayhrms.com",
   "https://www.ecomb.speshwayhrms.com",
+  "https://saree.speshway.site"
 ];
 
 const normalizeOrigin = (o) => (o || "").replace(/\/+$/, "");

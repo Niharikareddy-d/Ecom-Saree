@@ -18,8 +18,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@SareeElegance" />
     <meta name="twitter:image" content="" />
-    <script type="module" crossorigin src="/assets/index-BXDa5bTx.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BRl8hm7m.css">
+    <script type="module" crossorigin src="/assets/index-Bstxpgz1.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Bi7A3D6R.css">
   </head>
 
   <body>
@@ -29,6 +29,8 @@
         var apiBase = '' || '';
         if (apiBase === '') apiBase = '';
         var url = (apiBase ? apiBase.replace(/\/$/, '') : '') + '/api/settings';
+        var resolveReady;
+        window.__SETTINGS_READY__ = new Promise(function(r) { resolveReady = r; });
         fetch(url).then(function(r) { return r.ok ? r.json() : null; }).then(function(settings) {
           if (settings) {
             window.__PRELOAD_SETTINGS__ = settings;
@@ -58,8 +60,10 @@
               }
             }
           }
-        }).catch(function() {});
+          resolveReady();
+        }).catch(function() { resolveReady(); });
+        setTimeout(resolveReady, 350);
       })();
-    </script>
+    </script>
   </body>
 </html>
